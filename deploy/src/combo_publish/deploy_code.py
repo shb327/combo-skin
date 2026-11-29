@@ -52,10 +52,8 @@ ACCOUNT = "CLOUDFLARE_ACCOUNT_ID"
 PROJECT = "PAGES_PROJECT"
 # Nothing deployed may hold the back office's addresses, here as on the Mac.
 LOCAL_URLS = (DEFAULTS["local_api_url"], DEFAULTS["local_image_base_url"])
-OG_IMAGE = re.compile(
-    r"""<meta\s[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']""", re.IGNORECASE
-)
 EMPTY = encode([])
+CATALOG_PREFIX = "catalog/"
 CHANGED = "The live data changed during the download; run it again."
 RACED_DATA = "A publish went live during this run; run it again."
 RACED_LIVE = "A deployment went live during this run; run it again."
@@ -200,16 +198,17 @@ def _missing(http: Http, urls: list[str]) -> list[str]:
         return [url for url, gone in zip(urls, pool.map(absent, urls), strict=True) if gone]
 
 
-def preview_images(folder: Path, image_base: str) -> list[str]:
-    """The link-preview images the built pages name on the image host (spec 022)."""
-    found: set[str] = set()
-    for page in folder.rglob("*.html"):
-        found.update(
-            url
-            for url in OG_IMAGE.findall(page.read_text(errors="replace"))
-            if url.startswith(image_base + "/")
+def preview_images(folder: Path, image_base: str, copies: set[str]) -> list[str]:
+    """The link-preview images the built pages name on the image host (spec 022). The catalog
+    copies were checked before the build: a page may name only `copies`, the ones uploaded."""
+    named = site.og_images(folder, image_base)
+    stray = sorted(key for key in named if key.startswith(CATALOG_PREFIX) and key not in copies)
+    if stray:
+        raise CommandError(
+            f"The pages name {len(stray)} catalog copies that are not on the image host: "
+            + ", ".join(f"{image_base}/{key}" for key in stray[:3])
         )
-    return sorted(found)
+    return sorted(f"{image_base}/{key}" for key in named if not key.startswith(CATALOG_PREFIX))
 
 
 # build
@@ -269,16 +268,30 @@ def build(deps: Deps, *, ref: str | None, out: Path | None, dry_run: bool) -> No
             raise CommandError(f"The live data does not pass this commit's checks: {problems[0]}")
 
         origins = manifest.origins
+        base = origins.image_base_url
+        # Catalog copies first: the pages of the ones not uploaded yet name the site's own
+        # preview image instead (spec 022). The link previews they name are the ones the live
+        # data's publish uploaded, listed in its manifest; they are checked after the build.
+        pictures = sorted(images.picture_keys(catalog, agents))
+        missing_pictures = _missing(deps.http, [f"{base}/{key}" for key in pictures])
+
         dist = site.build_website(deps.tools, source, origins)
         folder = work / SITE
         data = {**fitted, MANIFEST_FILE: manifest.with_files(fitted).encode()}
-        site.assemble(dist, folder, data, generate(origins))
+        site.assemble(
+            deps.tools,
+            source,
+            dist,
+            folder,
+            data,
+            generate(origins),
+            settings=origins,
+            missing_copies=[url.removeprefix(base + "/") for url in missing_pictures],
+        )
         summary = site.check(folder, LOCAL_URLS, schema)
 
-        base = origins.image_base_url
-        pictures = sorted(images.picture_keys(catalog, agents))
-        previews = preview_images(folder, base)
-        missing_pictures = _missing(deps.http, [f"{base}/{key}" for key in pictures])
+        absent = {url.removeprefix(base + "/") for url in missing_pictures}
+        previews = preview_images(folder, base, set(pictures) - absent)
         missing_previews = _missing(deps.http, previews)
         _print(
             deps,

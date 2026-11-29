@@ -389,7 +389,8 @@ def test_a_dry_run_prints_the_plan_and_uploads_and_deploys_nothing(ready: World)
         "Combos: 2 published; 2 glove finishes and 1 knife finishes with combos",
         "Data files: 7 written, 7 changed since the last production publish",
         "Images: 13 referenced, 13 to upload (0.0 MB), 0 already there, 0 waiting to be pruned",
-        "Pages: 11 files (0.0 MB), not deployed",
+        "Previews: 2 link-preview images, 2 to make and upload",
+        "Pages: 15 files (0.0 MB), not deployed",
         "Dry run: nothing was uploaded or deployed.",
     ]
     assert ready.public.puts == []
@@ -414,7 +415,8 @@ def test_a_real_run_prints_the_lines_in_order(ready: World) -> None:
         "Combos: 2 published; 2 glove finishes and 1 knife finishes with combos",
         "Data files: 7 written, 7 changed since the last production publish",
         "Images: 13 referenced, 13 uploaded (0.0 MB), 0 already there, 0 waiting to be pruned",
-        "Pages: 11 files; preview https://dep1.combo-test.pages.dev checked",
+        "Previews: 2 link-preview images, 2 made and uploaded (0.0 MB), 0 already there",
+        "Pages: 15 files; preview https://dep1.combo-test.pages.dev checked",
         "Live: https://combo.skin, deployment dep2",
         "Roll back: Pages dashboard > combo-test > Deployments > an earlier production deployment "
         "> Rollback to this deployment (deploy/README.md, Rollback)",

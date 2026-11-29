@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  The source of public/og.jpg, the site's own link-preview image (1200 x 630): the preview of every
+  page that has no screenshot of its own (spec 022). Made like the coming-soon page's, without
+  "Coming soon". To make it again, from website/ after `npm ci`:
+
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+      --hide-scrollbars --window-size=1200,630 --screenshot=og.png "file://$PWD/og-image/og.html"
+    sips -s format jpeg -s formatOptions 85 og.png --out public/og.jpg && rm og.png
+
+  The pictures are our copies of the catalog's (Karambit | Vanilla, Sport Gloves | Hedge Maze).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Combo Skin preview image</title>
+  <style>
+    @font-face {
+      font-family: 'Montserrat';
+      font-weight: 500;
+      src: url('../node_modules/@fontsource/montserrat/files/montserrat-latin-500-normal.woff2') format('woff2');
+    }
+    html, body {
+      margin: 0;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+    }
+    body {
+      background: radial-gradient(ellipse 520px 300px at 50% 52%, rgba(0, 222, 18, 0.16), transparent 70%), #0a0a0c;
+      color: rgba(255, 255, 255, 0.87);
+      font-family: 'Montserrat', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .logo {
+      width: 400px;
+      height: auto;
+      margin-top: 52px;
+    }
+    .combo {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      margin-top: 8px;
+    }
+    .combo img {
+      width: 400px;
+      height: 300px;
+      object-fit: contain;
+    }
+    .plus {
+      color: #00de12;
+      font-size: 56px;
+      font-weight: 500;
+      line-height: 1;
+    }
+    .lead {
+      margin: 18px 0 0;
+      font-size: 30px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <img class="logo" src="../src/assets/logo.svg" alt="Combo Skin">
+  <div class="combo">
+    <img src="https://img.combo.skin/catalog/57413a231173f2ea352c828743d82831.png" alt="Karambit | Vanilla">
+    <span class="plus">+</span>
+    <img src="https://img.combo.skin/catalog/9a50ef4f6684ff45dd49cc8cb9a3c732.png" alt="Sport Gloves | Hedge Maze">
+  </div>
+  <p class="lead">A library of CS2 knife and glove combo ideas.</p>
+</body>
+</html>

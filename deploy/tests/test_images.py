@@ -34,6 +34,8 @@ def every_picture() -> set[str]:
 def test_the_referenced_keys_are_every_screenshot_and_every_catalog_picture(ready: World) -> None:
     assert ready.run("publish").code == 0
     expected = set(screenshot_keys("a")) | set(screenshot_keys("b", "v7")) | every_picture()
+    # And the link-preview JPEG of each combo that is a finish's best (spec 022).
+    expected |= {"og/a/v1.jpg", "og/b/v7.jpg"}
     assert set(ready.public.store) == expected
     assert sorted(ready.public.puts) == sorted(expected)
 
@@ -41,8 +43,12 @@ def test_the_referenced_keys_are_every_screenshot_and_every_catalog_picture(read
 def test_uploads_keep_their_type_and_get_the_immutable_cache_control(ready: World) -> None:
     assert ready.run("publish").code == 0
     for key, (body, kind, cache) in ready.public.store.items():
-        assert body == ready.local_images[key]
-        assert kind == ("image/webp" if key.endswith(".webp") else "image/png")
+        if key.startswith("og/"):
+            # Made by the publish, not copied (test_previews.py).
+            assert kind == "image/jpeg"
+        else:
+            assert body == ready.local_images[key]
+            assert kind == ("image/webp" if key.endswith(".webp") else "image/png")
         assert cache == IMMUTABLE == "public, max-age=31536000, immutable"
 
 
@@ -121,14 +127,15 @@ def unpublish_b(world: World) -> None:
 def test_keys_unused_for_30_days_are_pruned_after_a_production_publish(ready: World) -> None:
     assert ready.run("publish").code == 0
     unpublish_b(ready)
-    for days, deleted in ((29, []), (30, sorted(screenshot_keys("b", "v7")))):
+    gone = sorted([*screenshot_keys("b", "v7"), "og/b/v7.jpg"])
+    for days, deleted in ((29, []), (30, gone)):
         ready.today = ready.now.date() + timedelta(days=days)
         ready.clear_deployments()
         result = ready.run("publish")
         assert result.code == 0, result.err
         assert ready.public.deleted == deleted
-    assert "Pruned: 3 images unused by production for 30 days" in result.out
-    assert not set(screenshot_keys("b", "v7")) & set(ready.state()["images"])
+    assert "Pruned: 4 images unused by production for 30 days" in result.out
+    assert not set(gone) & set(ready.state()["images"])
 
 
 def test_a_preview_publish_deletes_nothing(ready: World) -> None:
@@ -159,13 +166,13 @@ def test_prune_dry_run_lists_and_deletes_nothing(ready: World) -> None:
     ready.today += timedelta(days=31)
     result = ready.run("prune-images", "--dry-run")
     assert result.code == 0, result.err
-    assert "Would delete 3 images" in result.out
-    for key in screenshot_keys("b", "v7"):
+    assert "Would delete 4 images" in result.out
+    for key in [*screenshot_keys("b", "v7"), "og/b/v7.jpg"]:
         assert f"https://img.combo.skin/{key}" in result.out
     assert ready.public.deleted == []
     result = ready.run("prune-images")
     assert result.code == 0
-    assert sorted(ready.public.deleted) == sorted(screenshot_keys("b", "v7"))
+    assert sorted(ready.public.deleted) == sorted([*screenshot_keys("b", "v7"), "og/b/v7.jpg"])
 
 
 def test_prune_never_deletes_what_the_live_deployment_uses(ready: World) -> None:
@@ -231,9 +238,12 @@ def test_prune_now_deletes_exactly_one_combo_and_prints_the_cache_note(ready: Wo
     assert ready.run("publish").code == 0
     result = ready.run("prune-images", "--now", "b")
     assert result.code == 0, result.err
-    assert sorted(ready.public.deleted) == sorted(screenshot_keys("b", "v7"))
+    # Its screenshots and its link-preview JPEG (spec 022).
+    gone = sorted([*screenshot_keys("b", "v7"), "og/b/v7.jpg"])
+    assert sorted(ready.public.deleted) == gone
+    assert "https://img.combo.skin/og/b/v7.jpg" in result.out
     assert "Cloudflare's cache may keep serving these images until they are purged" in result.out
-    assert set(screenshot_keys("a")) <= set(ready.public.store)
+    assert {*screenshot_keys("a"), "og/a/v1.jpg"} <= set(ready.public.store)
 
 
 def test_prune_now_refuses_a_bad_id(ready: World) -> None:
@@ -245,4 +255,5 @@ def test_prune_now_refuses_a_bad_id(ready: World) -> None:
 def test_uploads_are_checked_against_md5(ready: World) -> None:
     assert ready.run("publish").code == 0
     for key, info in ready.public.objects().items():
-        assert info.etag == hashlib.md5(ready.local_images[key], usedforsecurity=False).hexdigest()
+        sent = ready.public.get(key) if key.startswith("og/") else ready.local_images[key]
+        assert info.etag == hashlib.md5(sent, usedforsecurity=False).hexdigest()

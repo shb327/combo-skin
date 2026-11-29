@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from PIL import Image
+
 from combo_publish.app import Deps
 from combo_publish.bucket import ObjectInfo
 from combo_publish.cli import main
@@ -139,6 +141,14 @@ def item(kind: str, type_id: str, finish_id: str, **overrides: Any) -> Json:
         "pattern_group": None,
         **overrides,
     }
+
+
+def webp(key: str) -> bytes:
+    """A small real WebP, one colour per key, for the publish to make preview JPEGs from."""
+    digest = hashlib.md5(key.encode(), usedforsecurity=False).digest()
+    out = io.BytesIO()
+    Image.new("RGB", (32, 18), (digest[0], digest[1], digest[2])).save(out, "WEBP")
+    return out.getvalue()
 
 
 def screenshot_keys(combo_id: str, version: str = "v1") -> list[str]:
@@ -327,14 +337,34 @@ import json, os, sys
 from pathlib import Path
 ROOT = Path(__ROOT__)
 cwd = Path.cwd()
+args = sys.argv[1:]
+missing = None
+if args[:3] == ["run", "prerender", "--"] and "--missing-copies" in args:
+    missing = json.loads(Path(args[args.index("--missing-copies") + 1]).read_text())
 with (ROOT / "npm.ndjson").open("a") as handle:
     source = cwd.parent
     files = sorted(str(p.relative_to(source)) for p in source.rglob("*") if p.is_file())
     catalog_path = cwd / "src" / "data" / "catalog.json"
     catalog = catalog_path.read_text() if catalog_path.is_file() else None
-    handle.write(json.dumps({"argv": sys.argv[1:], "env": dict(os.environ), "cwd": str(cwd),
+    handle.write(json.dumps({"argv": args, "env": dict(os.environ), "cwd": str(cwd),
                              "dotenv": sorted(str(p) for p in source.rglob(".env*")),
-                             "files": files, "catalog": catalog}) + "\n")
+                             "files": files, "catalog": catalog, "missing": missing}) + "\n")
+if args[:3] == ["run", "prerender", "--"]:
+    if (ROOT / "prerender-fails").exists():
+        print("The site has no data/manifest.json", file=sys.stderr); sys.exit(1)
+    site = Path(args[3])
+    manifest = json.loads((site / "data" / "manifest.json").read_text())
+    images = manifest["origins"]["images"]
+    for path, key in manifest.get("previews", {}).items():
+        page = site / (path.removeprefix("data/").removesuffix(".json") + "/combos.html")
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(f'<meta property="og:image" content="{images}/{key}">')
+    named = ROOT / "prerender-names"
+    if named.exists():
+        (site / "named.html").write_text(
+            f'<meta property="og:image" content="{images}/{named.read_text()}">'
+        )
+    (site / "404.html").write_text("<!doctype html><title>Page not found</title>")
 if sys.argv[1:] == ["run", "build"]:
     dist = cwd / "dist"
     (dist / "assets").mkdir(parents=True, exist_ok=True)
@@ -588,7 +618,7 @@ class World:
             self.api.combos.append(one)
             for image in (one["screenshot"] or {"images": []})["images"]:
                 key = image["url"].removeprefix(LOCAL_IMAGES + "/")
-                self.local_images[key] = f"webp {key}".encode()
+                self.local_images[key] = webp(key)
 
     @property
     def public(self) -> FakeBucket:

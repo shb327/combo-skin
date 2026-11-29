@@ -11,6 +11,7 @@ import { Combos } from './pages/Combos'
 import { Credits } from './pages/legal/Credits'
 import { Privacy } from './pages/legal/Privacy'
 import { Terms } from './pages/legal/Terms'
+import { NotFound } from './pages/NotFound'
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/credits" element={<Credits />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <Footer />

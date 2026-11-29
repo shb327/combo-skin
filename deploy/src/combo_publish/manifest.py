@@ -22,6 +22,7 @@ FORMAT = 1
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 DATA_FILE = re.compile(r"^data/(gloves|knives)/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*\.json$")
+PREVIEW_KEY = re.compile(r"^og/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\.jpg$")
 
 type Json = Any
 
@@ -42,15 +43,19 @@ class Manifest:
     origins: Origins
     # Every file under data/ but the manifest, and its SHA-256.
     files: dict[str, str] = field(default_factory=dict)
+    # The link-preview JPEG the publish uploaded for each finish's data file (spec 022). A
+    # manifest written before spec 022 has none; its pages use the site's own preview image.
+    previews: dict[str, str] = field(default_factory=dict)
 
     def with_files(self, files: dict[str, bytes]) -> Manifest:
-        """The same data version, export and origins, listing these files."""
+        """The same data version, export, origins and previews, listing these files."""
         return Manifest(
             self.data_version,
             self.exported_at,
             self.exported_with,
             self.origins,
             {path: sha256(body) for path, body in sorted(files.items())},
+            {path: key for path, key in sorted(self.previews.items()) if path in files},
         )
 
     def encode(self) -> bytes:
@@ -65,6 +70,7 @@ class Manifest:
                 "viewer": self.origins.viewer_origin,
             },
             "files": dict(sorted(self.files.items())),
+            "previews": dict(sorted(self.previews.items())),
         }
         return (json.dumps(value, indent=2) + "\n").encode()
 
@@ -76,12 +82,14 @@ def make(
     exported_at: str,
     exported_with: str,
     origins: SiteOrigins,
+    previews: dict[str, str] | None = None,
 ) -> Manifest:
     return Manifest(
         data_version,
         exported_at,
         exported_with,
         Origins(origins.site_origin, origins.image_base_url, origins.viewer_origin),
+        previews=dict(previews or {}),
     ).with_files(files)
 
 
@@ -120,7 +128,17 @@ def parse(body: bytes) -> Manifest:
             raise ManifestError(f"data/manifest.json lists a path that is not a data file: {path}")
         if not isinstance(digest, str) or not SHA256.fullmatch(digest):
             raise ManifestError(f"data/manifest.json has no valid SHA-256 for {path}")
-    return Manifest(version, str(at), commit, parsed, dict(files))
+    previews = raw.get("previews", {})
+    if not isinstance(previews, dict):
+        raise ManifestError("data/manifest.json: previews is not an object")
+    for path, key in previews.items():
+        if path not in files:
+            raise ManifestError(
+                f"data/manifest.json has a preview for {path}, not a listed data file"
+            )
+        if not isinstance(key, str) or not PREVIEW_KEY.fullmatch(key):
+            raise ManifestError(f"data/manifest.json: the preview of {path} is not a preview key")
+    return Manifest(version, str(at), commit, parsed, dict(files), dict(previews))
 
 
 def verify(manifest: Manifest, files: dict[str, bytes]) -> list[str]:

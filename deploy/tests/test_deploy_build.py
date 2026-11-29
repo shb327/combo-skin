@@ -259,7 +259,7 @@ def test_live_data_outside_the_public_schema_stops_the_build(live: World) -> Non
 
 def test_a_missing_link_preview_image_needs_a_publish(live: World) -> None:
     (live.root / "extra.html").write_text(
-        '<meta property="og:image" content="https://img.combo.skin/og/a/v1.jpg">'
+        '<meta property="og:image" content="https://img.combo.skin/og/x/v1.jpg">'
         '<meta property="og:image" content="https://combo.skin/og.jpg">'
     )
     code, _, err, _ = build(live)
@@ -267,7 +267,7 @@ def test_a_missing_link_preview_image_needs_a_publish(live: World) -> None:
     assert err.strip() == (
         "Needs a publish from the Mac: 1 preview images of this code are not uploaded."
     )
-    live.public.store["og/a/v1.jpg"] = (b"jpeg", "image/jpeg", None)
+    live.public.store["og/x/v1.jpg"] = (b"jpeg", "image/jpeg", None)
     code, _, err, _ = build(live)
     assert code == 0, err
 
@@ -292,7 +292,10 @@ def test_the_build_never_opens_a_bucket_or_reads_a_credential(live: World) -> No
     assert code == 0, err
     assert live.buckets.opened == opened
     heads = [url for method, url in live.http.sent if method == "HEAD"]
-    assert heads and all(url.startswith("https://img.combo.skin/catalog/") for url in heads)
+    assert heads and all(
+        url.startswith(("https://img.combo.skin/catalog/", "https://img.combo.skin/og/"))
+        for url in heads
+    )
     assert not [method for method, _ in live.http.sent if method != "HEAD"]
 
 
@@ -328,8 +331,9 @@ def test_a_dry_run_prints_the_plan_and_writes_nothing(live: World) -> None:
         f"Live data: 2 combos, data {raw['data_version'][:12]}, exported "
         f"{raw['exported_at']} with commit {raw['exported_with'][:12]}",
         "Data files: 7 kept, 0 added, 0 dropped",
-        "Images: 7 catalog copies and 0 preview images checked on the image host",
-        "Site: 11 files (0.0 MB), checked",
+        "Images: 7 catalog copies and 2 preview images checked on the image host",
+        # The built site, the data, _headers, and the prerendered pages and 404.html.
+        "Site: 15 files (0.0 MB), checked",
         "Dry run: nothing written.",
     ]
     assert not (live.root / "out").exists()

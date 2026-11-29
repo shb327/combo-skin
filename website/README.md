@@ -73,6 +73,7 @@ The dev server answers the site's data files (`/data/...`) from the API at `http
 | `npm run preview` | Serves the production build from `dist/` locally, with `/data/...` answered from the API like the dev server. |
 | `npm run api:types` | Regenerates `src/api/schema.d.ts` from `../api/openapi.json`. Run it after the API's OpenAPI snapshot changes. |
 | `npm run api:types:check` | Exits 1 if `src/api/schema.d.ts` is out of date. |
+| `npm run prerender -- <folder> [--missing-copies <file>]` | Writes one HTML page per route into a built site folder that holds the data files and `data/manifest.json`, plus `404.html`, `sitemap.xml` and `robots.txt` (spec 022). The publish runs it; see Pages and link previews. |
 
 CI runs `npm ci`, `npm run api:types:check`, `npm run lint`, `npm test` and `npm run build` on every push and pull request.
 
@@ -105,7 +106,8 @@ Without it, Vite answers requests for any other host with 403. `DEV_ALLOWED_HOST
 
 | Path | Contents |
 | --- | --- |
-| `src/pages/` | One component per route: `Home`, `SearchGloves`, `GloveFinishes`, `SearchKnives`, `KnifeFinishes`, `Combos`, and `legal/` for `Terms`, `Privacy` and `Credits` with the view they share. Routes are defined in `src/App.tsx`. |
+| `src/pages/` | One component per route: `Home`, `SearchGloves`, `GloveFinishes`, `SearchKnives`, `KnifeFinishes`, `Combos`, `NotFound` for any other path, and `legal/` for `Terms`, `Privacy` and `Credits` with the view they share. Routes are defined in `src/App.tsx`. |
+| `src/meta/` | Every page's title (`titles.ts`, used by the app through `useDocumentTitle.ts` and by the prerender) and the prerender (`prerender.ts`, run by `scripts/prerender.mjs`). |
 | `src/legal/` | The texts of the Terms, the Privacy Policy and the Credits as data (`terms.ts`, `privacy.ts`, `credits.ts`), who runs the site (`operator.ts`), each text's versions (`updated.json`) and the licence texts Credits shows. |
 | `src/components/` | Shared UI: app bar with search, hero, item cards, footer. |
 | `src/viewer/` | "View in 3D": the viewer's address and load fields for a combo (`params.ts`), its events and the page's error text (`messages.ts`), what the viewer can do (`features.ts`), the agents to choose from (`agents.ts`), the WebGL2 and data-saving checks (`webgl.ts`), the open window and the visit's flags and choice (`state.ts`), the window's address and opening (`ViewerHost.tsx`, `open.ts`), the window (`ViewerWindow.tsx`), its controls (`ViewerControls.tsx`) and the iframe (`ComboViewer.tsx`). The card's box with its button is `src/components/ComboPictures.tsx`. |
@@ -113,9 +115,16 @@ Without it, Vite answers requests for any other host with 403. `DEV_ALLOWED_HOST
 | `src/data/` | The generated knife and glove catalog (`catalog.json`, read by `gloves.ts` and `knives.ts`) and agent list (`agents.json`, read by `src/viewer/agents.ts`), and the pattern guides Credits lists (`pattern-guides.json`). |
 | `src/assets/` | Images bundled with the site: logos, glove and knife type images, the home page artwork (`hero/`). |
 | `src/test/` | Test helpers: the fake API, a fake viewer (`viewer.ts`) and a renderer for the whole site. Tests sit next to the code as `*.test.ts(x)`. |
+| `og-image/` | The source of `public/og.jpg`, the site's own link-preview image, and how to make it again. |
 | `CS2_FINISHES.md` | Why knife finish counts differ between knives in CS2. |
 
 The `@` import alias points to `src/`.
+
+## Pages and link previews
+
+The app is one `index.html`, but the deployed site has a page per route (spec 022): `npm run prerender` writes `gloves.html`, `gloves/<type>.html`, `gloves/<type>/<finish>/combos.html` and the same for knives, `terms.html`, `privacy.html`, `credits.html` and `index.html` from the built `index.html`, each with its own title, description, canonical URL and Open Graph and Twitter tags, and its content as plain HTML in `#root` until the app replaces it. Pages serves each at its path without a redirect, and answers any other path with `404.html` and status 404. The app sets `document.title` with the same function, so a title is the same however the page was reached.
+
+The link-preview image of a combos page is its best-rated combo's screenshot as a 1280 × 720 JPEG on the image host, which the publish makes and lists in `data/manifest.json`; without one, the site's own `/og.jpg`. A combos page without combos uses the finish's picture and has `noindex`, as `404.html` does. `sitemap.xml` lists home, the kind and type pages, the combos pages with combos and the three documents; `robots.txt` names it and keeps crawlers out of `/data/`. Text from data is escaped, and no page has an inline script or style.
 
 ## Legal pages
 

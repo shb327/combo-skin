@@ -10,6 +10,8 @@ import { getAllKnives } from '@/data/knives'
 import { ViewerHost } from '@/viewer/ViewerHost'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
+import { useDocumentTitle } from '@/meta/useDocumentTitle'
+import { Unknown } from '@/pages/NotFound'
 
 type CatalogItem = ReturnType<typeof getAllGloves>[number]
 
@@ -22,11 +24,7 @@ export function Combos() {
   const item = allItems.find((i) => i.typeId === itemId && i.finishId === finishId)
 
   if (!item) {
-    return (
-      <div className="px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16">
-        <p className="text-white">Item not found</p>
-      </div>
-    )
+    return <Unknown text="Item not found" />
   }
 
   return <FinishCombos key={item.id} kind={isGlove ? 'gloves' : 'knives'} item={item} />
@@ -38,6 +36,7 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
   const loading = query.isPending || (query.isError && query.isFetching)
   // Query keeps the last combos when a later refresh fails; an error shows no count and no cards.
   const combos = loading || query.isError ? undefined : query.data
+  useDocumentTitle({ page: 'combos', kind, name: item.fullName, count: combos?.length })
 
   return (
     <ViewerHost combos={combos}>
