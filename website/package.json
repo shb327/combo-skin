@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview",
+    "prerender": "vite build --ssr scripts/prerender.mjs --outDir node_modules/.prerender --emptyOutDir --logLevel warn && node node_modules/.prerender/prerender.js",
     "api:types": "node scripts/api-types.mjs",
     "api:types:check": "node scripts/api-types.mjs --check"
   },
