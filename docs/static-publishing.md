@@ -22,7 +22,7 @@ flowchart LR
   end
   subgraph Cloudflare
     pages["Pages: combo.skin\nwebsite + /data/*.json + _headers"]
-    images[("R2: img.combo.skin\nscreenshots, catalog pictures")]
+    images[("R2: img.combo.skin\nscreenshots, catalog pictures,\nlink previews")]
     backups[("R2: private backups")]
   end
   subgraph GitHub["GitHub Actions, on a merge to main"]
@@ -65,12 +65,12 @@ From Cloudflare's docs, checked 22 November, at about 2,000 combos and the catal
 
 | Limit (free plan) | Value | Our use |
 | --- | --- | --- |
-| Pages files per deploy | 20,000 | About 720 now (670 finish files, counts, built files, headers); about 1,425 with spec 022's pages |
+| Pages files per deploy | 20,000 | About 1,490 (670 finish files, counts, manifest, built files, headers, and spec 022's 705 pages, sitemap and `robots.txt`) |
 | Pages file size | 25 MiB | Largest about 300 KB (the catalog chunk) |
 | `_headers` rules / line length | 100 / 2,000 characters | 5 rules; the CSP line is about 420 characters |
 | Pages static requests and bandwidth | Unlimited | All site traffic |
 | Pages builds | 500 a month | None: the site is uploaded, not built by Pages |
-| R2 storage | 10 GB-month | About 0.5 GB of screenshots and pictures, backups well under 0.1 GB |
+| R2 storage | 10 GB-month | About 0.5 GB of screenshots and pictures, about 0.1 GB of link-preview JPEGs (about 120 KB each), backups well under 0.1 GB |
 | R2 Class A operations (writes, lists) | 1 million a month | About 7,300 uploads once, then new images and a few listings per publish |
 | R2 Class B operations (reads) | 10 million a month | Only cache misses on `img.combo.skin` |
 | R2 egress | Free | |
