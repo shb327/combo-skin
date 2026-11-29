@@ -1,6 +1,6 @@
 # 022: Link previews and search
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website (with the publish command in deploy)
@@ -100,7 +100,40 @@ None. The owner approved this part with the rest of spec 021's draft on 22 Novem
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+### Criteria and tests
+
+Website tests are in `website/src/meta/` and run with `npm test`; deploy tests are `deploy/tests/<file>::<test>`, run with `uv run pytest` in `deploy/`.
+
+| # | Covered by |
+| --- | --- |
+| 1 | `prerender.test.ts:215` (a file at every path of R1, plus `404.html`, the sitemap and `robots.txt`), `:222` (today's catalog: 701 route pages of R1, and the three documents), `:242` (title, description, canonical, Open Graph and Twitter tags), `:265` (the titles of Design), `:285` and `:299` (best-rated pairings, under 160 characters), `:314`, `:337` and `:360` (the content in `#root`), `:373` to `:388` (the rest of the page kept; a bad page or manifest stops it). `test_previews.py`: `test_the_publish_prerenders_the_site_folder_it_deploys` (after the build, on the folder that is deployed), `test_a_failing_prerender_stops_the_publish_before_any_upload`. On today's live data the real build writes 705 HTML files (Deviations, 2). |
+| 2 | `prerender.test.ts:418` (`<script>alert(1)</script>` and `A "&" <B>` escaped in the title, meta tags and body), `:441` (no inline script, `<style>` or `style` attribute); `test_limits.py::test_a_page_with_an_inline_script_or_style_fails` (the site check refuses one, for both paths) |
+| 3 | `prerender.test.ts:457` (`og:image` on the image host, 1280 × 720 JPEG), `:472` (a new version is a new URL), `:490` (no combos: the finish's picture, `summary`, `noindex`), `:481`, `:502` and `:510` (the site image otherwise). `test_previews.py`: `test_the_publish_uploads_a_preview_of_each_finish_s_best_combo` (made from that combo's 1920 version, `image/jpeg`, immutable, recorded in the manifest and in the state), `test_a_preview_already_uploaded_is_not_made_again`, `test_a_new_screenshot_version_gets_a_new_preview_url`, `test_the_best_rated_combo_with_a_screenshot_gives_the_preview`, `test_a_preview_jpeg_is_1280_by_720_whatever_the_source`, `test_a_screenshot_missing_locally_stops_the_publish_before_deploying`, `test_a_page_naming_a_preview_the_publish_does_not_upload_stops_it`, `test_a_page_naming_a_catalog_copy_that_is_nowhere_stops_the_publish`, `test_previews_are_pruned_like_the_other_images`; `test_images.py::test_prune_now_deletes_exactly_one_combo_and_prints_the_cache_note` and the merge deploy tests of Deviations, 1 |
+| 4 | `titles.test.tsx:39` (every route's `document.title` equals the prerendered title, after in-app navigation too), `:67` (the count once the combos have loaded), `:76` |
+| 5 | `titles.test.tsx:83` ("Page not found" with links home, to gloves and to knives); `prerender.test.ts:519` (`404.html` with `noindex`). The `curl -sI` check on the preview address is not done yet (Follow-ups). |
+| 6 | `prerender.test.ts:534` (valid XML, exactly the pages of R7 and the documents), `:560` (`robots.txt`) |
+| 7 | Manual, not done yet (Follow-ups) |
+| S1 | Criterion 2 |
+| S2 | Criterion 2 |
+| S3 | `test_headers.py::test_the_golden_file_holds_r18_to_r20_exactly`: the `_headers` rules are unchanged and cover every file on `pages.dev`, the new pages included |
+
+### Deviations
+
+1. **The manifest's `previews` map, with `/og.jpg` as the fallback (29 November).** Spec 026 came after this spec: a merge to `main` deploys the code on the last publish's data and never touches the image bucket. A prerender that worked out each page's preview from the data alone could, in a merge deploy, name a JPEG no publish had uploaded. So `publish` records in `data/manifest.json`, as `previews`, the JPEG it makes and uploads for each finish's data file (`"data/gloves/specialist/mogul.json": "og/<combo id>/<version id>.jpg"`), and the prerender names those and no other. A merge deploy keeps the map (less the files the commit's catalog drops). A manifest without one (all data published before this code, today's live data among it) reads as empty, so every combos page uses the site's `/og.jpg`. Neither path can deploy a page whose `og:image` isn't in the bucket. `publish` stops before any upload if a page names an image it neither uploads nor finds in the bucket. `deploy-code build` checks each preview the pages name with a `HEAD` on the image host (one missing needs a publish), and stops if a page names a catalog copy that isn't there. A combos page with combos and no recorded preview uses `/og.jpg`, `summary_large_image`, which R2 does not cover. Tests: `test_previews.py`: `test_a_merge_deploy_names_the_previews_the_live_publish_uploaded`, `test_a_merge_deploy_on_data_published_before_previews_uses_the_site_image`, `test_a_merge_deploy_stops_if_a_recorded_preview_is_gone`, `test_a_merge_deploy_stops_if_a_page_names_a_catalog_copy_that_is_not_uploaded`, `test_a_merge_deploy_tells_the_prerender_which_catalog_copies_are_missing`, `test_a_manifest_without_previews_reads_as_none`, `test_a_manifest_keeps_its_previews_through_a_merge_deploy`, `test_a_bad_preview_in_a_manifest_is_refused`; `test_deploy_build.py::test_a_missing_link_preview_image_needs_a_publish`; `prerender.test.ts:481`.
+2. **The legal pages, and the page count.** Spec 023 came after this spec, with `/terms`, `/privacy` and `/credits`. They are prerendered like the other routes: their own title ("Terms of Usage – Combo Skin" and so on), description, canonical, the site image, and the document's full text in `#root`. They are listed in `sitemap.xml`, which R7 does not name. So the prerender writes R1's 701 route pages, the three documents and `404.html`: 705 HTML files. On today's live data (29 November) that is 670 combos pages, 603 of them with combos, and the sitemap lists 637 URLs (home, 2 kind pages, 28 type pages, 603 combos pages and the 3 documents). A deploy holds 1,492 files (Limits says about 1,425).
+3. **The best-rated combo with a screenshot.** A finish's preview is made from its best-rated combo that has a 1920 version on the image host (the first listed of equal ratings, as the site shows them). If the best-rated one has none, the next one gives it. A finish where none has one gets no preview, and its page uses `/og.jpg`.
+4. **The finish's picture is our catalog copy on the image host**, `catalog/<hash>.png`, named as `image/png`, 512 × 384 (every one of the 670 finish copies is that size, checked 29 November). A copy that is neither in the bucket nor in the local one, so the site shows the game's picture, gives that page `/og.jpg` instead. The page still has `noindex`.
+5. **Titles while a combos page loads.** Until its combos have loaded, a combos page's `document.title` has no count ("Specialist Gloves | Mogul – Combo Skin"). Once they have, it is the prerendered title. A type or finish the catalog does not know shows the not-found page and its title.
+6. **`404.html` has no canonical and no `og:url`**, since it answers many addresses.
+7. **Pillow** is a new runtime dependency of `deploy/`, for the JPEGs, added with the owner's go-ahead.
+8. **Image commands.** `prune-images --now <combo id>` deletes the combo's previews with its screenshots. `--verify-images` skips `og/`, since previews are made by the publish, not copied from the local bucket.
+
+### Follow-ups
+
+- **Criteria 5 and 7 need the preview address.** After `publish --preview`: `curl -sI` of an unknown path gives 404, and of `/gloves/specialist` gives 200 with no `Location`. Then a combos page URL on the preview address, pasted in a private Discord and a private Telegram chat, shows its title, description and screenshot.
+- **The site image is on the site origin.** Every page that uses it names `<site origin>/og.jpg`. Until the site's domain is attached to the Pages project, the link previews show whatever that address serves (today the coming-soon page's image). Combos pages with a recorded preview don't depend on it.
+- **The first publish of this code** makes about 603 preview JPEGs, one per finish with combos. After it, merge deploys name them and check them with a `HEAD` each.
+- **A missing local 1920 version stops the publish**, as a missing screenshot does. It could be made from the image host's copy instead.
 
 ## Audit
 
