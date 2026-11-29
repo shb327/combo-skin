@@ -238,9 +238,12 @@ def test_prune_now_deletes_exactly_one_combo_and_prints_the_cache_note(ready: Wo
     assert ready.run("publish").code == 0
     result = ready.run("prune-images", "--now", "b")
     assert result.code == 0, result.err
-    assert sorted(ready.public.deleted) == sorted(screenshot_keys("b", "v7"))
+    # Its screenshots and its link-preview JPEG (spec 022).
+    gone = sorted([*screenshot_keys("b", "v7"), "og/b/v7.jpg"])
+    assert sorted(ready.public.deleted) == gone
+    assert "https://img.combo.skin/og/b/v7.jpg" in result.out
     assert "Cloudflare's cache may keep serving these images until they are purged" in result.out
-    assert set(screenshot_keys("a")) <= set(ready.public.store)
+    assert {*screenshot_keys("a"), "og/a/v1.jpg"} <= set(ready.public.store)
 
 
 def test_prune_now_refuses_a_bad_id(ready: World) -> None:

@@ -187,7 +187,9 @@ def forget(state: State, keys: Iterable[str]) -> None:
 
 
 def combo_keys(listing: dict[str, ObjectInfo], combo_id: str) -> list[str]:
-    """Every key of one combo's images."""
+    """Every key of one combo's images: its screenshots and its link previews."""
     if not re.fullmatch(r"[A-Za-z0-9_-]+", combo_id):
         raise ImageError(f"Not a combo id: {combo_id!r}")
-    return sorted(key for key in listing if key.startswith(f"combos/{combo_id}/"))
+    return sorted(
+        key for key in listing if key.startswith((f"combos/{combo_id}/", f"{MADE}{combo_id}/"))
+    )
