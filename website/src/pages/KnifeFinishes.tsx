@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { FinishGrid } from '@/components/FinishGrid'
+import { Unknown } from '@/pages/NotFound'
 import { knifeTypes } from '@/data/knives'
 
 export function KnifeFinishes() {
@@ -7,11 +8,7 @@ export function KnifeFinishes() {
   const knife = knifeTypes.find((k) => k.id === knifeId)
 
   if (!knife) {
-    return (
-      <div className="px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16">
-        <p className="text-white">Knife not found</p>
-      </div>
-    )
+    return <Unknown text="Knife not found" />
   }
 
   return (

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { typeCount } from '@/api/counts'
 import { useComboCounts } from '@/api/queries'
 import { ItemCard } from '@/components/ItemCard'
+import { useDocumentTitle } from '@/meta/useDocumentTitle'
 import { knifeTypes as knifeData } from '@/data/knives'
 
 import bayonet1 from '@/assets/knives/bayonet/1.png'
@@ -92,6 +93,7 @@ const knifeImages: Record<string, string[]> = {
 
 export function SearchKnives() {
   const counts = useComboCounts()
+  useDocumentTitle({ page: 'kind', kind: 'knives' })
   const total = (type: (typeof knifeData)[number]) => (counts ? typeCount(counts, 'knives', type.id, type.finishes) : 0)
   const swipersRef = useRef<(SwiperType | null)[]>([])
 

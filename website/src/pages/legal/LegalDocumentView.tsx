@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { isRoute, longDate, safeHref, type Block, type Inline, type LegalDocument } from '@/legal/document'
+import { useDocumentTitle } from '@/meta/useDocumentTitle'
 
 const LINK = 'text-accent underline underline-offset-2 hover:text-white focus-visible:text-white transition-colors'
 
@@ -58,6 +59,7 @@ function BlockView({ block }: { block: Block }) {
  * list of contents, and its sections, each with an id so it can be linked. */
 export function LegalDocumentView({ doc, contents = false }: { doc: LegalDocument; contents?: boolean }) {
   const { hash } = useLocation()
+  useDocumentTitle({ page: 'document', title: doc.title })
 
   // The sections exist only once the app has rendered, after the browser looked for the anchor.
   useEffect(() => {

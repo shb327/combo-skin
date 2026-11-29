@@ -1,6 +1,7 @@
 import { Hero } from "../components/Hero.tsx"
 import { FiAlertCircle, FiImage, FiUsers, FiMail } from 'react-icons/fi'
 import karambit from '@/assets/karambit.svg'
+import { useDocumentTitle } from '@/meta/useDocumentTitle'
 
 const contactOptions = [
   {
@@ -24,6 +25,7 @@ const contactOptions = [
 ]
 
 export function Home() {
+  useDocumentTitle({ page: 'home' })
   return (
     <>
       <Hero />

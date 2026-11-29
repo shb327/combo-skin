@@ -6,6 +6,7 @@ import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
 import { comboWord } from '@/components/comboText'
 import type { Finish } from '@/data/gloves'
+import { useDocumentTitle } from '@/meta/useDocumentTitle'
 
 interface FinishGridProps {
   kind: Kind
@@ -17,6 +18,7 @@ interface FinishGridProps {
  * load. */
 export function FinishGrid({ kind, type, subtitle }: FinishGridProps) {
   const counts = useComboCounts()
+  useDocumentTitle({ page: 'type', name: type.name })
 
   return (
     <div className="px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16">

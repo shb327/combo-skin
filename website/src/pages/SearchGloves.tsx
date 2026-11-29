@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { typeCount } from '@/api/counts'
 import { useComboCounts } from '@/api/queries'
 import { ItemCard } from '@/components/ItemCard'
+import { useDocumentTitle } from '@/meta/useDocumentTitle'
 import { gloveTypes as gloveData } from '@/data/gloves'
 
 import bloodhound1 from '@/assets/gloves/bloodhound/1.png'
@@ -44,6 +45,7 @@ const gloveImages: Record<string, string[]> = {
 
 export function SearchGloves() {
   const counts = useComboCounts()
+  useDocumentTitle({ page: 'kind', kind: 'gloves' })
   const total = (type: (typeof gloveData)[number]) => (counts ? typeCount(counts, 'gloves', type.id, type.finishes) : 0)
   const swipersRef = useRef<(SwiperType | null)[]>([])
 
