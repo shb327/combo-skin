@@ -359,6 +359,11 @@ if args[:3] == ["run", "prerender", "--"]:
         page = site / (path.removeprefix("data/").removesuffix(".json") + "/combos.html")
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(f'<meta property="og:image" content="{images}/{key}">')
+    named = ROOT / "prerender-names"
+    if named.exists():
+        (site / "named.html").write_text(
+            f'<meta property="og:image" content="{images}/{named.read_text()}">'
+        )
     (site / "404.html").write_text("<!doctype html><title>Page not found</title>")
 if sys.argv[1:] == ["run", "build"]:
     dist = cwd / "dist"

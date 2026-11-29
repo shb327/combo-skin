@@ -195,6 +195,38 @@ def test_a_failing_prerender_stops_the_publish_before_any_upload(ready: World) -
     assert ready.deploys() == []
 
 
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_a_page_naming_a_preview_the_publish_does_not_upload_stops_it(
+    ready: World, dry_run: bool
+) -> None:
+    (ready.root / "prerender-names").write_text("og/zz/v9.jpg")
+    result = ready.run("publish", *(["--dry-run"] if dry_run else []))
+    assert result.code == 1
+    assert (
+        "The pages name 1 image that this publish neither uploads nor finds in the bucket: "
+        "https://img.combo.skin/og/zz/v9.jpg"
+    ) in result.err
+    assert ready.public.puts == []
+    assert ready.deploys() == []
+
+
+def test_a_page_naming_a_catalog_copy_that_is_nowhere_stops_the_publish(ready: World) -> None:
+    missing = key_of("gloves/specialist/crimson-kimono")
+    del ready.local_images[missing]
+    (ready.root / "prerender-names").write_text(missing)
+    result = ready.run("publish")
+    assert result.code == 1
+    assert f"https://img.combo.skin/{missing}" in result.err
+    assert ready.public.puts == []
+    assert ready.deploys() == []
+
+
+def test_a_page_naming_a_catalog_copy_the_publish_uploads_is_fine(ready: World) -> None:
+    (ready.root / "prerender-names").write_text(key_of("gloves/specialist/crimson-kimono"))
+    result = ready.run("publish")
+    assert result.code == 0, result.err
+
+
 # Merge deploys: the previews of the live data's publish, or none
 
 
@@ -248,6 +280,19 @@ def test_a_merge_deploy_stops_if_a_recorded_preview_is_gone(ready: World) -> Non
     assert err.strip() == (
         "Needs a publish from the Mac: 1 preview images of this code are not uploaded."
     )
+
+
+def test_a_merge_deploy_stops_if_a_page_names_a_catalog_copy_that_is_not_uploaded(
+    ready: World,
+) -> None:
+    assert ready.run("publish").code == 0
+    missing = key_of("gloves/specialist/crimson-kimono")
+    del ready.public.store[missing]
+    (ready.root / "prerender-names").write_text(missing)
+    code, _, err, folder = build(ready)
+    assert code == 1
+    assert f"https://img.combo.skin/{missing}" in err
+    assert not folder.exists()
 
 
 # The manifest's previews

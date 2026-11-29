@@ -52,9 +52,6 @@ ACCOUNT = "CLOUDFLARE_ACCOUNT_ID"
 PROJECT = "PAGES_PROJECT"
 # Nothing deployed may hold the back office's addresses, here as on the Mac.
 LOCAL_URLS = (DEFAULTS["local_api_url"], DEFAULTS["local_image_base_url"])
-OG_IMAGE = re.compile(
-    r"""<meta\s[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']""", re.IGNORECASE
-)
 EMPTY = encode([])
 CATALOG_PREFIX = "catalog/"
 CHANGED = "The live data changed during the download; run it again."
@@ -201,18 +198,17 @@ def _missing(http: Http, urls: list[str]) -> list[str]:
         return [url for url, gone in zip(urls, pool.map(absent, urls), strict=True) if gone]
 
 
-def preview_images(folder: Path, image_base: str) -> list[str]:
-    """The link-preview images the built pages name on the image host (spec 022), but the
-    catalog copies, which are checked before the build."""
-    found: set[str] = set()
-    for page in folder.rglob("*.html"):
-        found.update(
-            url
-            for url in OG_IMAGE.findall(page.read_text(errors="replace"))
-            if url.startswith(image_base + "/")
-            and not url.startswith(f"{image_base}/{CATALOG_PREFIX}")
+def preview_images(folder: Path, image_base: str, copies: set[str]) -> list[str]:
+    """The link-preview images the built pages name on the image host (spec 022). The catalog
+    copies were checked before the build: a page may name only `copies`, the ones uploaded."""
+    named = site.og_images(folder, image_base)
+    stray = sorted(key for key in named if key.startswith(CATALOG_PREFIX) and key not in copies)
+    if stray:
+        raise CommandError(
+            f"The pages name {len(stray)} catalog copies that are not on the image host: "
+            + ", ".join(f"{image_base}/{key}" for key in stray[:3])
         )
-    return sorted(found)
+    return sorted(f"{image_base}/{key}" for key in named if not key.startswith(CATALOG_PREFIX))
 
 
 # build
@@ -294,7 +290,8 @@ def build(deps: Deps, *, ref: str | None, out: Path | None, dry_run: bool) -> No
         )
         summary = site.check(folder, LOCAL_URLS, schema)
 
-        previews = preview_images(folder, base)
+        absent = {url.removeprefix(base + "/") for url in missing_pictures}
+        previews = preview_images(folder, base, set(pictures) - absent)
         missing_previews = _missing(deps.http, previews)
         _print(
             deps,

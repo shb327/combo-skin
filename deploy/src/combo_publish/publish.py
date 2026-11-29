@@ -154,6 +154,19 @@ def _publish(
             missing_copies=missing_copies,
         )
         summary = site.check(folder, settings.local_urls, PublicSchema(openapi))
+        # Every image a page names for its link preview is one this publish uploads or the
+        # bucket has: the previews it makes and the catalog copies it doesn't skip.
+        stray = sorted(
+            site.og_images(folder, settings.image_base_url)
+            - made
+            - (referenced - set(missing_copies))
+        )
+        if stray:
+            raise CommandError(
+                f"The pages name {len(stray)} image{'' if len(stray) == 1 else 's'} that this "
+                "publish neither uploads nor finds in the bucket: "
+                + ", ".join(f"{settings.image_base_url}/{key}" for key in stray[:3])
+            )
 
         if dry_run:
             sizes = images.local_sizes(deps.http, settings, plan.missing)

@@ -172,6 +172,23 @@ def _inline(body: bytes) -> str | None:
     return parser.found
 
 
+OG_IMAGE = re.compile(
+    r"""<meta\s[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']""", re.IGNORECASE
+)
+
+
+def og_images(site: Path, image_base: str) -> set[str]:
+    """The keys on the image host that the pages' `og:image` tags name (spec 022)."""
+    found: set[str] = set()
+    for page in site.rglob("*.html"):
+        found.update(
+            url.removeprefix(image_base + "/")
+            for url in OG_IMAGE.findall(page.read_text(errors="replace"))
+            if url.startswith(image_base + "/")
+        )
+    return found
+
+
 def _check_manifest(site: Path, data: dict[str, bytes]) -> None:
     path = site / MANIFEST_FILE
     if not path.is_file():
