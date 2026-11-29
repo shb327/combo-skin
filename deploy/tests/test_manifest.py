@@ -42,6 +42,7 @@ def test_publish_writes_the_manifest_of_its_export(ready: World) -> None:
         "exported_with",
         "origins",
         "files",
+        "previews",
     ]
     assert raw["format"] == 1
     assert raw["data_version"] == ready.state()["data_sha256"]
@@ -60,6 +61,12 @@ def test_publish_writes_the_manifest_of_its_export(ready: World) -> None:
     assert raw["files"] == {path: hashlib.sha256(body).hexdigest() for path, body in data.items()}
     assert "data/manifest.json" not in raw["files"]
     assert len(raw["files"]) == 7
+    # Spec 022: the link preview of each finish with combos, from its best-rated combo.
+    assert raw["previews"] == {
+        "data/gloves/specialist/mogul.json": "og/a/v1.jpg",
+        "data/gloves/sport/vice.json": "og/b/v1.jpg",
+        "data/knives/karambit/fade.json": "og/a/v1.jpg",
+    }
 
 
 def test_the_changed_files_count_leaves_the_manifest_out(ready: World) -> None:

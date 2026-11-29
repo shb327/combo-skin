@@ -18,8 +18,11 @@ from combo_publish.state import State
 IMMUTABLE = "public, max-age=31536000, immutable"
 PRUNE_AFTER_DAYS = 30
 UPLOADS_AT_ONCE = 8
-# What the command manages in the public bucket. Anything else there is left alone.
-PREFIXES = ("combos/", "catalog/")
+# What the command manages in the public bucket: screenshots, catalog copies and link-preview
+# JPEGs (spec 022). Anything else there is left alone.
+PREFIXES = ("combos/", "catalog/", "og/")
+# Link previews are made by the publish, not copied from the local bucket (previews.py).
+MADE = "og/"
 PICTURE_KEY = re.compile(r"^catalog/[0-9a-f]{32}\.png$")
 TYPES = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg"}
 
@@ -78,7 +81,7 @@ class Uploaded:
     skipped: list[str] = field(default_factory=list)
 
 
-def _read_local(http: Http, settings: Settings, key: str) -> tuple[bytes, str] | None:
+def read_local(http: Http, settings: Settings, key: str) -> tuple[bytes, str] | None:
     url = f"{settings.local_image_base_url}/{key}"
     try:
         answer = http.get(url)
@@ -99,7 +102,7 @@ def local_sizes(http: Http, settings: Settings, keys: Iterable[str]) -> Uploaded
     """What uploading `keys` would send, read but not uploaded (for `--dry-run`)."""
     result = Uploaded()
     for key in sorted(keys):
-        found = _read_local(http, settings, key)
+        found = read_local(http, settings, key)
         if found is None:
             result.skipped.append(key)
             continue
@@ -114,7 +117,7 @@ def upload(http: Http, settings: Settings, bucket: Bucket, keys: Iterable[str]) 
     result = Uploaded()
 
     def one(key: str) -> int | None:
-        found = _read_local(http, settings, key)
+        found = read_local(http, settings, key)
         if found is None:
             return None
         body, content_type = found
@@ -140,7 +143,9 @@ def changed(
     """`--verify-images`: the present keys whose size or ETag differs from the local copy."""
     differ = []
     for key in sorted(keys & set(listing)):
-        found = _read_local(http, settings, key)
+        if key.startswith(MADE):
+            continue
+        found = read_local(http, settings, key)
         if found is None:
             continue
         body = found[0]

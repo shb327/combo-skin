@@ -56,6 +56,7 @@ OG_IMAGE = re.compile(
     r"""<meta\s[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']""", re.IGNORECASE
 )
 EMPTY = encode([])
+CATALOG_PREFIX = "catalog/"
 CHANGED = "The live data changed during the download; run it again."
 RACED_DATA = "A publish went live during this run; run it again."
 RACED_LIVE = "A deployment went live during this run; run it again."
@@ -201,13 +202,15 @@ def _missing(http: Http, urls: list[str]) -> list[str]:
 
 
 def preview_images(folder: Path, image_base: str) -> list[str]:
-    """The link-preview images the built pages name on the image host (spec 022)."""
+    """The link-preview images the built pages name on the image host (spec 022), but the
+    catalog copies, which are checked before the build."""
     found: set[str] = set()
     for page in folder.rglob("*.html"):
         found.update(
             url
             for url in OG_IMAGE.findall(page.read_text(errors="replace"))
             if url.startswith(image_base + "/")
+            and not url.startswith(f"{image_base}/{CATALOG_PREFIX}")
         )
     return sorted(found)
 
@@ -269,16 +272,29 @@ def build(deps: Deps, *, ref: str | None, out: Path | None, dry_run: bool) -> No
             raise CommandError(f"The live data does not pass this commit's checks: {problems[0]}")
 
         origins = manifest.origins
+        base = origins.image_base_url
+        # Catalog copies first: the pages of the ones not uploaded yet name the site's own
+        # preview image instead (spec 022). The link previews they name are the ones the live
+        # data's publish uploaded, listed in its manifest; they are checked after the build.
+        pictures = sorted(images.picture_keys(catalog, agents))
+        missing_pictures = _missing(deps.http, [f"{base}/{key}" for key in pictures])
+
         dist = site.build_website(deps.tools, source, origins)
         folder = work / SITE
         data = {**fitted, MANIFEST_FILE: manifest.with_files(fitted).encode()}
-        site.assemble(dist, folder, data, generate(origins))
+        site.assemble(
+            deps.tools,
+            source,
+            dist,
+            folder,
+            data,
+            generate(origins),
+            settings=origins,
+            missing_copies=[url.removeprefix(base + "/") for url in missing_pictures],
+        )
         summary = site.check(folder, LOCAL_URLS, schema)
 
-        base = origins.image_base_url
-        pictures = sorted(images.picture_keys(catalog, agents))
         previews = preview_images(folder, base)
-        missing_pictures = _missing(deps.http, [f"{base}/{key}" for key in pictures])
         missing_previews = _missing(deps.http, previews)
         _print(
             deps,

@@ -122,3 +122,33 @@ def test_an_image_file_is_not_searched_for_data_urls(world: World, folder: Path)
     (folder / "assets").mkdir()
     (folder / "assets" / "1-abc.png").write_bytes(b"\x89PNG\r\n\x1a\ndata:image/png;base64,")
     assert check(world, folder).files == 5
+
+
+# Spec 022, S2: the CSP allows no inline script or style in any page.
+
+
+@pytest.mark.parametrize(
+    ("page", "said"),
+    [
+        ("<script>alert(1)</script>", "an inline script"),
+        ('<script type="module">import "/a.js"</script>', "an inline script"),
+        ("<style>p { color: red }</style>", "a <style> element"),
+        ('<p style="color: red">x</p>', "a style attribute on <p>"),
+    ],
+)
+def test_a_page_with_an_inline_script_or_style_fails(
+    world: World, folder: Path, page: str, said: str
+) -> None:
+    (folder / "gloves").mkdir()
+    (folder / "gloves" / "specialist.html").write_text(f"<!doctype html><body>{page}</body>")
+    with pytest.raises(site.SiteError, match=f"gloves/specialist.html holds {said}"):
+        check(world, folder)
+
+
+def test_text_that_only_mentions_a_script_or_style_passes(world: World, folder: Path) -> None:
+    (folder / "page.html").write_text(
+        '<!doctype html><meta name="description" content="a style=x &lt;script&gt;">'
+        '<script type="module" crossorigin src="/assets/index-a1.js"></script>'
+        "<p>style= and &lt;style&gt; as text</p>"
+    )
+    assert check(world, folder).files == 5

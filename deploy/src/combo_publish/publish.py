@@ -1,12 +1,13 @@
 """`publish`: the published combos and the website from one commit, deployed together, with
-only missing images uploaded (spec 021, R2 to R11)."""
+only missing images uploaded (spec 021, R2 to R11), and a link-preview JPEG made for each finish
+with combos (spec 022)."""
 
 import json
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from combo_publish import images, manifest, pages_api, site, state, wrangler
+from combo_publish import images, manifest, pages_api, previews, site, state, wrangler
 from combo_publish.app import CommandError, Deps, megabytes
 from combo_publish.bucket import ObjectInfo
 from combo_publish.export import Export, export
@@ -101,26 +102,22 @@ def _publish(
             "since the last production publish"
         )
 
+        # Each finish's preview, recorded in the manifest: the prerender names these and no
+        # others, here and in every merge deploy on this data.
+        preview_keys = previews.preview_keys(result.files, settings.image_base_url)
         data_manifest = manifest.make(
             result.files,
             data_version=result.sha256,
             exported_at=deps.now().isoformat(timespec="seconds"),
             exported_with=commit,
             origins=settings,
+            previews=preview_keys,
         ).encode()
-        dist = site.build_website(deps.tools, source, settings)
-        folder = work / "site"
-        site.assemble(
-            dist,
-            folder,
-            {**result.files, manifest.MANIFEST_FILE: data_manifest},
-            generate(settings),
-        )
-        summary = site.check(folder, settings.local_urls, PublicSchema(openapi))
 
         referenced = (
             result.screenshot_keys | result.picture_keys | images.picture_keys(catalog, agents)
         )
+        made = set(preview_keys.values())
         try:
             bucket = deps.bucket(settings, settings.public_bucket, settings.images_token_service)
         except MissingCredential:
@@ -129,10 +126,34 @@ def _publish(
             bucket = None
         listing = images.managed(bucket.objects()) if bucket is not None else None
         plan = images.plan(referenced, listing)
+        preview_plan = images.plan(made, listing)
         if verify and listing is not None:
             plan.missing = sorted(
                 {*plan.missing, *images.changed(deps.http, settings, listing, referenced)}
             )
+        # Catalog copies neither in the bucket nor in the local one: the site shows the game's
+        # picture, and their pages' previews use the site's own image.
+        missing_copies = (
+            images.local_sizes(
+                deps.http, settings, [key for key in plan.missing if key.startswith("catalog/")]
+            ).skipped
+            if listing is not None
+            else []
+        )
+
+        dist = site.build_website(deps.tools, source, settings)
+        folder = work / "site"
+        site.assemble(
+            deps.tools,
+            source,
+            dist,
+            folder,
+            {**result.files, manifest.MANIFEST_FILE: data_manifest},
+            generate(settings),
+            settings=settings,
+            missing_copies=missing_copies,
+        )
+        summary = site.check(folder, settings.local_urls, PublicSchema(openapi))
 
         if dry_run:
             sizes = images.local_sizes(deps.http, settings, plan.missing)
@@ -147,6 +168,14 @@ def _publish(
                 f"Images: {len(referenced)} referenced, {sizes.count} to upload "
                 f"({megabytes(sizes.size)}), {there}{_skipped(sizes.skipped)}"
             )
+            out.print(
+                f"Previews: {len(made)} link-preview images, "
+                + (
+                    f"{len(preview_plan.missing)} to make and upload"
+                    if listing is not None
+                    else "bucket not checked (no image token yet)"
+                )
+            )
             out.print(f"Pages: {summary.files} files ({megabytes(summary.size)}), not deployed")
             out.print("Dry run: nothing was uploaded or deployed.")
             return
@@ -159,6 +188,11 @@ def _publish(
             f"Images: {len(referenced)} referenced, {uploaded.count} uploaded "
             f"({megabytes(uploaded.size)}), {plan.already_there} already there, "
             f"{len(plan.unused)} waiting to be pruned{_skipped(uploaded.skipped)}"
+        )
+        made_now = previews.upload(deps.http, settings, bucket, preview_plan.missing)
+        out.print(
+            f"Previews: {len(made)} link-preview images, {made_now.count} made and uploaded "
+            f"({megabytes(made_now.size)}), {preview_plan.already_there} already there"
         )
 
         message = f"Combo Skin {commit[:12]}"
@@ -200,13 +234,15 @@ def _publish(
         )
         today = deps.today()
         current = previous or state.State()
+        used = referenced | made
         current.live = state.Live(
-            live.id, commit, deps.now().isoformat(timespec="seconds"), sorted(referenced)
+            live.id, commit, deps.now().isoformat(timespec="seconds"), sorted(used)
         )
         current.data_files = result.digests
         current.data_sha256 = result.sha256
-        images.mark_used(current, referenced, today)
-        after = {**listing, **{key: ObjectInfo(0, "") for key in plan.missing}}
+        images.mark_used(current, used, today)
+        uploaded_keys = [*plan.missing, *preview_plan.missing]
+        after = {**listing, **{key: ObjectInfo(0, "") for key in uploaded_keys}}
         due = images.due(current, after, today)
         state.save(settings.state_dir, current)
         out.print(_live_line(deps, settings, token, live))

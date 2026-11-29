@@ -1,13 +1,15 @@
 """The site folder: the website built from one commit with the production settings, the data
-files and `_headers`, checked against Pages' limits and our own rules before any upload
-(spec 021, R4 to R6)."""
+files, `_headers` and the prerendered pages (spec 022), checked against Pages' limits and our own
+rules before any upload (spec 021, R4 to R6). `publish` and `deploy-code build` both assemble it
+here, so both deploy the same pages for the same commit and data."""
 
 import json
 import os
 import re
 import shutil
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 
 from combo_publish.headers import rule_count
@@ -57,13 +59,37 @@ def build_website(tools: Tools, source: Path, settings: SiteOrigins) -> Path:
     return dist
 
 
-def assemble(dist: Path, site: Path, files: dict[str, bytes], headers: str) -> None:
+def assemble(
+    tools: Tools,
+    source: Path,
+    dist: Path,
+    site: Path,
+    files: dict[str, bytes],
+    headers: str,
+    *,
+    settings: SiteOrigins,
+    missing_copies: Iterable[str] = (),
+) -> None:
+    """The built website, the data files and `_headers`, then the prerender's pages, made from
+    the built `index.html`, the data files and their manifest (spec 022). `missing_copies` are
+    catalog copies the image host won't have: their pages use the site's own preview image."""
     shutil.copytree(dist, site)
     for relative, body in files.items():
         target = site / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(body)
     (site / "_headers").write_text(headers)
+    listed = site.parent / "missing-copies.json"
+    listed.write_text(json.dumps(sorted(set(missing_copies))))
+    run(
+        [tools.npm, "run", "prerender", "--", str(site), "--missing-copies", str(listed)],
+        cwd=source / "website",
+        env=build_env(settings),
+        what="npm run prerender",
+    )
+    listed.unlink()
+    if not (site / "404.html").is_file():
+        raise SiteError("The prerender wrote no 404.html")
 
 
 @dataclass
@@ -103,6 +129,9 @@ def check(site: Path, local_urls: Sequence[str], schema: PublicSchema) -> Summar
                 f"{relative} holds an inlined data: URL ({inlined.group().decode()}), which the "
                 "CSP blocks; the build must emit every asset as a file"
             )
+        inline = _inline(body) if relative.endswith(".html") else None
+        if inline is not None:
+            raise SiteError(f"{relative} holds {inline}, which the CSP blocks")
         if relative.startswith("data/") and relative != MANIFEST_FILE:
             _check_data(relative, body, schema)
             data[relative] = body
@@ -114,6 +143,33 @@ def check(site: Path, local_urls: Sequence[str], schema: PublicSchema) -> Summar
     if longest > MAX_HEADER_LINE:
         raise SiteError(f"_headers has a line of {longest} characters; Pages takes at most 2,000")
     return Summary(len(paths), total)
+
+
+class _Inline(HTMLParser):
+    """The first inline script or style of a page: a script without `src`, a <style> element or
+    a style attribute (spec 022, S2)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.found: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        names = {name for name, _ in attrs}
+        if self.found is not None:
+            return
+        if tag == "script" and "src" not in names:
+            self.found = "an inline script"
+        elif tag == "style":
+            self.found = "a <style> element"
+        elif "style" in names:
+            self.found = f"a style attribute on <{tag}>"
+
+
+def _inline(body: bytes) -> str | None:
+    parser = _Inline()
+    parser.feed(body.decode(errors="replace"))
+    parser.close()
+    return parser.found
 
 
 def _check_manifest(site: Path, data: dict[str, bytes]) -> None:
