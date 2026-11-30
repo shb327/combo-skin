@@ -1,6 +1,6 @@
 # 028: An easier-to-see "View in 3D" button
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -106,7 +106,35 @@ None: the design is the owner's, and the values are recorded in Design.
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+Built as designed, with no deviation. The button's classes are one `CONTROL` constant in `website/src/components/ComboPictures.tsx`, as `BUTTON` is in `ViewerControls.tsx`; the card's `<article>` in `website/src/pages/Combos.tsx` gains `group`.
+
+- **Colour notation.** Chrome reports the rest colour as `oklab(0.999994 0.0000455677 0.0000200868 / 0.6)`, Tailwind 4's notation for white at 60%: the same colour as criterion 1's `rgba(255, 255, 255, 0.6)`, and unchanged from before.
+- **Tailwind's stylesheet in the test.** Vitest returns an empty string for a `?raw` CSS import, so the hover-only test reads `tailwindcss/index.css` from disk, as `src/focusLook.test.ts` reads `index.css`.
+- **The production build.** In `npm run build`'s CSS, each of `hover:` and `group-hover:` for `text-white` and the hover shadow sits inside `@media (hover:hover)`.
+- **Browser checks** (Chrome, the dev server on the local API's published combos): every published screenshot has the same pale sky in the button's corner, so "bright" was the brightest picture overall and "dark" the darkest one in the library, whose corner is the same sky. Computed styles before and after:
+
+  | Width | Text | Icon | Button | Rest look | Hover look (card or button) |
+  | --- | --- | --- | --- | --- | --- |
+  | 1280 px, before | 14 px | 16 px | 115 × 28 | 60% white, `0 1px 2px` at 60% | white on the button only, same shadow |
+  | 1280 px, after | 16 px | 20 px | 130 × 32 | 60% white, `0 1px 2px` at 60% | white, `0 1px 3px` at 80%, from any part of the card |
+  | 375 px, before | 12 px | 16 px | 104 × 24 | as above | white on the button only, same shadow |
+  | 375 px, after | 14 px | 18 px | 117 × 28 | as above | white, `0 1px 3px` at 80%, from any part of the card |
+
+  With the pointer on the screenshot, the title, the description, the rating, a pattern line, a float line and the card's padding in turn, the button had the hover look; off the card, the rest look; the cursor stayed `auto` on all of them, and a click on the title opened no dialog and left the address unchanged. In phone emulation (375 px, touch, `(hover: hover)` false), a tap on the title left the rest look. Tab to the button gave the hover look with no outline or box shadow; Enter opened the window and Escape closed it with the focus not on the button.
+- **Follow-ups:** none.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `src/viewer/ViewerWindow.test.tsx:100` (is a little bigger than at first); browser computed styles above |
+| 2 | `src/viewer/ViewerWindow.test.tsx:111` (shows its hover look with the pointer on it, anywhere on its card, or on keyboard focus); browser computed styles above |
+| 3 | `src/viewer/ViewerWindow.test.tsx:111` (`group` on the article as the nearest `.group`); browser hover on each part of the card above |
+| 4 | `src/viewer/ViewerWindow.test.tsx:138` (opens the window from the button only); browser click on the title above |
+| 5 | `src/viewer/ViewerWindow.test.tsx:124` (shows its hover look only on devices that hover), which compiles each hover class with the project's Tailwind; the production CSS above; phone emulation above |
+| 6 | `src/viewer/ViewerWindow.test.tsx:80` (accessible name and description `A_NAME`) |
+| 7 | `src/viewer/ViewerWindow.test.tsx:308` (keyboard focus), `:328` (closing leaves the focus off View in 3D), `src/focusLook.test.ts:16` and `:26`; browser keyboard check above |
+| 8 | `git diff --stat origin/main -- website/src`: `components/ComboPictures.tsx`, `pages/Combos.tsx`, `viewer/ViewerWindow.test.tsx` only |
+| 9 | `website/README.md`, View in 3D |
+| 10 | `npm run api:types:check`, `npm run lint`, `npm test` (28 files, 446 tests) and `npm run build` exit 0 |
 
 ## Audit
 
