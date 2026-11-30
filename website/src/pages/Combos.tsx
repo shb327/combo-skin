@@ -137,7 +137,7 @@ function ComboCard({ combo, isGlove }: { combo: PublicCombo; isGlove: boolean })
   ]
 
   return (
-    <article className="bg-white/5 rounded-lg overflow-hidden">
+    <article className="group bg-white/5 rounded-lg overflow-hidden">
       <ComboPictures combo={combo} />
       <div className="p-3 md:p-4">
         <div className="flex items-start justify-between gap-3 md:gap-4">
