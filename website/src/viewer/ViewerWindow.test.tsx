@@ -1,6 +1,10 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { compile } from 'tailwindcss'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApi } from '@/api/client'
 import { createQueryClient } from '@/api/queries'
@@ -33,6 +37,7 @@ import {
   PATH,
   RUBY,
   VISIBLE,
+  cards,
   inCard,
   inWindow,
   loadWindowCode,
@@ -47,6 +52,23 @@ import { ViewerHost } from './ViewerHost'
 
 const dialogs = () => document.querySelectorAll('dialog')
 const openDialogs = () => document.querySelectorAll('dialog[open]')
+
+/** What the button's hover look adds to its rest look: fully white, over a slightly bigger and
+ * darker shadow. */
+const HOVER_LOOK = ['text-white', 'drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]']
+
+/** The CSS the project's Tailwind writes for one class: jsdom loads no CSS, so hover-only rules
+ * are checked on Tailwind's own output. Its stylesheet is read from disk: the tests load no CSS. */
+const tailwind = compile('@import "tailwindcss";', {
+  loadStylesheet: async (id, base) => ({
+    path: id,
+    base,
+    content: readFileSync(createRequire(import.meta.url).resolve('tailwindcss/index.css'), 'utf8'),
+  }),
+})
+async function tailwindRules(candidate: string) {
+  return (await tailwind).build([candidate]).split('@layer utilities')[1] ?? ''
+}
 
 beforeAll(loadWindowCode)
 
@@ -73,6 +95,61 @@ describe('the button', () => {
   it('does not show without WebGL2', async () => {
     await site()
     expect(viewButtons()).toHaveLength(0)
+  })
+
+  it('is a little bigger than at first, at every width, in the same place and colours', async () => {
+    stubWebGL2()
+    await site()
+    const button = inCard(0).getByRole('button', { name: 'View in 3D' })
+    expect(button).toHaveClass('text-sm', 'md:text-base', 'font-semibold', 'gap-1.5', 'px-2', 'py-1')
+    expect(button).not.toHaveClass('text-xs', 'md:text-sm')
+    expect(button).toHaveClass('text-white/60', 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]')
+    expect(button.querySelector('svg')).toHaveClass('size-4.5', 'md:size-5')
+    expect(button.parentElement).toHaveClass('absolute', 'top-2', 'right-2', 'md:top-3', 'md:right-3')
+  })
+
+  it('shows its hover look with the pointer on it, anywhere on its card, or on keyboard focus', async () => {
+    stubWebGL2()
+    await site()
+    const button = inCard(0).getByRole('button', { name: 'View in 3D' })
+    expect(button.parentElement!.closest('.group')).toBe(cards()[0])
+    for (const look of HOVER_LOOK) {
+      for (const variant of ['hover:', 'group-hover:', 'focus-visible:', 'in-focus-visible:']) {
+        expect(button).toHaveClass(variant + look)
+      }
+    }
+    expect(button).toHaveClass('transition-[color,filter]')
+  })
+
+  it('shows its hover look only on devices that hover', async () => {
+    stubWebGL2()
+    await site()
+    const classes = inCard(0).getByRole('button', { name: 'View in 3D' }).className.split(/\s+/)
+    const hovers = classes.filter((c) => /(^|:)(group-)?hover:/.test(c))
+    expect(hovers.length).toBeGreaterThanOrEqual(2 * HOVER_LOOK.length)
+    for (const c of hovers) {
+      const css = await tailwindRules(c)
+      expect(css, c).toMatch(/:hover/)
+      // Every :hover rule sits inside the media query, which no touch-only device matches.
+      expect(css.match(/:hover/g)!.length, c).toBe(css.match(/@media \(hover: hover\)/g)?.length ?? 0)
+    }
+  })
+
+  it('opens the window from the button only, not from the rest of the card', async () => {
+    stubWebGL2()
+    await site({ combos: [combo(A_ID, 9.5, GLOVES, RUBY, 'Red on gold.', screenshotOf(A_ID)), B] })
+    for (const part of [
+      inCard(0).getByRole('img', { name: A_NAME }),
+      inCard(0).getByRole('heading', { name: 'Karambit | Doppler (Ruby)' }),
+      inCard(0).getByText('Red on gold.'),
+      inCard(0).getByText('Glove Pattern:'),
+    ]) {
+      await userEvent.click(part)
+      expect(dialogs(), part.outerHTML).toHaveLength(0)
+    }
+    expect(frames()).toHaveLength(0)
+    await open(0)
+    expect(openDialogs()).toHaveLength(1)
   })
 })
 

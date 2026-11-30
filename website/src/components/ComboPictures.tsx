@@ -28,7 +28,7 @@ export function ComboPictures({ combo }: { combo: PublicCombo }) {
             {name}
           </span>
           <Control label="View in 3D" describedBy={descriptionId} onClick={() => open(combo.id)}>
-            <Box aria-hidden className="w-4 h-4" />
+            <Box aria-hidden className="size-4.5 md:size-5" />
             <span>View in 3D</span>
           </Control>
         </div>
@@ -38,7 +38,16 @@ export function ComboPictures({ combo }: { combo: PublicCombo }) {
 }
 
 /** The box's control: white at about 60% opacity over a soft shadow, like the screenshots'
- * watermark, and fully white on hover and focus. */
+ * watermark. Its hover look, fully white over a slightly bigger and darker shadow, shows with the
+ * pointer on it or anywhere on its card (the `group`), on devices that hover, and on keyboard
+ * focus. */
+const CONTROL =
+  'flex items-center gap-1.5 px-2 py-1 rounded-md text-sm md:text-base font-semibold cursor-pointer ' +
+  'text-white/60 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] transition-[color,filter] ' +
+  'hover:text-white group-hover:text-white focus-visible:text-white in-focus-visible:text-white ' +
+  'hover:drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)] group-hover:drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)] ' +
+  'focus-visible:drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)] in-focus-visible:drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]'
+
 function Control({
   label,
   describedBy,
@@ -57,7 +66,7 @@ function Control({
       aria-describedby={describedBy}
       title={label}
       onClick={onClick}
-      className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs md:text-sm font-semibold text-white/60 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] hover:text-white focus-visible:text-white cursor-pointer transition-colors"
+      className={CONTROL}
     >
       {children}
     </button>
