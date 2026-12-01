@@ -1,6 +1,6 @@
 # 030: Combo playground
 
-**Status:** Draft
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website (with one export file from the API's catalog tooling)
@@ -191,7 +191,52 @@ None. The owner settled the wording, the teaser's source, the float and pattern,
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+### Criteria and tests
+
+Website tests run with `npm test` in `website/`; API tests are `api/tests/catalog/test_export.py::<test>`, run with `uv run pytest`.
+
+| # | Covered by |
+| --- | --- |
+| 1 | `src/pages/Playground.test.tsx:98` (between the hero and About Us; heading with "combo" in the accent style, line, pair name, button; the image's three WebP versions in `srcset`, `sizes`, width, height, `loading="lazy"`, empty `alt`), `src/meta/prerender.test.ts:359` (heading, line and pair name in the prerendered `#root`) |
+| 2 | `Playground.test.tsx:128` |
+| 3 | `Playground.test.tsx:136` (the window's name, rating 10, "In the library", the iframe address equal to the combo card's, the teaser until the first frame), `:156` (outside the library: each lowest float, no seed, no rating or link) |
+| 4 | `Playground.test.tsx:165` |
+| 5 | `Playground.test.tsx:179` (`?3d=1` pushed, Back closes), `:189` (`/?3d=1`: "Load 3D view", no request and no iframe before the click), `:217` (`/?3d=other` dropped) |
+| 6 | `Playground.test.tsx:226` (search "hydra", the Moto Gloves filter, one `cs3d:load` to the same iframe with the new gloves, "Loading the gloves…", choices disabled until `cs3d:loaded`, then the new title), `:276` (Enter picks the first match), `:285` (the visitor's agent kept in the load) |
+| 7 | `Playground.test.tsx:285` (Butterfly Knife \| Vanilla: `knife_paint` 0, no knife float or seed, "Loading the knife…") |
+| 8 | `Playground.test.tsx:321`; `:333` (the current finish marked, the picker's close button, a press outside it) |
+| 9 | `src/viewer/library.test.ts:26` (no finish file when either finish has none), `:34` (the file of the finish with fewer combos, once), `:44` (the gloves' on a tie), `:51`, `:57` (a failed counts or file request: outside the library); `Playground.test.tsx:301` (a library pair drawn with its card's float and seed, its rating and link), `:136` (link to `/knives/karambit/vanilla/combos#7ri1g73as5km`) |
+| 10 | `Playground.test.tsx:372` (`scrollIntoView` on the card's `article`) |
+| 11 | `Playground.test.tsx:349` (`unknown-knife-finish`: "This pair couldn't be drawn.", choices enabled, "Not in 3D yet" on the finish, the next choice loads in a new iframe); `src/viewer/state.test.ts:13` and `:25` (the pair marked, a new attempt after any failure) |
+| 12 | `Playground.test.tsx:260` (see Deviations, 1: no second choice can be made while a swap loads; an event of an older load changes nothing) |
+| 13 | Every existing test of the window, the controls, the host and the combos pages passes unchanged: no existing test file was edited except `prerender.test.ts`, which gained the home page's playground lines. 478 tests in all |
+| 14 | `test_export.py`: `test_viewer_items_export_lists_the_catalog_with_its_game_indexes`, `test_viewer_items_export_known_values`, `test_viewer_items_export_is_small`, `test_viewer_items_export_is_up_to_date_and_checked` (`--check` fails when out of date), `test_viewer_items_export_is_missing`; `src/viewer/pair.test.ts:12` (the website's cross-check against `catalog.json`) |
+| 15 | Build of `main` (`eff4e7c`) and of this branch, below; the dev server's network list on `/` showed no data file, no playground chunk and no viewer request before the button |
+| 16 | Manual, 1 December, against the hosted viewer (below) |
+
+### Measurements
+
+- **Main chunk** (criterion 15), `npm run build`, as Vite reports it: 136.57 kB gzipped on `main`, 137.84 kB on this branch (+1.27 kB, under 4 KB); with `gzip -9`, 136,337 and 137,594 bytes. The playground's own chunk (window, pickers, lookup and `viewer-items.json`) is 5.9 kB gzipped; the shared window chunk grew from 15.4 to 16.1 kB. `catalog.json`'s chunk is unchanged. The teaser files are 23,630, 69,942 and 126,052 bytes.
+- **A swap's download** (Design, Downloads on phones), against the hosted viewer's current release: the files a swap adds to those of the pair before it, by their sizes on the asset host. Another finish of the same gloves (Specialist Gloves \| Crimson Kimono → Mogul): 4.5 MB. Another knife (Karambit \| Vanilla → Butterfly Knife \| Fade): 5.3 MB. Other gloves (Sport Gloves \| Hedge Maze → Specialist Gloves \| Crimson Kimono): 13.6 MB. More than a few MB, so the playground's warning on phones reads "The 3D view downloads about 34 MB, and more for each knife or gloves you try." (`Playground.test.tsx:203`). A card's window keeps its warning as it was.
+- **Manual check** (criterion 16), on the dev server with the hosted viewer, at the browser pane's 1024 × 768 and at 375 × 812 with phone emulation: the section (text over the picture on desktop, under it on the phone, no sideways scroll), the window on the starting pair with the teaser until the first frame, each picker (over its side on desktop, over the whole view in 2 columns on the phone, controls at least 44 px tall), and swaps of the knife and the gloves loading over the last frame, three in a row without a picture in between. No console errors.
+
+### Deviations
+
+1. **Criterion 12 and R8 (1 December), for the owner to settle.** R8 disables the choices while a swap loads, and says a further choice supersedes it; criterion 12 asks for a choice made during a load. With the choices disabled, the window can't make one, so criterion 12 is covered as R8 reads: no second choice while a swap loads, and only the latest load's events are read (`ComboViewer` ignores the events of a load the window has moved on from, as for map and agent changes). Keeping the choices enabled during a load instead is a small change, if the owner prefers it.
+2. **The lookup through the query client.** R9 and R10 say the finish file is read "through `useFinishCombos`". The playground reads it with `queryClient.fetchQuery` and the same query (`finishCombosQuery` in `src/api/queries.ts`, which `useFinishCombos` now uses too): the same key, cache, retry and count update, from an event handler rather than a hook.
+3. **The choices wait for the lookup.** A choice first looks the pair up (usually from cache: the counts, and at most one data file), then loads it. During the lookup the choices are disabled and the view shows nothing new; "Loading the gloves…" starts with the load.
+4. **After a failed swap, a new attempt.** The viewer clears the view when a load of other items fails. Rather than rely on its next `cs3d:load` after that (not stated in `embed.md`), the next choice starts a new attempt in a new iframe, the way "Try again" does (Design, Errors after a swap). The failed pair's pictures (its screenshot for a library combo) show under the error strip, and the name row names it.
+5. **Before "Load 3D view".** The starting pair is looked up only once the 3D view is asked for (R14), so a window waiting for "Load 3D view" shows the teaser and the name, and the rating and "In the library" appear with the load.
+6. **Picker details.** A picker opens on the current finish's type (the type filters scroll it into sight); typing searches every type of its kind. It is a labelled region inside the window, not a second dialog. A finish the viewer could not draw is disabled as well as marked. The choice buttons show the type above the finish name, so a phone's narrow button still shows the finish; their names stay "Gloves: <type> \| <finish>" and "Knife: …".
+7. **How the window is shared.** `ViewerHost` became `WindowHost` (any page, any `?3d=` value) with `ViewerHost` on top for the combos pages; the open window closes through `useCloseViewer` (`open.ts`). `ViewerWindow` draws a target (`target.tsx`: name, rating, viewer fields, picture) that the playground can change (`BodyHandle.show`). `F` plays nothing while the focus is in a picker. `useScrollToCard` in `Combos.tsx` gives each card its combo id as `id`.
+8. **The teaser image** (`website/src/assets/playground/start-640.webp`, `start-1280.webp`, `start-1920.webp`) is committed by the owner's explicit exception for this spec: the three published versions of combo `7ri1g73as5km`'s screenshot (version `1df20j9oqxya`), checked against the live data file of Sport Gloves \| Hedge Maze and copied byte for byte. No other screenshot, render or game file is in the repository.
+9. **The manual check's port.** The hosted viewer accepts parent pages only on its listed ports, so the check ran the dev server on 5322 (the viewer's test-page port) with the hosted viewer as `VITE_VIEWER_ORIGIN`.
+
+### Follow-ups
+
+- The API's database-backed tests (`tests/catalog/test_routes.py`, `test_importer.py` and the other suites) were not run locally; CI runs the full API suite on the pull request.
+- Choosing a float and pattern seed in the playground, for pattern-heavy finishes (Non-goals).
+- Phone check on a real device: the manual check used the browser's phone emulation.
 
 ## Audit
 
