@@ -1,23 +1,36 @@
 /** The 3D window: a modal dialog over the page with the combo's name and rating, the 3D view,
  * the game's actions and the map and agent choices. Loaded on the first "View in 3D" (with the
- * agent list), so its code is not in the page's main chunk.
+ * agent list), so its code is not in the page's main chunk. The playground's window
+ * (`PlaygroundWindow.tsx`) is the same shell and body, with a pair that changes.
  *
  * Until the combo is drawn the window shows the combo's screenshot with the progress; then the
  * screenshot fades out over 200 ms (at once with reduced motion). Each attempt is its own iframe
  * (`ComboViewer`); a change of map or agent is a `cs3d:load` in the same iframe, over the last
  * frame. Closing (Close, Escape, Escape forwarded from inside the view, Back, leaving the page)
  * goes through `onClose`, which the host turns into the address and the visit's state. */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from 'react'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import type { PublicCombo } from '@/api/client'
-import { ComboImage } from '@/components/ComboImage'
-import { itemName } from '@/components/comboText'
 import { scoreColor } from '@/components/score'
 import { ComboViewer, type ViewerCommands, type ViewerHandlers } from './ComboViewer'
 import type { Capabilities } from './features'
 import { VIEWER_ORIGIN, failureFor, unavailableText, type Action } from './messages'
-import { viewerLoad, viewerUrl, type Choice } from './params'
+import { fieldsLoad, fieldsUrl, type Choice } from './params'
 import { useViewerState, type ActiveView } from './state'
+import { comboTarget, type ViewTarget } from './target'
 import { ViewerControls } from './ViewerControls'
 
 /** Called once per attempt, when its combo is first drawn: where counting 3D opens will go. */
@@ -48,14 +61,54 @@ export default function ViewerWindow({
   onClose(): void
   onLoaded?: OnViewerLoaded
 }) {
+  const target = useMemo(() => comboTarget(combo), [combo])
+  return (
+    <WindowShell
+      windowId={combo.id}
+      name={target.name}
+      rating={target.rating}
+      onClose={onClose}
+      Body={WindowBody}
+      bodyProps={{ target, onLoaded }}
+    />
+  )
+}
+
+/** What the shell gives the window's body, one per attempt. */
+export interface ShellProps {
+  active: ActiveView
+  inspectRef: RefObject<(() => void) | null>
+  listOpenRef: RefObject<boolean>
+  onClose(): void
+}
+
+/** The dialog, its name row with Full screen and Close, and the body of the open attempt. */
+export function WindowShell<P extends object>({
+  windowId,
+  name,
+  rating,
+  headerExtra,
+  onClose,
+  Body,
+  bodyProps,
+}: {
+  windowId: string
+  name: string
+  /** A library combo's rating; null shows none. */
+  rating: number | null
+  /** After the name and rating: the playground's link to the library. */
+  headerExtra?: ReactNode
+  onClose(): void
+  Body: ComponentType<P & ShellProps>
+  bodyProps: P
+}) {
   const [state] = useViewerState()
-  const active = state.active?.comboId === combo.id ? state.active : null
+  const active = state.active?.comboId === windowId ? state.active : null
   const dialog = useRef<HTMLDialogElement>(null)
   // What goes full screen: the browsers' Fullscreen API refuses a dialog element itself.
   const frame = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const titleId = useId()
-  const name = `${itemName(combo.glove)} with ${itemName(combo.knife)}`
   // Set by the view while an action can be played: F on the window's own controls.
   const inspect = useRef<(() => void) | null>(null)
   // A map or agent list is open: it takes Escape first.
@@ -151,26 +204,27 @@ export default function ViewerWindow({
             <h2 id={titleId} className="text-sm roomy:text-base font-semibold text-white">
               {name}
             </h2>
-            <span
-              aria-label={`Rating ${combo.rating}`}
-              className="shrink-0 px-2 py-0.5 rounded-full border border-current text-xs roomy:text-sm font-bold"
-              style={{ color: scoreColor(combo.rating) }}
-            >
-              {combo.rating}
-            </span>
+            {rating !== null && (
+              <span
+                aria-label={`Rating ${rating}`}
+                className="shrink-0 px-2 py-0.5 rounded-full border border-current text-xs roomy:text-sm font-bold"
+                style={{ color: scoreColor(rating) }}
+              >
+                {rating}
+              </span>
+            )}
+            {headerExtra}
           </div>
           <HeaderButtons frame={frame} closeButton={closeButton} onClose={onClose} />
         </div>
         {active && (
-          <WindowBody
+          <Body
             key={active.attempt}
-            combo={combo}
-            name={name}
+            {...bodyProps}
             active={active}
             inspectRef={inspect}
             listOpenRef={listOpen}
             onClose={onClose}
-            onLoaded={onLoaded}
           />
         )}
       </div>
@@ -227,44 +281,67 @@ function HeaderButtons({
   )
 }
 
-/** A change of map or agent the viewer could not draw: the last scene stays, with this note. */
+/** A change the viewer could not draw: the last scene stays, with this note. */
 interface Notice {
   text: string
-  retry: Choice | null
+  retry: Request | null
+}
+
+/** What one load asks the viewer for: the items (a combo, or a playground pair), map and agent. */
+interface Request {
+  target: ViewTarget
+  choice: Choice
 }
 
 const sameChoice = (a: Choice, b: Choice) => a.map === b.map && a.agent === b.agent
+const sameRequest = (a: Request, b: Request) => a.target.key === b.target.key && sameChoice(a.choice, b.choice)
+
+/** The page's hold on an attempt: draw another target over the last frame (the playground). */
+export interface BodyHandle {
+  show(target: ViewTarget): void
+}
+
+export interface BodyProps extends ShellProps {
+  /** What the attempt opens with; a later one comes through `show`. */
+  target: ViewTarget
+  onLoaded?: OnViewerLoaded
+  /** A target was drawn (the first, or one shown later). */
+  onDrawn?(target: ViewTarget): void
+  /** Over the view: the playground's pickers. */
+  overlay?: ReactNode
+  /** Above the controls: the playground's glove and knife choices, enabled when a choice can load. */
+  chooser?(enabled: boolean): ReactNode
+  /** The text for items the viewer can't draw, instead of the combo's. */
+  cannotDrawText?: string
+  ref?: Ref<BodyHandle>
+}
 
 /** One attempt: its iframe, the screenshot over it until drawn, the messages, and the controls. */
-function WindowBody({
-  combo,
-  name,
+export function WindowBody({
+  target,
   active,
   inspectRef,
   listOpenRef,
   onClose,
   onLoaded,
-}: {
-  combo: PublicCombo
-  name: string
-  active: ActiveView
-  inspectRef: RefObject<(() => void) | null>
-  listOpenRef: RefObject<boolean>
-  onClose(): void
-  onLoaded?: OnViewerLoaded
-}) {
+  onDrawn,
+  overlay,
+  chooser,
+  cannotDrawText,
+  ref,
+}: BodyProps) {
   const [state, dispatch] = useViewerState()
-  // The attempt opens with the visit's choice; later choices go by message.
-  const [opened] = useState(state.choice)
+  // The attempt opens with its target and the visit's choice; later changes go by message.
+  const [opened] = useState<Request>(() => ({ target, choice: state.choice }))
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null)
   const [actions, setActions] = useState<Action[] | null>(null)
-  const [drawn, setDrawn] = useState<Choice>(opened)
-  const [pending, setPending] = useState<Choice | null>(null)
+  const [drawn, setDrawn] = useState<Request>(opened)
+  const [pending, setPending] = useState<Request | null>(null)
   const [changeProgress, setChangeProgress] = useState({ loaded: 0, total: 0 })
   const [notice, setNotice] = useState<Notice | null>(null)
   const [fading, setFading] = useState(false)
-  // The choice of the load the viewer works on.
-  const requested = useRef<Choice>(opened)
+  // The load the viewer works on.
+  const requested = useRef<Request>(opened)
   const viewer = useRef<ViewerCommands>(null)
   const [hints] = useState(() => !touchFirst())
 
@@ -272,6 +349,8 @@ function WindowBody({
   const viewing = phase === 'loading' || phase === 'loaded'
   const enabled = phase === 'loaded' && pending === null
   const at = { comboId, attempt }
+  const shown = pending ?? drawn
+  const name = drawn.target.name
 
   useEffect(() => {
     if (!fading) return
@@ -286,18 +365,22 @@ function WindowBody({
     }
   })
 
-  const load = (next: Choice) => {
+  const load = (next: Request) => {
     requested.current = next
-    viewer.current?.load(viewerLoad(combo, next))
+    viewer.current?.load(fieldsLoad(next.target.fields, next.choice))
   }
 
-  const change = (next: Choice) => {
-    if (sameChoice(next, drawn) && pending === null) return
+  const change = (next: Request) => {
+    if (sameRequest(next, drawn) && pending === null) return
     setNotice(null)
     setPending(next)
     setChangeProgress({ loaded: 0, total: 0 })
     load(next)
   }
+
+  useImperativeHandle(ref, () => ({
+    show: (next) => change({ target: next, choice: drawn.choice }),
+  }))
 
   const handlers: ViewerHandlers = {
     onReady: (found, webgl2) => {
@@ -313,33 +396,41 @@ function WindowBody({
       setActions(built)
       setDrawn(now)
       setPending(null)
-      if (!sameChoice(now, state.choice)) dispatch({ type: 'choose', choice: now })
+      if (!sameChoice(now.choice, state.choice)) dispatch({ type: 'choose', choice: now.choice })
       if (phase === 'loading') {
         dispatch({ type: 'loaded', ...at })
         if (!prefersReducedMotion()) setFading(true)
       }
       if (first) onLoaded?.({ comboId, ms })
+      onDrawn?.(now.target)
     },
     onRecovering: () => dispatch({ type: 'recovering', ...at }),
     onError: (code, retryable, kept) => {
+      const asked = requested.current
       const unavailable = unavailableText(code)
       const field = code === 'unknown-agent' ? 'agent' : 'map'
-      if (unavailable && requested.current[field] !== null) {
+      if (unavailable && asked.choice[field] !== null) {
         // The visitor's agent or map is refused: draw the default instead, and forget it.
-        const fallback = { ...requested.current, [field]: null }
+        const fallback = { ...asked, choice: { ...asked.choice, [field]: null } }
         dispatch({ type: 'choose', choice: { ...state.choice, [field]: null } })
         setNotice({ text: unavailable, retry: null })
         if (phase === 'loaded') setPending(fallback)
         return load(fallback)
       }
       if (kept && phase === 'loaded') {
-        const retry = requested.current
         requested.current = drawn
         setPending(null)
-        const what = retry.agent !== drawn.agent ? 'agent' : 'map'
-        return setNotice({ text: `That ${what} couldn't be loaded.`, retry })
+        const what =
+          asked.target.key !== drawn.target.key ? 'pair' : asked.choice.agent !== drawn.choice.agent ? 'agent' : 'map'
+        return setNotice({ text: `That ${what} couldn't be loaded.`, retry: asked })
       }
-      dispatch({ type: 'fail', ...at, failure: failureFor(code, retryable) })
+      const failure = failureFor(code, retryable)
+      dispatch({
+        type: 'fail',
+        ...at,
+        failure: cannotDrawText && failure.kind === 'cannot-draw' ? { ...failure, text: cannotDrawText } : failure,
+        drawKey: asked.target.key,
+      })
     },
     onKey: (key) => {
       // In full screen the browser takes Escape first; a forwarded one does not close.
@@ -347,7 +438,16 @@ function WindowBody({
     },
   }
 
-  const pendingText = pending && pending.agent !== drawn.agent ? 'Loading the agent…' : 'Loading the map…'
+  const pendingText = !pending
+    ? ''
+    : pending.target.key !== drawn.target.key
+      ? pending.target.fields.gloves !== drawn.target.fields.gloves ||
+        pending.target.fields.gloves_paint !== drawn.target.fields.gloves_paint
+        ? 'Loading the gloves…'
+        : 'Loading the knife…'
+      : pending.choice.agent !== drawn.choice.agent
+        ? 'Loading the agent…'
+        : 'Loading the map…'
   const announcement =
     phase === 'loading'
       ? 'Loading 3D view'
@@ -363,7 +463,7 @@ function WindowBody({
         {viewing && (
           <ComboViewer
             ref={viewer}
-            src={viewerUrl(VIEWER_ORIGIN, combo, opened)}
+            src={fieldsUrl(VIEWER_ORIGIN, opened.target.fields, opened.choice)}
             title={`${name} in 3D`}
             handlers={handlers}
           />
@@ -373,7 +473,7 @@ function WindowBody({
             data-screenshot
             className={`absolute inset-0 ${phase === 'warning' ? 'opacity-40' : ''} ${phase === 'loaded' ? 'opacity-0 transition-opacity duration-200' : ''}`}
           >
-            <ComboImage combo={combo} alt={name} sizes={SIZES} />
+            {shown.target.picture(shown.target.name, SIZES)}
           </div>
         )}
         {phase === 'warning' && (
@@ -402,17 +502,19 @@ function WindowBody({
         <span role="status" className="sr-only">
           {announcement}
         </span>
+        {overlay}
       </div>
       <div className="px-3 pt-2 pb-3 roomy:p-0">
+        {chooser?.(enabled || phase === 'error')}
         <ViewerControls
           capabilities={capabilities}
           actions={actions}
           enabled={enabled}
           hints={hints}
-          drawn={pending ?? drawn}
+          drawn={shown.choice}
           onPlay={(action) => viewer.current?.play(action)}
-          onMap={(map) => change({ ...drawn, map })}
-          onAgent={(agent) => change({ ...drawn, agent })}
+          onMap={(map) => change({ ...drawn, choice: { ...drawn.choice, map } })}
+          onAgent={(agent) => change({ ...drawn, choice: { ...drawn.choice, agent } })}
           onListOpen={(open) => {
             listOpenRef.current = open
           }}
@@ -421,6 +523,39 @@ function WindowBody({
     </>
   )
 }
+
+/** Before an attempt has its target (the playground looking its pair up in the library): the
+ * picture, with the download warning, or the start of the progress. */
+export function Standby({
+  picture,
+  active,
+  onClose,
+}: {
+  picture: ReactNode
+  active: ActiveView
+  onClose(): void
+}) {
+  const [, dispatch] = useViewerState()
+  const { comboId, phase } = active
+  return (
+    <div className="viewer-window-view relative flex-1 min-h-0 w-full roomy:flex-none roomy:aspect-video bg-black overflow-hidden roomy:rounded-lg">
+      <div data-screenshot className={`absolute inset-0 ${phase === 'warning' ? 'opacity-40' : ''}`}>
+        {picture}
+      </div>
+      {phase === 'warning' ? (
+        <Warning
+          dataWarning={active.dataWarning}
+          onLoad={() => dispatch({ type: 'confirm', comboId })}
+          onCancel={onClose}
+        />
+      ) : (
+        <Progress loaded={0} total={0} text="Loading 3D view…" />
+      )}
+    </div>
+  )
+}
+
+export const WINDOW_SIZES = SIZES
 
 /** The bar along the bottom of the view while a combo, map or agent loads. */
 function Progress({ loaded, total, text }: { loaded: number; total: number; text: string }) {
