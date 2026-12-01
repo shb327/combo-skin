@@ -257,6 +257,22 @@ describe('choosing', () => {
     expect(chooser('Gloves')).toBeEnabled()
   })
 
+  it('allows no second choice while a swap loads, and reads only the latest load’s events', async () => {
+    await drawnPlayground('/', { library: false })
+    const posts = recordPosts()
+    await choose('Knife', 'Butterfly Knife', 'Vanilla')
+    const load = await nextLoad(posts)
+    expect(chooser('Gloves')).toBeDisabled()
+    expect(chooser('Knife')).toBeDisabled()
+    // An event of the first draw, not of this load, changes nothing.
+    viewer.loaded(null)
+    expect(windowElement()).toHaveAccessibleName(START_NAME)
+    expect(inWindow().getByText('Loading the knife…')).toBeInTheDocument()
+    viewer.loaded(load.id)
+    expect(windowElement()).toHaveAccessibleName('Sport Gloves | Hedge Maze with Butterfly Knife | Vanilla')
+    expect(posts.messages().filter((m) => m.type === 'cs3d:load')).toHaveLength(1)
+  })
+
   it('picks the first match on Enter', async () => {
     await drawnPlayground('/', { library: false })
     const posts = recordPosts()
