@@ -127,3 +127,53 @@ def test_agents_export_is_up_to_date_and_checked(
 def test_agents_export_is_missing(tmp_path: Path) -> None:
     missing = tmp_path / "agents.json"
     assert main(["export-website", "--check", "--agents-output", str(missing)]) == 1
+
+
+def test_viewer_items_export_lists_the_catalog_with_its_game_indexes() -> None:
+    catalog = json.loads(export.render(SNAPSHOT, ORDER))
+    data = json.loads(export.render_viewer_items(SNAPSHOT, ORDER))
+    assert data["source"] == {"commit": SNAPSHOT.source.commit}
+    for group, kind in export.GROUPS.items():
+        types = {t.slug: t for t in SNAPSHOT.item_types if t.kind == kind}
+        assert list(data[group]) == [t["id"] for t in catalog[group]]
+        for listed in catalog[group]:
+            entry = data[group][listed["id"]]
+            item_type = types[listed["id"]]
+            assert set(entry) == {"def_index", "finishes"}
+            assert entry["def_index"] == item_type.def_index
+            assert list(entry["finishes"]) == [f["id"] for f in listed["finishes"]]
+            finishes = {f.slug: f for f in item_type.finishes}
+            for slug, value in entry["finishes"].items():
+                finish = finishes[slug]
+                assert value == [finish.paint_index, finish.float_min, finish.float_max]
+
+
+def test_viewer_items_export_known_values() -> None:
+    data = json.loads(export.render_viewer_items(SNAPSHOT, ORDER))
+    assert data["gloves"]["specialist"]["def_index"] == 5034
+    assert data["gloves"]["specialist"]["finishes"]["crimson-kimono"] == [10033, 0.06, 0.8]
+    assert data["knives"]["karambit"]["def_index"] == 507
+    assert data["knives"]["karambit"]["finishes"]["vanilla"] == [0, None, None]
+    assert data["knives"]["karambit"]["finishes"]["doppler-ruby"] == [415, 0, 0.08]
+
+
+def test_viewer_items_export_is_small() -> None:
+    assert len(gzip.compress(export.VIEWER_ITEMS_EXPORT.read_bytes())) < 8192
+
+
+def test_viewer_items_export_is_up_to_date_and_checked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert export.VIEWER_ITEMS_EXPORT.read_text() == export.render_viewer_items(SNAPSHOT, ORDER)
+    stale = tmp_path / "viewer-items.json"
+    stale.write_text(export.VIEWER_ITEMS_EXPORT.read_text().replace("10033", "10034"))
+    assert main(["export-website", "--check", "--viewer-items-output", str(stale)]) == 1
+    assert "viewer-items.json is out of date" in capsys.readouterr().err
+    assert main(["export-website", "--viewer-items-output", str(stale)]) == 0
+    assert main(["export-website", "--check", "--viewer-items-output", str(stale)]) == 0
+    assert stale.read_text() == export.VIEWER_ITEMS_EXPORT.read_text()
+
+
+def test_viewer_items_export_is_missing(tmp_path: Path) -> None:
+    missing = tmp_path / "viewer-items.json"
+    assert main(["export-website", "--check", "--viewer-items-output", str(missing)]) == 1

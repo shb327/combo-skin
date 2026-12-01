@@ -97,6 +97,7 @@ def export_website(args: argparse.Namespace) -> int:
     files = [
         (args.output, export.render(snapshot, order)),
         (args.agents_output, export.render_agents(snapshot)),
+        (args.viewer_items_output, export.render_viewer_items(snapshot, order)),
     ]
     report_unlisted(snapshot, order)
     if args.check:
@@ -146,6 +147,12 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("--output", type=Path, default=export.WEBSITE_EXPORT, help="file path")
     command.add_argument(
         "--agents-output", type=Path, default=export.AGENTS_EXPORT, help="agents file path"
+    )
+    command.add_argument(
+        "--viewer-items-output",
+        type=Path,
+        default=export.VIEWER_ITEMS_EXPORT,
+        help="viewer items file path",
     )
     command.add_argument("--snapshot", type=Path, default=SNAPSHOT, help=argparse.SUPPRESS)
     command.set_defaults(run=export_website)
