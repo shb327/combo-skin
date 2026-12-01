@@ -68,8 +68,13 @@ export const DEFAULT_CHOICE: Choice = { map: null, agent: null }
  * shows its own progress and messages) and `input=game` (the game's mouse buttons and keys, no
  * free camera; an older viewer ignores it), then the chosen agent and map, if any. */
 export function viewerUrl(origin: string, combo: PublicCombo, choice: Choice = DEFAULT_CHOICE): string {
+  return fieldsUrl(origin, viewerCombo(combo), choice)
+}
+
+/** The viewer's address for any glove and knife fields, a combo's or a pair's. */
+export function fieldsUrl(origin: string, fields: ViewerCombo, choice: Choice = DEFAULT_CHOICE): string {
   const params = new URLSearchParams()
-  for (const [name, value] of Object.entries(viewerCombo(combo))) {
+  for (const [name, value] of Object.entries(fields)) {
     if (value !== undefined) params.set(name, value)
   }
   params.set('ui', '0')
@@ -82,10 +87,15 @@ export function viewerUrl(origin: string, combo: PublicCombo, choice: Choice = D
 /** The fields of `cs3d:load` for the same combo with another map or agent. Left out, the viewer
  * draws its default map and agent. */
 export function viewerLoad(combo: PublicCombo, choice: Choice): { combo: Record<string, string>; map?: string } {
-  const fields: Record<string, string> = {}
-  for (const [name, value] of Object.entries(viewerCombo(combo))) {
-    if (value !== undefined) fields[name] = value
+  return fieldsLoad(viewerCombo(combo), choice)
+}
+
+/** The fields of `cs3d:load` for any glove and knife fields, with a map and agent. */
+export function fieldsLoad(fields: ViewerCombo, choice: Choice): { combo: Record<string, string>; map?: string } {
+  const loaded: Record<string, string> = {}
+  for (const [name, value] of Object.entries(fields)) {
+    if (value !== undefined) loaded[name] = value
   }
-  if (choice.agent !== null) fields.agent = String(choice.agent)
-  return choice.map === null ? { combo: fields } : { combo: fields, map: choice.map }
+  if (choice.agent !== null) loaded.agent = String(choice.agent)
+  return choice.map === null ? { combo: loaded } : { combo: loaded, map: choice.map }
 }
