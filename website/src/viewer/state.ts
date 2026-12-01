@@ -40,11 +40,14 @@ export type ViewerAction =
   | { type: 'confirm'; comboId: string }
   | { type: 'close'; comboId: string }
   | { type: 'retry'; comboId: string }
+  /** After a failure, a new attempt whatever the error: the playground's next pair. */
+  | { type: 'restart'; comboId: string }
   | { type: 'choose'; choice: Choice }
   | ({ type: 'progress'; loaded: number; total: number } & Attempt)
   | ({ type: 'loaded' } & Attempt)
   | ({ type: 'recovering' } & Attempt)
-  | ({ type: 'fail'; failure: Failure } & Attempt)
+  /** `drawKey`: what the viewer cannot draw, when not the window's own combo (a playground pair). */
+  | ({ type: 'fail'; failure: Failure; drawKey?: string } & Attempt)
 
 export const INITIAL: ViewerState = {
   active: null,
@@ -90,6 +93,9 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
     case 'retry':
       if (active?.phase !== 'error' || !active.failure?.retryable) return state
       return update({ phase: 'loading', attempt: active.attempt + 1, progress: NO_PROGRESS, failure: null })
+    case 'restart':
+      if (active?.phase !== 'error') return state
+      return update({ phase: 'loading', attempt: active.attempt + 1, progress: NO_PROGRESS, failure: null })
     case 'choose':
       return { ...state, choice: action.choice }
     case 'progress':
@@ -107,7 +113,8 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
       return {
         ...update({ phase: 'error', failure: action.failure }),
         noWebGL2: state.noWebGL2 || kind === 'no-webgl2',
-        cannotDraw: kind === 'cannot-draw' ? new Set([...state.cannotDraw, action.comboId]) : state.cannotDraw,
+        cannotDraw:
+          kind === 'cannot-draw' ? new Set([...state.cannotDraw, action.drawKey ?? action.comboId]) : state.cannotDraw,
       }
     }
   }
