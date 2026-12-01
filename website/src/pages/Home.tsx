@@ -1,7 +1,13 @@
+import { lazy } from 'react'
 import { Hero } from "../components/Hero.tsx"
+import { PlaygroundSection } from '@/components/PlaygroundSection'
+import { PLAYGROUND } from '@/viewer/pair'
+import { WindowHost } from '@/viewer/ViewerHost'
 import { FiAlertCircle, FiImage, FiUsers, FiMail } from 'react-icons/fi'
 import karambit from '@/assets/karambit.svg'
 import { useDocumentTitle } from '@/meta/useDocumentTitle'
+
+const PlaygroundWindow = lazy(() => import('@/viewer/PlaygroundWindow'))
 
 const contactOptions = [
   {
@@ -27,8 +33,14 @@ const contactOptions = [
 export function Home() {
   useDocumentTitle({ page: 'home' })
   return (
-    <>
+    <WindowHost
+      ready
+      idFor={(param) => (param === '1' ? PLAYGROUND : null)}
+      paramFor={() => '1'}
+      renderWindow={(id) => (id === PLAYGROUND ? <PlaygroundWindow /> : null)}
+    >
       <Hero />
+      <PlaygroundSection />
       <section className="px-4 md:px-16 lg:px-44 pt-16 md:pt-48 py-8 md:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
           <div>
@@ -86,6 +98,6 @@ export function Home() {
           ))}
         </div>
       </section>
-    </>
+    </WindowHost>
   )
 }
