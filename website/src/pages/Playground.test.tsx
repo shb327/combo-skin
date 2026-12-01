@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { COUNTS_PATH, combo, fakeApi, item, screenshotOf } from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
-import { VIEWER_ORIGIN, frame, frames, recordPosts, stubWebGL2, viewer } from '@/test/viewer'
+import { VIEWER_ORIGIN, frame, frames, recordPosts, stubMatchMedia, stubWebGL2, viewer } from '@/test/viewer'
 import { fieldsUrl, viewerUrl } from '@/viewer/params'
 import { START } from '@/viewer/pair'
 import { pairViewerCombo } from '@/viewer/viewerItems'
@@ -198,6 +198,20 @@ describe('the playground window', () => {
     })
     await waitFor(() => expect(frames()).toHaveLength(1))
     expect(api.requests.map((r) => new URL(r.url).pathname)).toEqual([COUNTS_PATH, '/data/knives/karambit/vanilla.json'])
+  })
+
+  it('warns on a phone that each new knife or gloves downloads more', async () => {
+    stubWebGL2()
+    stubMatchMedia((query) => query.includes('max-width: 767px'))
+    home()
+    await act(async () => {
+      fireEvent.click(within(playground()).getByRole('button', { name: 'Try it in 3D' }))
+    })
+    expect(
+      await screen.findByText('The 3D view downloads about 34 MB, and more for each knife or gloves you try.'),
+    ).toBeInTheDocument()
+    expect(frames()).toHaveLength(0)
+    vi.unstubAllGlobals()
   })
 
   it('drops any other value of 3d', async () => {

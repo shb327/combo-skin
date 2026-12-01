@@ -480,6 +480,7 @@ export function WindowBody({
         {phase === 'warning' && (
           <Warning
             dataWarning={active.dataWarning}
+            more={chooser !== undefined}
             onLoad={() => dispatch({ type: 'confirm', comboId })}
             onCancel={onClose}
           />
@@ -536,6 +537,7 @@ export function Standby({
   active: ActiveView
   onClose(): void
 }) {
+  // Only the playground waits for a target, and its pairs change: the warning says so.
   const [, dispatch] = useViewerState()
   const { comboId, phase } = active
   return (
@@ -546,6 +548,7 @@ export function Standby({
       {phase === 'warning' ? (
         <Warning
           dataWarning={active.dataWarning}
+          more
           onLoad={() => dispatch({ type: 'confirm', comboId })}
           onCancel={onClose}
         />
@@ -580,10 +583,27 @@ function Progress({ loaded, total, text }: { loaded: number; total: number; text
 
 /** Before loading: the download warning on phones, or only a click for a window opened from its
  * address. */
-function Warning({ dataWarning, onLoad, onCancel }: { dataWarning: boolean; onLoad(): void; onCancel(): void }) {
+function Warning({
+  dataWarning,
+  more = false,
+  onLoad,
+  onCancel,
+}: {
+  dataWarning: boolean
+  /** The playground: each new knife or gloves downloads its own files on top. */
+  more?: boolean
+  onLoad(): void
+  onCancel(): void
+}) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 bg-black/50 text-center">
-      {dataWarning && <p className="text-white text-sm roomy:text-base">The 3D view downloads about 34 MB.</p>}
+      {dataWarning && (
+        <p className="text-white text-sm roomy:text-base">
+          {more
+            ? 'The 3D view downloads about 34 MB, and more for each knife or gloves you try.'
+            : 'The 3D view downloads about 34 MB.'}
+        </p>
+      )}
       <div className="flex gap-2">
         <button
           type="button"
