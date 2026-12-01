@@ -49,6 +49,7 @@ export function Chooser({
     <div className="flex justify-between gap-2 mb-2">
       {(['gloves', 'knife'] as const).map((side) => {
         const name = pickName(kindOf(side), pair[side])
+        const found = lookUp(kindOf(side), pair[side])
         return (
           <button
             key={side}
@@ -61,9 +62,10 @@ export function Chooser({
             className={CHOOSER_BUTTON}
           >
             <FinishPicture kind={kindOf(side)} pick={pair[side]} className="w-10 h-8 shrink-0" />
+            {/* The type above the finish, so a phone's narrow button still shows the finish. */}
             <span className="flex flex-col min-w-0">
-              <span className="text-xs text-white/60">{LABELS[side].button}</span>
-              <span className="text-sm truncate">{name}</span>
+              <span className="text-xs text-white/60 truncate">{found?.type.name ?? LABELS[side].button}</span>
+              <span className="text-sm truncate">{found?.finish.name ?? name}</span>
             </span>
           </button>
         )
@@ -98,6 +100,7 @@ export function Picker({
   const [filter, setFilter] = useState<string | null>(current.type)
   const panel = useRef<HTMLElement>(null)
   const search = useRef<HTMLInputElement>(null)
+  const chips = useRef<HTMLDivElement>(null)
   const latestClose = useRef(onClose)
   useEffect(() => {
     latestClose.current = onClose
@@ -106,6 +109,14 @@ export function Picker({
   useEffect(() => {
     ;(focusSearch ? search.current : panel.current)?.focus()
   }, [focusSearch])
+
+  // The current type's filter is in sight when the picker opens.
+  useEffect(() => {
+    const row = chips.current
+    const chosen = row?.querySelector('[aria-pressed="true"]')
+    if (!row || !chosen) return
+    row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - 8
+  }, [])
 
   // A press anywhere else in the window closes it; the choice buttons toggle it themselves.
   useEffect(() => {
@@ -200,7 +211,7 @@ export function Picker({
           className="w-full min-h-11 roomy:min-h-9 px-3 rounded-lg bg-white/10 text-white text-sm placeholder:text-white/40 hover:bg-white/15 focus:bg-white/15 focus:outline-none"
         />
       </div>
-      <div role="group" aria-label="Types" className="flex gap-1.5 overflow-x-auto px-2 py-2 shrink-0">
+      <div ref={chips} role="group" aria-label="Types" className="flex gap-1.5 overflow-x-auto px-2 py-2 shrink-0">
         {chip(null, 'All')}
         {types.map((type) => chip(type.id, type.name))}
       </div>
