@@ -1,0 +1,198 @@
+# 030: Combo playground
+
+**Status:** Draft
+<!-- Lifecycle: Draft → Approved → Implemented → Audited -->
+
+**Section:** website (with one export file from the API's catalog tooling)
+**Branch:** 030-combo-playground
+
+## Summary
+
+A second section on the home page, after the hero: a screenshot of Sport Gloves | Hedge Maze with Karambit | Vanilla, a heading inviting the visitor to test their own combo, and a button. The button opens the 3D window on that pair. From there the visitor swaps the gloves (a picker on the left) or the knife (a picker on the right), and each swap loads in the same 3D view, over the last frame, so the visitor never goes back to a picture. It is a fun extra beside the library, and a quick way for the owner to try pairings and find new combo ideas.
+
+## Goals and non-goals
+
+**Goals**
+
+- A teaser section after the hero: the starting pair's screenshot, a heading and a line about testing your own combo, and one action button.
+- The button always opens the 3D window on the starting pair: Sport Gloves | Hedge Maze with Karambit | Vanilla.
+- In the window, "Gloves" on the left and "Knife" on the right open a picker for any of the 94 glove finishes or the 576 knife finishes (Vanilla included); a choice loads in the same view, keeping the map and agent.
+- When the pair on screen is a combo in the library, the window shows its rating and a link to its card.
+- The home page stays as fast as it is: the teaser image loads lazily, and the window, the picker and the viewer only on click.
+
+**Non-goals**
+
+- Sharing a pair: the address never carries one (owner's choice).
+- Choosing a pair on the home page itself, or a random pair.
+- Changing the 3D viewer. It already draws every built glove and knife finish and swaps combos in the same iframe (its `docs/embed.md`), so it needs nothing for this spec.
+- Choosing a pair's float or pattern seed (Design, Float and pattern). A later spec can add it for pattern-heavy finishes (Case Hardened, Fade, Crimson Web).
+- Pickers in the 3D window of a combos page: a card's window stays as it is.
+- Analytics, or keeping the visitor's pairs anywhere: nothing is stored or sent, as for 3D views today.
+- Any change to the publish, the merge deploy, the data files or the image bucket.
+
+## Context
+
+**The home page.** `website/src/pages/Home.tsx` renders `Hero` (`src/components/Hero.tsx`: the heading and the two "Search by gloves" and "Search by knives" carousels), then About Us, then the three contact cards. All pages are imported eagerly in `src/App.tsx`, so `Home` and everything it imports is in the main chunk. Images in `src/assets/` are imported in code and bundled by the build.
+
+**The starting pair.** Sport Gloves | Hedge Maze (`sport`, `hedge-maze`) with Karambit | Vanilla (`karambit`, `vanilla`) is a combo in the owner's local data, rated 10.0, with a screenshot.
+
+**The catalog.** `src/data/catalog.json` (in the main chunk through `gloves.ts`, `knives.ts` and the app bar's `Search.tsx`) lists 8 glove types with 94 finishes and 20 knife types with 576 finishes, 20 of them Vanilla. Each finish has a slug, a name, the game's picture URL and our copy's key; there is no definition index, paint index or float range. It is written by the API's `python -m combo_api.catalog export-website` from `api/src/combo_api/catalog/snapshot.json`, which has all of those (`item_types[].def_index`, `finishes[].paint_index`, `float_min`, `float_max`; Vanilla is paint index 0 with no float range). CI runs `export-website --check`. The same command writes `src/data/agents.json`, which only the 3D window's chunk imports.
+
+**Search.** `src/components/Search.tsx` matches every word of the query against "Type | Finish" names, with aliases (`kara`, `bfk`, `ch`, `p2` and so on). The matcher lives inside the component.
+
+**Combos data.** The site has no server; it reads static files from its own origin: `/data/combo-counts.json` (`useComboCounts` in `src/api/queries.ts`) and `/data/<kind>/<type>/<finish>.json` (`useFinishCombos`, `PublicCombo[]`, cached for 5 minutes under `['combos', kind, type, finish]`). The API allows one combo per glove finish and knife finish (`UniqueConstraint("glove_finish_id", "knife_finish_id")` in `api/src/combo_api/combos/models.py`), so a pair is at most one combo, and it is in both finishes' files. A finish file is up to about 45 KB (spec 026).
+
+**The 3D window** (specs 016, 018, 028). It shows one combo:
+
+- `src/viewer/open.ts`: `useOpenViewer()` returns `(comboId) => void`, provided by `ViewerHost`; `PARAM` is `3d`.
+- `src/viewer/ViewerHost.tsx`: takes the page's `PublicCombo[]`, pushes `?3d=<combo id>` on open (Back closes), opens a window from the address only for an id the page lists, waiting for "Load 3D view", and lazy-loads `ViewerWindow`.
+- `src/viewer/ViewerWindow.tsx`: takes a `PublicCombo` for its name, rating badge, the screenshot shown until the first frame (`ComboImage`), and the viewer's address (`viewerUrl`). A change of map or agent is a `cs3d:load` of the same combo in the same iframe (`viewerLoad`), with "Loading the map…" or "Loading the agent…" and a progress bar over the last frame; a refused one falls back or keeps the last scene with a note.
+- `src/viewer/params.ts`: `viewerCombo(combo)` turns a `PublicCombo` into the viewer's fields (each item's `def_index`, `paint_index`, the float the screenshot uses, the lowest seed or none; Vanilla is paint 0 with neither).
+- `src/viewer/state.ts`: the visit's state, keyed by a string `comboId`: the open window, `warned` (the 34 MB warning accepted), `noWebGL2`, `cannotDraw`, the map and agent choice.
+- `src/viewer/webgl.ts`: `hasWebGL2()` and `needsDataWarning()`.
+- The viewer ([`docs/embed.md`](https://github.com/shb327/cs2-combo-viewer/blob/main/docs/embed.md)) needs `knife`, `gloves`, both paint indexes and both floats (exact, inside the finish's range; none for Vanilla); a seed left out is drawn as 0. `cs3d:load` "shows another combo in the same iframe, without a reload. While it loads, the last frame stays on screen", and a newer load supersedes an older one. Every built item can be shown: 576 knife finishes and 94 glove finishes. A finish it has not built yet answers `unknown-knife-finish` or `unknown-gloves-finish`. `kept: true` on an error is promised only for a refused map or agent of the same items; a failed load of other items clears the view.
+
+**Pages** (spec 022). The publish prerenders one HTML file per route; `/` is `index.html` whatever its query, and its `#root` holds the heading, a count line and the two search links (`src/meta/prerender.ts`). The page has no inline script or style.
+
+**Deploys** (spec 026). A merge to `main` is deployed with the data of the last publish. Files under `src/data/` and `src/assets/` are part of the code, so new ones ship with the merge that adds them.
+
+**Tests.** Vitest with a fake API (`src/test/fakeApi.ts`), a fake viewer (`src/test/viewer.ts`) and a whole-site renderer (`src/test/render.tsx`); the 3D window has its own suites (`ViewerWindow.test.tsx`, `ViewerControls.test.tsx`). The API's catalog export is tested with pytest under `api/tests/`.
+
+## Requirements
+
+**The teaser section**
+
+- R1. The home page has a new section between the hero and About Us: the starting pair's screenshot at 16:9, as wide as the page's content column, with a heading and one line over it, and an action button: "Make your own combo" (with "combo" in the accent style of the hero's heading), "Any gloves, any knife, in 3D. Start from our top pair and change one at a time.", and "Try it in 3D". The text sits on a dark gradient over the picture so it reads on any part of it. Below 768 px wide the heading, line and button sit under the picture instead of over it.
+- R2. The screenshot is a copy bundled with the site (Design, Teaser image), in 640, 1280 and 1920 px wide WebP versions, with `srcset`, `sizes`, a fixed width and height, lazy loading and an empty `alt` beside a visible text naming the pair ("Sport Gloves | Hedge Maze with Karambit | Vanilla"). Prerendered `/` holds the heading, the line and the pair's name in `#root`.
+- R3. The button is shown in every browser. Without WebGL2 (`hasWebGL2()` false, or `no-webgl2` this visit) it is replaced by "3D needs a browser with WebGL2." and the section stays as a picture.
+
+**The playground window**
+
+- R4. The button always opens the 3D window on the starting pair, whatever was tried before in the visit, with everything the window has today: the warning on phones, the screenshot (here the teaser's) with progress until the first frame, the actions, map and agent, full screen, errors, Escape, Back and Close.
+- R5. Opening adds `?3d=1` to the address as a history entry, so Back closes the window; nothing else about the pair is in the address. A page opened at `/?3d=1` shows the window on the starting pair, waiting for "Load 3D view", as a combo's address does.
+- R6. The window has a chooser row above its controls: "Gloves" on the left and "Knife" on the right, each showing the current finish's picture and name. Each opens its picker over the view: the gloves' over the left side, the knife's over the right side (over the whole view below 768 px wide). The 3D view keeps running behind it.
+- R7. A picker has a search field, a row of type filters ("All" and each type, in the catalog's order) and a grid of finishes, each a button with its picture and "Type | Finish" name; the current finish is marked. The search uses the app bar's matcher and aliases, over that kind's finishes only; Enter picks the first match. Choosing a finish closes the picker and loads the new pair (R8). Escape, the picker's close button or a click outside it closes it with no change, without closing the window, and the focus returns to its button. Pictures load lazily, only when scrolled into view. Buttons are at least 44 px tall on phones.
+- R8. A new pair loads in the same iframe with `cs3d:load`, with the visitor's map and agent: the last frame stays on screen with "Loading the gloves…" or "Loading the knife…" and the progress bar, as a map or agent change does today. While it loads, the chooser and the actions are disabled; a further choice supersedes it. When it is drawn, the title becomes "<gloves> with <knife>".
+- R9. A pair that is a combo in the library is drawn with the float and seed its card draws (spec 016) and shows its rating badge and "In the library", a link to its card (R11). Any other pair is drawn with each finish's lowest float and no seed (the viewer draws seed 0), Vanilla with neither, and shows no rating.
+- R10. Whether a pair is a combo is decided from the published data only, before it is loaded: if either finish has no combos in `/data/combo-counts.json`, it is not one and no finish file is read; otherwise the file of the finish with fewer combos (the gloves' on a tie) is read through `useFinishCombos`, and the pair is a combo if that file holds one whose other item has the chosen type and finish. If the counts or the file can't be loaded, the pair is drawn as one outside the library.
+- R11. "In the library" links to the combos page of the finish whose file was read, at `#<combo id>`; following it closes the window and leaves the page, and that page scrolls the card into view once its combos have loaded.
+- R12. A pair that fails to load leaves the window open on the error strip ("This pair couldn't be drawn." for an unknown finish, the window's own texts otherwise), with "Try again" when the error is retryable, and the chooser enabled: choosing another finish loads it. A pair the viewer cannot draw is marked in its picker ("Not in 3D yet") for the rest of the visit.
+
+**Data**
+
+- R13. `export-website` writes a third file, `website/src/data/viewer-items.json`: for every glove and knife type and finish in `catalog.json`, the type's definition index and each finish's paint index, lowest float and highest float (API / data model). Only the 3D window's chunk imports it. CI's `export-website --check` covers it, and a website test fails if its types and finishes differ from `catalog.json`'s.
+
+**Weight**
+
+- R14. Loading `/` requests nothing new but the teaser image, lazily. The window, its pickers, `viewer-items.json`, the combos counts and finish files for the playground, and the viewer load only after the button (or "Load 3D view" for `/?3d=1`). The main chunk grows by at most 4 KB gzipped, not counting the image files.
+
+## Design
+
+| Decision | Chosen | Alternatives rejected, and why |
+| --- | --- | --- |
+| The section (owner's choice) | A teaser: the starting pair's screenshot, a heading, a line and one button; the playground itself is the 3D window | Pickers on the home page with the two finish pictures (the first draft): the visitor would choose between still pictures, then open 3D, then go back to pictures to change anything |
+| Where the playground opens (owner's choice) | The existing 3D window, extended | Inline in the section: a second layout for the 3D view, cramped on phones, and none of the window's full screen, Back and phone layout |
+| The starting pair (owner's choice) | Sport Gloves \| Hedge Maze with Karambit \| Vanilla, every time the button is clicked | The visit's last pair: the owner wants one known start |
+| Choosing in the window (owner's choice) | "Gloves" on the left and "Knife" on the right, each opening a picker over its side of the view | Panels always beside the view: the view would be narrower for the whole visit |
+| Picker contents | Search, type filters and a picture grid, as one panel per kind | Native `<select>`s for type and finish: no pictures, and the owner asked to replace a native select in this window before (spec 018, Implementation notes). Search alone: browsing a type's finishes is the fun part |
+| Picker as a panel inside the window | An overlay inside the dialog, closed by Escape before the window is | A second `<dialog>`: two modal layers and a second focus trap for one panel |
+| Search matcher | Moved out of `Search.tsx` into a shared function with its aliases, used by both | A second copy: two sets of aliases would drift |
+| How a pair loads | `cs3d:load` in the same iframe, as a map or agent change does; the last frame stays until the new pair is drawn | A new iframe per pair: the screen would go back to a picture each time and reload the map |
+| Teaser image (owner's choice) | A copy of the starting combo's screenshot, watermark included, in `src/assets/playground/` | Reading it from the published data: a 45 KB data file before a picture, and a broken section if that combo is ever unpublished. The copy changes only when someone replaces it |
+| Where the teaser copy comes from (owner's choice) | The three published WebP versions of the starting combo's screenshot, copied once from the image host, so the teaser is exactly what the library shows | The owner exporting a new screenshot: a second picture of the same combo that could differ from the card's |
+| A starting pair no longer in the library (owner's choice) | The playground still starts on it with the bundled teaser, drawn as a pair outside the library (no rating) | Following the library's top combo: the start, the teaser and the button's promise would change with every publish |
+| Teaser as the window's first picture | The window shows the same screenshot until the first frame, then fades as today | The two finish pictures: a jump from the teaser to a different picture |
+| Address (owner's choice) | `?3d=1` only, so Back closes the window | The pair in the address: the owner chose no sharing. No history entry: Back would leave the home page instead of closing the window, unlike every other 3D window |
+| Library lookup | Counts first, then the smaller finish's existing data file through the existing query, before the pair loads | A new published file of all pairs: a publish and merge-deploy change (spec 026's schema check) for what two cached reads answer. Loading first and checking after: a library pair would be drawn with the wrong float and seed, then again |
+| Where the indexes come from | A new `viewer-items.json` written by `export-website` from the same snapshot as `catalog.json`, in the same run, checked by CI, loaded with the window's chunk as `agents.json` is | Adding them to `catalog.json`: about 3 KB gzipped more in the main chunk for every visitor, for a feature used after a click. A hand-kept table: it would drift from the catalog |
+| Float and pattern (owner's choice) | A library pair: its card's float and seed. Any other: each finish's lowest float and no seed, the rule a combo without its own range already follows (spec 016) | A float in the middle of the range: worn finishes then look scratched, and the lowest float is how a finish is usually pictured. A random seed: the same pair would look different on each try |
+| Weight | The section's code and the image in the main bundle; the pickers in the window's lazy chunk | Lazy-loading the section: it is right after the hero and small, and it would pop in late |
+
+**Generalising the window.** `params.ts` takes the viewer's fields (`ViewerCombo`) instead of a `PublicCombo`: `viewerCombo(combo)` stays for combos, and a new `pairViewerCombo(glove, knife, items)` builds a pair's fields from `viewer-items.json`. `ViewerWindow` takes a view (`{ id, name, rating: number | null, fields, placeholder, library link or none }`) and an optional playground mode that adds the chooser and lets the view change. A combos page builds its views from its combos exactly as today, so its window is unchanged. `ViewerHost` takes a function from the address to the view to open, so the combos page (`?3d=<combo id>`) and home (`?3d=1`) share the opening, Back and leaving-the-page logic. A pair's key in the visit's state is `pair:<glove type>.<finish>+<knife type>.<finish>`, so `cannotDraw` works unchanged; the open window's id stays `playground` while the pair changes. `WindowBody` already tracks the choice it requested and the one drawn, with a pending change and its progress; that state grows from map and agent to map, agent, gloves and knife.
+
+**Errors after a swap.** The viewer clears the view when a load of other items fails (`kept` is false). The window then shows the error strip over an empty view, with the chooser still enabled (R12). Whether the viewer accepts a further `cs3d:load` after such an error isn't stated in `embed.md`: the implementation checks it against the viewer, and if it doesn't, the next choice starts a new attempt (a new iframe) as "Try again" does. Either way no change to the viewer is needed.
+
+**Downloads on phones.** The warning stays "The 3D view downloads about 34 MB." Each new knife or gloves downloads its own model and textures on top; the implementation measures a typical swap and, if it is more than a few MB, the warning adds "and more for each knife or gloves you try" (recorded in Implementation notes).
+
+**Scrolling.** `ScrollToTop` scrolls to the top when a path is first shown, so the combos page's scroll to a card (R11) runs after its combos have loaded.
+
+**Viewer releases.** If a game update adds a finish to the catalog before the viewer has built it, that pair fails with "This pair couldn't be drawn." and is marked in its picker for the visit (R12).
+
+**No new package.** Everything here is built with what the website already has (React, React Router, TanStack Query, Tailwind, lucide icons).
+
+## API / data model
+
+New file `website/src/data/viewer-items.json`, written by `export-website` (never by hand), about 20 KB (about 2 KB gzipped):
+
+```json
+{
+  "source": { "commit": "<snapshot commit>" },
+  "gloves": {
+    "specialist": { "def_index": 5034, "finishes": { "crimson-kimono": [10033, 0.06, 0.8] } }
+  },
+  "knives": {
+    "karambit": { "def_index": 507, "finishes": { "vanilla": [0, null, null], "doppler-ruby": [415, 0, 0.08] } }
+  }
+}
+```
+
+Each finish is `[paint index, lowest float, highest float]`, with `null` floats for Vanilla. It lists exactly the types and finishes `catalog.json` lists. The values above are today's snapshot's.
+
+New bundled images: `src/assets/playground/start-640.webp`, `start-1280.webp` and `start-1920.webp`, from the starting combo's screenshot.
+
+The home page's address gains `3d=1` while the playground window is open. No API route, data file or schema changes.
+
+## Security
+
+- S1. The playground reads only the site's own data files and the image host already allowed by the CSP; the CSP and `_headers` are unchanged, and the Privacy Policy's list of hosts needs no change.
+- S2. The only value read from the address is `3d=1`; any other value of `3d` on home is dropped.
+- S3. Nothing about the visitor's pairs is stored in the browser or sent anywhere.
+- S4. The 3D window's message rules (spec 018) apply unchanged: events only from the viewer's origin and the open iframe, posts only to that origin.
+
+## Acceptance criteria
+
+1. Home renders the section between the hero and About Us with the picture, heading, line, the pair's name and the button; the image has the three WebP versions in `srcset`, a width and height and `loading="lazy"`; the prerendered `/` holds the heading, line and pair name in `#root` (Vitest).
+2. Without WebGL2 the button is replaced by the WebGL2 line (Vitest).
+3. The button opens the window titled "Sport Gloves | Hedge Maze with Karambit | Vanilla", showing the teaser screenshot until the first frame, with an iframe address whose fields are the library combo's (as its card opens it) when the data says it is one, and each lowest float with no seed when it isn't (Vitest with the fake API and fake viewer).
+4. After a swap, closing and clicking the button again opens on the starting pair (Vitest).
+5. Opening adds `?3d=1` as a new history entry and Back closes the window; `/?3d=1` shows the window on the starting pair with "Load 3D view" and no iframe before the click; `/?3d=other` is dropped (Vitest).
+6. "Gloves" opens the gloves' picker; searching "hydra" shows only Hydra Gloves; the "Moto Gloves" filter shows only Moto finishes; choosing one closes the picker and sends one `cs3d:load` to the same iframe with the new gloves and the visitor's map and agent, shows "Loading the gloves…", disables the chooser until `cs3d:loaded`, then shows the new title (Vitest).
+7. "Knife" does the same for knives; choosing a Vanilla knife sends `knife_paint` 0 and no knife float or seed (Vitest).
+8. Escape in an open picker closes the picker only, and the focus returns to its button; a second Escape closes the window (Vitest).
+9. A pair where either finish has no combos reads no finish file; a pair where both have combos reads exactly the file of the finish with fewer combos, once; a library pair shows its rating and "In the library" linking to `/<kind>/<type>/<finish>/combos#<id>`, and is drawn with its card's float and seed; a failed counts or file request draws it as a pair outside the library (Vitest).
+10. Following "In the library" scrolls that card into view once the combos page has loaded (Vitest, `scrollIntoView` called on the card).
+11. A swap answered with `unknown-knife-finish` shows "This pair couldn't be drawn.", keeps the chooser enabled, marks that finish "Not in 3D yet" in its picker, and a further choice loads (Vitest).
+12. A choice made while a swap loads supersedes it: only the last one's title and fields remain (Vitest).
+13. Every existing test of the 3D window and the combos pages passes, with changes only to how the window's own unit tests pass it a combo (Vitest).
+14. `uv run python -m combo_api.catalog export-website` writes `viewer-items.json` with the shape of API / data model; `--check` fails when it is out of date (pytest); a website test fails if its types and finishes differ from `catalog.json`'s.
+15. `npm run build`: the window with its pickers and `viewer-items.json` are outside the main chunk, whose gzipped size grows by at most 4 KB over `main` (a build on both, recorded in Implementation notes). In the preview server's network list, loading `/` requests only the teaser image (when scrolled near) and nothing of the window, its data or the viewer until the button.
+16. Manual, on a phone-sized screen (375 × 812) and on desktop: the section reads well at both, the window opens on the starting pair, both pickers open over their side (over the whole view on the phone) with controls at least 44 px tall on the phone, and three swaps in a row load over the last frame without the view going back to a picture.
+
+## Test plan
+
+| Criterion | How it is checked |
+| --- | --- |
+| 1 to 13 | Vitest in `website/` (`src/pages/Home.test.tsx`, `src/viewer/*.test.ts(x)`, `src/meta/prerender.test.ts`), with the fake API and fake viewer |
+| 14 | pytest in `api/tests/catalog/`; Vitest for the catalog cross-check |
+| 15 | `npm run build` on this branch and on `main`, comparing the main chunk's gzipped size; the preview server's network list |
+| 16 | Manual, in the browser at both sizes, against the real viewer |
+
+Commands:
+
+```bash
+cd website && npm ci && npm run api:types:check && npm run lint && npm test && npm run build
+cd api && uv sync --locked && uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run python -m combo_api.catalog export-website --check && uv run pytest
+gitleaks git --no-banner --redact
+```
+
+## Open questions
+
+None. The owner settled the wording, the teaser's source, the float and pattern, and the starting pair on 1 December; the answers are in Requirements and Design.
+
+## Implementation notes
+
+Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+
+## Audit
+
+Filled in by the audit: one line per acceptance criterion (pass or fail, with evidence), the results of lint, tests, build and the secret scan, and a verdict of Pass, Pass with follow-ups, or Fail.
