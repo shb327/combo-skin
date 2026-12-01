@@ -14,6 +14,9 @@ export interface Pair {
   knife: Pick
 }
 
+/** The playground window's id in the visit's 3D state; its address is `?3d=1`. */
+export const PLAYGROUND = 'playground'
+
 /** Where the playground always starts: the library's top-rated combo when it was built. */
 export const START: Pair = {
   gloves: { type: 'sport', finish: 'hedge-maze' },

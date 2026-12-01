@@ -156,7 +156,8 @@ export function WindowShell<P extends object>({
     if (event.key !== 'f' && event.key !== 'F') return
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
     const target = event.target as HTMLElement
-    if (target.closest('input, textarea, select')) return
+    // Typing in a search, or choosing in the playground's pickers, plays nothing.
+    if (target.closest('input, textarea, select, [data-picker]')) return
     if (inspect.current) {
       event.preventDefault()
       inspect.current()
