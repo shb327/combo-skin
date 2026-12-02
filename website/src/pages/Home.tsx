@@ -32,8 +32,9 @@ export function Home() {
   return (
     <WindowHost
       ready
-      idFor={(param) => (param === '1' ? PLAYGROUND : null)}
-      paramFor={() => '1'}
+      address={false}
+      idFor={() => null}
+      paramFor={() => PLAYGROUND}
     >
       <Hero />
       <PlaygroundSection />

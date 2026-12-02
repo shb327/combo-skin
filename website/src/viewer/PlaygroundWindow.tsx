@@ -4,9 +4,9 @@
  * page's "Try it in 3D", with the viewer's item indexes.
  *
  * A pair is looked up in the library first (`library.ts`): a combo is drawn with its card's
- * float and seed and shows its rating and a link to its card; any other pair is drawn with each
- * finish's lowest float and no seed. A new pair loads in the same iframe over the last frame; after
- * a failure, the next choice starts a new attempt. */
+ * float and seed and links to its card, with no rating (the pair alone does not earn it); any
+ * other pair is drawn with each finish's lowest float and no seed. A new pair loads in the same
+ * iframe over the last frame; after a failure, the next choice starts a new attempt. */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -176,7 +176,7 @@ export default function PlaygroundWindow() {
   const closePicker = () => {
     const side = picker
     setPicker(null)
-    if (side) document.querySelector<HTMLElement>(`[data-chooser="${side}"]`)?.focus()
+    if (side) document.querySelector<HTMLElement>(`[data-chooser="${side}"]`)?.focus({ preventScroll: true })
   }
 
   // The name row follows the pair drawn; after a failure, the pair that failed.
@@ -187,7 +187,9 @@ export default function PlaygroundWindow() {
       windowId={PLAYGROUND}
       inline
       name={named?.name ?? pairName(START)}
-      rating={named?.rating ?? null}
+      // No rating: a library combo's rests on its float and seed, which a visitor's own pair
+      // need not share.
+      rating={null}
       headerExtra={
         named?.href ? (
           <Link

@@ -7,8 +7,9 @@
  * "Load 3D view": nothing 3D loads before a click. A value the page does not know is dropped.
  *
  * `ViewerHost` is a finish page's: `?3d=<combo id>`, for the combos it lists. The home page's
- * playground uses `WindowHost` with `?3d=1`, and draws its view in its own section rather than in
- * a window over the page. */
+ * playground uses `WindowHost` without an address (a reload shows its teaser again; an old
+ * `?3d=` is dropped), and draws its view in its own section rather than in a window over the
+ * page. */
 import { lazy, Suspense, useCallback, useEffect, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { PublicCombo } from '@/api/client'
@@ -60,6 +61,7 @@ function ComboWindow({ combo, onLoaded }: { combo: PublicCombo; onLoaded?: OnVie
 
 export function WindowHost({
   ready,
+  address = true,
   idFor,
   paramFor,
   renderWindow,
@@ -67,6 +69,9 @@ export function WindowHost({
 }: {
   /** Whether the page knows its windows yet (a finish page, once its combos have loaded). */
   ready: boolean
+  /** Whether an open window is in the address (`?3d=`); without, opening and closing leave the
+   * address alone and every `?3d=` is dropped. */
+  address?: boolean
   /** The window a value of `?3d=` opens, or null for one this page does not have. */
   idFor(param: string): string | null
   /** The value of `?3d=` for an open window. */
@@ -91,11 +96,12 @@ export function WindowHost({
     (id: string) => {
       const { location: here, paramFor: toParam } = latest.current
       dispatch({ type: 'open', comboId: id, warn: needsDataWarning() })
+      if (!address) return
       const params = new URLSearchParams(here.search)
       params.set(PARAM, toParam(id))
       navigate({ search: `?${params}` }, { state: { view3d: id } })
     },
-    [dispatch, navigate],
+    [dispatch, navigate, address],
   )
 
   const close = useCallback(() => {
@@ -120,7 +126,7 @@ export function WindowHost({
       if (now.active) dispatch({ type: 'close', comboId: now.active.comboId })
       return
     }
-    const id = toId(param)
+    const id = address ? toId(param) : null
     if (id !== null && now.active?.comboId === id) return
     const drawable = id !== null && hasWebGL2() && !now.noWebGL2 && !now.cannotDraw.has(id)
     if (!drawable) {
@@ -129,7 +135,7 @@ export function WindowHost({
       return
     }
     dispatch({ type: 'open', comboId: id, warn: needsDataWarning(), linked: true })
-  }, [param, ready, dispatch, navigate, location.search])
+  }, [param, ready, address, dispatch, navigate, location.search])
 
   // Leaving the page closes the window.
   useEffect(

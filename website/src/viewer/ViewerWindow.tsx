@@ -140,12 +140,10 @@ export function WindowShell<P extends object>({
     }
   }, [])
 
-  // In the page: the box takes the focus from the button that opened it (gone with the teaser)
-  // and comes into sight whole, for one opened from its address.
+  // In the page: the box takes the focus from the button that opened it (gone with the teaser),
+  // and the page stays where the visitor put it.
   useLayoutEffect(() => {
-    if (!inline) return
-    frame.current?.focus({ preventScroll: true })
-    frame.current?.scrollIntoView?.({ block: 'nearest' })
+    if (inline) frame.current?.focus({ preventScroll: true })
   }, [inline])
 
   // Modal from the start: the page behind is inert and does not scroll; both undone on close.
@@ -196,8 +194,7 @@ export function WindowShell<P extends object>({
         : {})}
       className={
         inline
-          ? // Clear of the site's fixed header when it scrolls into sight.
-          'viewer-window-frame relative flex flex-col w-full min-w-0 gap-2 p-2 md:p-3 bg-background rounded-lg focus:outline-none scroll-mt-24 md:scroll-mt-28'
+          ? 'viewer-window-frame relative flex flex-col w-full min-w-0 gap-2 p-2 md:p-3 bg-background rounded-lg focus:outline-none'
           : 'viewer-window-frame relative flex flex-col flex-none h-[100dvh] w-full min-w-0 min-h-0 bg-background ' +
             'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ' +
             'pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ' +
@@ -212,7 +209,8 @@ export function WindowShell<P extends object>({
         }
       >
         <div className={`flex-1 min-w-0 flex items-center gap-2 ${inline ? 'self-center' : 'short:hidden'}`}>
-          <Title id={titleId} className="text-sm roomy:text-base font-semibold text-white">
+          {/* In the page, the name is for screen readers only: the view and the choices show it. */}
+          <Title id={titleId} className={inline ? 'sr-only' : 'text-sm roomy:text-base font-semibold text-white'}>
             {name}
           </Title>
           {rating !== null && (
@@ -683,7 +681,7 @@ function Strip({
 }) {
   const retry = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (focus) retry.current?.focus()
+    if (focus) retry.current?.focus({ preventScroll: true })
   }, [focus])
   return (
     <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-2 roomy:p-3 bg-black/70">

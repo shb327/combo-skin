@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { COUNTS_PATH, combo, fakeApi, item, screenshotOf } from '@/test/fakeApi'
+import { combo, fakeApi, item, screenshotOf } from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
 import { VIEWER_ORIGIN, frame, frames, recordPosts, stubMatchMedia, stubWebGL2, viewer } from '@/test/viewer'
 import { fieldsUrl, viewerUrl } from '@/viewer/params'
@@ -140,7 +140,8 @@ describe('the playground view', () => {
     home()
     await openPlayground()
     expect(windowElement()).toHaveAccessibleName(START_NAME)
-    expect(inWindow().getByLabelText('Rating 10')).toBeInTheDocument()
+    // No rating: a library combo's rests on its float and seed, not on the pair.
+    expect(inWindow().queryByLabelText(/^Rating/)).toBeNull()
     expect(inWindow().getByRole('link', { name: 'In the library' })).toHaveAttribute(
       'href',
       `/knives/karambit/vanilla/combos#${TOP_ID}`,
@@ -165,7 +166,9 @@ describe('the playground view', () => {
     expect(within(playground()).queryByRole('button', { name: 'Try it in 3D' })).toBeNull()
     expect(document.documentElement.style.overflow).toBe('')
     expect(windowElement()).toHaveAccessibleName(START_NAME)
+    // Named for screen readers only.
     expect(inWindow().getByRole('heading', { level: 3 })).toHaveTextContent(START_NAME)
+    expect(inWindow().getByRole('heading', { level: 3 })).toHaveClass('sr-only')
     await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
     expect(isOpen()).toBe(false)
     expect(frames()).toHaveLength(0)
@@ -195,28 +198,41 @@ describe('the playground view', () => {
     expect(frame().getAttribute('src')).toBe(viewerUrl(VIEWER_ORIGIN, TOP))
   })
 
-  it('adds ?3d=1 as a history entry, and Back closes the window', async () => {
+  it('leaves the address alone, so a reload starts from the teaser', async () => {
     stubWebGL2()
     const site = home()
     await openPlayground()
-    expect(site.url()).toBe('/?3d=1')
-    act(() => site.navigate(-1))
-    await waitFor(() => expect(isOpen()).toBe(false))
     expect(site.url()).toBe('/')
   })
 
-  it('opens from /?3d=1 waiting for "Load 3D view", with no request or iframe before the click', async () => {
+  it('drops ?3d= from an old link and shows the teaser, with no request or iframe', async () => {
     stubWebGL2()
-    const { api } = home('/?3d=1')
-    const load = await screen.findByRole('button', { name: 'Load 3D view' })
-    expect(windowElement()).toHaveAccessibleName(START_NAME)
+    const site = home('/?3d=1')
+    await waitFor(() => expect(site.url()).toBe('/'))
+    expect(isOpen()).toBe(false)
+    expect(within(playground()).getByRole('button', { name: 'Try it in 3D' })).toBeInTheDocument()
     expect(frames()).toHaveLength(0)
-    expect(api.requests).toHaveLength(0)
-    await act(async () => {
-      fireEvent.click(load)
+    expect(site.api.requests).toHaveLength(0)
+  })
+
+  it('moves the page for no focus: opening, a picker and its close', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    await drawnPlayground()
+    // fireEvent, which focuses nothing itself: only the page's own focus calls are counted.
+    act(() => {
+      fireEvent.click(chooser('Gloves'))
     })
-    await waitFor(() => expect(frames()).toHaveLength(1))
-    expect(api.requests.map((r) => new URL(r.url).pathname)).toEqual([COUNTS_PATH, '/data/knives/karambit/vanilla.json'])
+    expect(within(picker('Choose gloves')).getByRole('searchbox')).toHaveFocus()
+    act(() => {
+      fireEvent.keyDown(within(picker('Choose gloves')).getByRole('searchbox'), { key: 'Escape' })
+    })
+    expect(chooser('Gloves')).toHaveFocus()
+    expect(focus.mock.calls.length).toBeGreaterThan(0)
+    for (const [options] of focus.mock.calls) expect(options).toEqual({ preventScroll: true })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    focus.mockRestore()
   })
 
   it('warns on a phone that each new knife or gloves downloads more', async () => {
@@ -233,12 +249,6 @@ describe('the playground view', () => {
     vi.unstubAllGlobals()
   })
 
-  it('drops any other value of 3d', async () => {
-    stubWebGL2()
-    const site = home('/?3d=other')
-    await waitFor(() => expect(site.url()).toBe('/'))
-    expect(isOpen()).toBe(false)
-  })
 })
 
 describe('choosing', () => {
@@ -317,7 +327,7 @@ describe('choosing', () => {
     expect(inWindow().getByText('Loading the knife…')).toBeInTheDocument()
   })
 
-  it('draws a library pair with its card’s float and seed', async () => {
+  it('draws a library pair with its card’s float and seed, and links to it without its rating', async () => {
     stubWebGL2()
     const api = fakeApi()
     const crimson = item({ type_slug: 'sport', finish_slug: 'vice', def_index: 5030, paint_index: 10048, float_from: 0.2, seeds: [7] })
@@ -333,7 +343,7 @@ describe('choosing', () => {
     const load = await nextLoad(posts)
     expect(load.combo).toMatchObject({ gloves_float: '0.2', gloves_seed: '7' })
     viewer.loaded(load.id)
-    expect(inWindow().getByLabelText('Rating 9.1')).toBeInTheDocument()
+    expect(inWindow().queryByLabelText(/^Rating/)).toBeNull()
     expect(inWindow().getByRole('link', { name: 'In the library' })).toHaveAttribute('href', '/gloves/sport/vice/combos#v00000000001')
   })
 

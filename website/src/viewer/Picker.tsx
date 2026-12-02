@@ -1,6 +1,6 @@
 /** The playground's choices: "Gloves" and "Knife" above the window's controls, and the picker
- * each opens over its side of the view (over the whole view on a phone): a search, the types to
- * filter by, and a grid of finishes. Pictures load only as the grid scrolls to them. */
+ * each opens over its side of the view (most of the view's width from 768 px, the whole view on a
+ * phone): a search, the types to filter by, and a grid of finishes. Pictures load only as the grid scrolls to them. */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, X } from 'lucide-react'
 import { copyUrl, pictureUrl } from '@/api/images'
@@ -106,8 +106,9 @@ export function Picker({
     latestClose.current = onClose
   })
 
+  // Without moving the page: the picker is in sight, whatever part of the view is.
   useEffect(() => {
-    ;(focusSearch ? search.current : panel.current)?.focus()
+    ;(focusSearch ? search.current : panel.current)?.focus({ preventScroll: true })
   }, [focusSearch])
 
   // The current type's filter is in sight when the picker opens.
@@ -185,7 +186,7 @@ export function Picker({
         (side === 'gloves'
           ? 'roomy:right-auto roomy:border-r roomy:border-white/10'
           : 'roomy:left-auto roomy:border-l roomy:border-white/10') +
-        ' roomy:w-[min(26rem,60%)]'
+        ' roomy:w-[min(52rem,85%)]'
       }
     >
       <div className="flex items-center gap-2 px-2 pt-2">
@@ -218,7 +219,7 @@ export function Picker({
       {shown.length === 0 ? (
         <p className="px-3 py-4 text-sm text-white/50">Nothing matches.</p>
       ) : (
-        <ul className="grid grid-cols-2 roomy:grid-cols-3 gap-1.5 content-start overflow-y-auto px-2 pb-2 min-h-0 flex-1">
+        <ul className="grid grid-cols-2 roomy:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-1.5 content-start overflow-y-auto px-2 pb-2 min-h-0 flex-1">
           {shown.map((option) => {
             const chosen = samePick(option.pick, current)
             const unavailable = cannotDraw(option.pick)
