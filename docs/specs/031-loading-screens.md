@@ -1,6 +1,6 @@
 # 031: Loading screens for the 3D view
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -215,7 +215,44 @@ The answers are in Requirements and Design.
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+### Criteria and checks
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `src/viewer/ViewerWindow.test.tsx:881` (centre over the blurred screenshot), `:898` (a combo without a screenshot) |
+| 2 | `src/components/LoadingBar.test.tsx:6` to `:59` (`forwardShare` and the bar), `src/viewer/ViewerWindow.test.tsx:909` (in the window) |
+| 3 | `src/viewer/ViewerWindow.test.tsx:926`; reduced motion by the existing test "removes the screenshot at once when reduced motion is asked for" |
+| 4 | `src/viewer/ViewerControls.test.tsx:440` (map change, with motion), `:469` (reduced motion), `src/pages/Playground.test.tsx:563` (a knife swap) |
+| 5 | `src/pages/Playground.test.tsx:551` |
+| 6 | `src/pages/Playground.test.tsx:430`, `:437` |
+| 7 | `src/pages/Playground.test.tsx:479`, `:498`, `:516` |
+| 8 | `src/viewer/ViewerWindow.test.tsx:942`, `:956`, `:965` |
+| 9 | `git diff 7465abb -- website/src/viewer/ViewerWindow.test.tsx website/src/viewer/ViewerControls.test.tsx website/src/viewer/state.test.ts website/src/pages/Combos.test.tsx website/src/pages/Playground.test.tsx` removes no line but import lines; `npm test` passes (33 files, 504 tests) |
+| 10 | `src/pages/Playground.test.tsx:527` |
+| 11 | Built on this branch and on `7465abb`, gzipped: main chunk 137.90 to 138.83 KB (+0.93 KB), window chunk 16.30 to 16.78 KB (+0.48 KB), playground chunk 5.93 to 6.00 KB, CSS 8.62 to 9.12 KB. `package.json` and `package-lock.json` are unchanged |
+| 12 | Partly done, on the dev server against the hosted viewer, in an embedded browser (see below) |
+| 13 | Not done: it needs Chrome's DevTools (Rendering, Performance), which the embedded browser does not have. Left for the owner or the audit |
+| 14 | First load: by construction (the loading layer is opaque, `bg-background`, criterion 1). Not seen on screen, and the swap case not looked at (see below) |
+
+### Deviations and notes
+
+- 2 December. `forwardShare` is in its own module, `src/components/forwardShare.ts`, not in `LoadingBar.tsx`: the lint rule for fast refresh allows only components in a component's file. Nothing else changes.
+- 2 December. No existing playground test needed a change (criterion 9): the view now mounts once the load starts and is `inert` under the teaser, and the old tests of the first load and the phone warning pass as they were. The only edit to the existing test files is in their imports.
+- 2 December. The window's box (`WindowShell`, `inline`) no longer takes the focus when it mounts, since it now mounts under the teaser. The section moves the focus to it at the first frame, with `preventScroll` (Design, Focus).
+- 2 December. The playground's download warning text moved to `src/components/playgroundText.ts` (`PLAYGROUND_WARNING`), because only the teaser shows it now. The window's warning keeps "The 3D view downloads about 34 MB."
+- 2 December. While the teaser holds the first load (`covered`), the view's own loading layer is removed at the first frame without its fade, so only the teaser's exit shows (R10).
+
+### Manual checks so far (criterion 12)
+
+The browser ran the page in the background during the checks. Layout measures and the CSS timing are reliable; animations, screenshots and lazy images are not.
+
+- 1440 × 900, playground: the loader took the button's exact place (44 px tall) and the page did not move. The view replaced the teaser at its first frame, with the page in place and the focus on the view's box. A knife swap showed the change loader with the new knife's picture and name.
+- 1440 × 900, card window: view 1062 × 597. Centre 216 px tall, at least 190 px clear above and below and 243 px at the sides. Pictures 128 px, name 20 px, bar 224 px, `blur(24px)` over the `bg-background` layer.
+- 375 × 812, phone emulation, card window: centre 196 px tall with the warning and 156 px loading, at least 16 px clear on every side. Pictures 80 px, name 16 px on two lines, bar 160 px.
+- 812 × 375 (`short`), card window: view 812 × 311. Centre 106 px, at least 103 px clear. Pictures 56 px, name 16 px on one line, bar 128 px.
+- 375 × 812, playground: the warning, then the loader, sat at the button's place (left-aligned, 44 px tall), and the page height did not change.
+- Animation timing, by setting each animation's time: the change loader is at opacity 0 until 250 ms, 0.68 at 325 ms and 1 from 400 ms; with reduced motion, 0 until 250 ms, then 1.
+- Still to look at in a visible window: the fade into the 3D view with no empty frame, full screen, a swap in the 3:4 view on a phone, and whether the viewer's own thin bar shows under the change loader (criterion 14). The blurred backdrop's image (`loading="lazy"`, from `ComboImage`) had not loaded in the background page after 3 s, while the finish pictures had. Whether it loads at once in a visible window should be checked.
 
 ## Audit
 
