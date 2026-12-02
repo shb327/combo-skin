@@ -1,27 +1,52 @@
-/** The home page's second section: the playground's teaser, whose button turns the same box into
- * the 3D view on the starting pair, with its choices and controls. Nothing of the view loads
- * before the click; Close brings the teaser back. */
-import { lazy, Suspense, useId } from 'react'
-import { useOpenViewer } from '@/viewer/open'
+/** The home page's second section: the playground's teaser, whose button loads the 3D view on the
+ * starting pair. Nothing of the view loads before the click (or, on a phone, before "Load 3D
+ * view"). Until the view's first frame, the teaser stays, with the loader, the download warning
+ * or a first-load failure in the button's place; the view loads under it in the same box, out of
+ * reach, and takes the box at its first frame, so its iframe never moves in the page (moving one
+ * reloads it). Close brings the teaser back. */
+import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCloseViewer, useOpenViewer } from '@/viewer/open'
 import { PLAYGROUND } from '@/viewer/pair'
-import { useViewerState } from '@/viewer/state'
+import { useViewerState, type ActiveView } from '@/viewer/state'
 import { hasWebGL2 } from '@/viewer/webgl'
-import { PLAYGROUND_HEADING, PLAYGROUND_LINE } from './playgroundText'
+import { LoadingBar } from './LoadingBar'
+import { PLAYGROUND_HEADING, PLAYGROUND_LINE, PLAYGROUND_WARNING } from './playgroundText'
 import { TeaserImage } from './TeaserImage'
 
 const PlaygroundWindow = lazy(() => import('@/viewer/PlaygroundWindow'))
 
 const PICTURE = 'block w-full h-auto aspect-video object-cover select-none'
+/** The button's place under the line, which its loader, warning and failures take. */
+const SLOT = 'mt-6 md:mt-10'
+// Focus shows as the hover's look, as on every button of the site (index.css).
+const PRIMARY =
+  'min-h-11 px-6 rounded-lg bg-accent text-black font-semibold hover:bg-accent/85 focus-visible:bg-accent/85 cursor-pointer transition-colors'
+const SECONDARY =
+  'min-h-11 px-4 rounded-lg text-white/80 hover:text-white focus-visible:text-white cursor-pointer transition-colors'
 
 export function PlaygroundSection() {
   const [state] = useViewerState()
   const open = useOpenViewer()
+  const close = useCloseViewer()
   const headingId = useId()
   const offered = open !== null && !state.noWebGL2 && hasWebGL2()
-  const playing = state.active?.comboId === PLAYGROUND
+  const active = state.active?.comboId === PLAYGROUND ? state.active : null
+  const phase = active?.phase ?? null
+
+  // Whether the view has drawn its first frame since it was opened: from then on it holds every
+  // load, error and change itself.
+  const [shown, setShown] = useState(false)
+  if (shown && !active) setShown(false)
+  if (!shown && phase === 'loaded') setShown(true)
+  const mounted = active !== null && (shown || phase === 'loading' || phase === 'loaded')
+
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (shown) box.current?.querySelector<HTMLElement>('[data-playground-view]')?.focus({ preventScroll: true })
+  }, [shown])
 
   const heading = (
-    <h2 id={headingId} className={playing ? 'sr-only' : 'text-3xl md:text-5xl font-semibold text-white'}>
+    <h2 id={headingId} className={shown ? 'sr-only' : 'text-3xl md:text-5xl font-semibold text-white'}>
       {PLAYGROUND_HEADING.lead}{' '}
       <span className="text-accent font-bold border-r-4 border-accent bg-accent/10 px-2 py-1">
         {PLAYGROUND_HEADING.accent}
@@ -31,33 +56,125 @@ export function PlaygroundSection() {
 
   return (
     <section aria-labelledby={headingId} className="px-4 md:px-16 lg:px-44 py-8 md:py-16">
-      {playing ? (
-        <div className="relative rounded-lg bg-white/5">
-          {heading}
-          <Suspense fallback={<TeaserImage className={`${PICTURE} rounded-lg`} />}>
-            <PlaygroundWindow />
-          </Suspense>
-        </div>
-      ) : (
-        <div className="relative overflow-hidden rounded-lg bg-white/5">
-          <TeaserImage className={PICTURE} />
-          <div className="p-4 md:absolute md:inset-x-0 md:top-0 md:px-10 md:pt-10 md:pb-28 md:text-center md:bg-gradient-to-b md:from-black/95 md:via-black/75 md:to-transparent">
-            {heading}
-            <p className="text-white/80 text-base md:text-lg mt-4 md:max-w-xl md:mx-auto">{PLAYGROUND_LINE}</p>
-            {offered ? (
-              <button
-                type="button"
-                onClick={() => open(PLAYGROUND)}
-                className="mt-4 md:mt-6 min-h-11 px-6 rounded-lg bg-accent text-black font-semibold hover:bg-accent/85 focus-visible:bg-accent/85 cursor-pointer transition-colors"
-              >
-                Try it in 3D
-              </button>
-            ) : (
-              <p className="mt-4 md:mt-6 text-white/60 text-sm">3D needs a browser with WebGL2.</p>
-            )}
+      <div ref={box} className={shown ? 'relative rounded-lg bg-white/5' : 'relative overflow-hidden rounded-lg'}>
+        {shown && heading}
+        {mounted && (
+          // Under the teaser, clipped to its height, until the first frame.
+          <div inert={!shown} className={shown ? undefined : 'absolute inset-x-0 top-0'}>
+            <Suspense fallback={null}>
+              <PlaygroundWindow />
+            </Suspense>
           </div>
-        </div>
-      )}
+        )}
+        {!shown && (
+          <div data-teaser className="relative bg-background">
+            <div className="bg-white/5">
+              <TeaserImage className={PICTURE} />
+              <div className="p-4 md:absolute md:inset-x-0 md:top-0 md:px-10 md:pt-10 md:pb-28 md:text-center md:bg-gradient-to-b md:from-black/95 md:via-black/75 md:to-transparent">
+                {heading}
+                <p className="text-white/80 text-base md:text-lg mt-4 md:max-w-xl md:mx-auto">{PLAYGROUND_LINE}</p>
+                {active ? (
+                  <Status active={active} onCancel={close} />
+                ) : offered ? (
+                  <button type="button" onClick={() => open(PLAYGROUND)} className={`${SLOT} ${PRIMARY}`}>
+                    Try it in 3D
+                  </button>
+                ) : (
+                  <p className={`${SLOT} text-white/60 text-sm`}>3D needs a browser with WebGL2.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
+  )
+}
+
+/** In the button's place before the first frame: the download warning, the loader, or a failure.
+ * Each takes the focus from the button it replaces, without moving the page. */
+function Status({ active, onCancel }: { active: ActiveView; onCancel(): void }) {
+  const [, dispatch] = useViewerState()
+  const { comboId, attempt, phase, failure, progress } = active
+  const focused = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    focused.current?.focus({ preventScroll: true })
+  }, [phase, attempt])
+
+  const announcement = phase === 'error' ? (failure?.text ?? '') : phase === 'warning' ? '' : 'Loading 3D view'
+  const status = (
+    <span role="status" className="sr-only">
+      {announcement}
+    </span>
+  )
+
+  if (phase === 'warning') {
+    return (
+      <div data-teaser-slot className={SLOT}>
+        {active.dataWarning && <p className="text-white/80 text-sm md:max-w-md md:mx-auto">{PLAYGROUND_WARNING}</p>}
+        <div className="flex gap-2 mt-3 md:justify-center">
+          <button
+            ref={(button) => {
+              focused.current = button
+            }}
+            type="button"
+            onClick={() => dispatch({ type: 'confirm', comboId })}
+            className={PRIMARY}
+          >
+            Load 3D view
+          </button>
+          <button type="button" onClick={onCancel} className={SECONDARY}>
+            Cancel
+          </button>
+        </div>
+        {status}
+      </div>
+    )
+  }
+
+  if (phase === 'error') {
+    return (
+      <div
+        data-teaser-slot
+        ref={(group) => {
+          if (!failure?.retryable) focused.current = group
+        }}
+        tabIndex={-1}
+        className={`${SLOT} min-h-11 flex flex-col md:items-center justify-center gap-3 focus:outline-none`}
+      >
+        <p className="text-white/80 text-sm">{failure?.text}</p>
+        {failure?.retryable && (
+          <div>
+            <button
+              ref={(button) => {
+                focused.current = button
+              }}
+              type="button"
+              onClick={() => dispatch({ type: 'retry', comboId })}
+              className={PRIMARY}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {status}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      data-teaser-slot
+      ref={(group) => {
+        focused.current = group
+      }}
+      role="group"
+      aria-label="3D view"
+      tabIndex={-1}
+      className={`${SLOT} min-h-11 flex flex-col items-start md:items-center justify-center focus:outline-none`}
+    >
+      <LoadingBar key={attempt} {...progress} text="Loading 3D view…" className="w-40 md:w-56" />
+      {status}
+    </div>
   )
 }
