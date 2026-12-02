@@ -1,7 +1,8 @@
 /** The 3D window: a modal dialog over the page with the combo's name and rating, the 3D view,
  * the game's actions and the map and agent choices. Loaded on the first "View in 3D" (with the
- * agent list), so its code is not in the page's main chunk. The playground's window
- * (`PlaygroundWindow.tsx`) is the same shell and body, with a pair that changes.
+ * agent list), so its code is not in the page's main chunk. The playground (`PlaygroundWindow.tsx`)
+ * is the same shell and body `inline`, in the home page's own box instead of a dialog, with a pair
+ * that changes.
  *
  * Until the combo is drawn the window shows the combo's screenshot with the progress; then the
  * screenshot fades out over 200 ms (at once with reduced motion). Each attempt is its own iframe
@@ -49,6 +50,14 @@ const HEADER_BUTTON =
 const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** The view: in a dialog, filling a phone's screen and 16:9 on larger ones; in the page, 3:4 on a
+ * phone (room for the pickers) and 16:9 from 768 px wide. */
+const viewClass = (inline: boolean) =>
+  'viewer-window-view relative w-full bg-black overflow-hidden ' +
+  (inline
+    ? 'aspect-[3/4] md:aspect-video rounded-lg'
+    : 'flex-1 min-h-0 roomy:flex-none roomy:aspect-video roomy:rounded-lg')
+
 const touchFirst = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
 
@@ -77,14 +86,18 @@ export default function ViewerWindow({
 /** What the shell gives the window's body, one per attempt. */
 export interface ShellProps {
   active: ActiveView
+  /** In the page (the playground), not a dialog over it: Escape does not close it. */
+  inline: boolean
   inspectRef: RefObject<(() => void) | null>
   listOpenRef: RefObject<boolean>
   onClose(): void
 }
 
-/** The dialog, its name row with Full screen and Close, and the body of the open attempt. */
+/** The dialog (or, `inline`, the page's box), its name row with Full screen and Close, and the
+ * body of the open attempt. */
 export function WindowShell<P extends object>({
   windowId,
+  inline = false,
   name,
   rating,
   headerExtra,
@@ -93,6 +106,7 @@ export function WindowShell<P extends object>({
   bodyProps,
 }: {
   windowId: string
+  inline?: boolean
   name: string
   /** A library combo's rating; null shows none. */
   rating: number | null
@@ -125,6 +139,14 @@ export function WindowShell<P extends object>({
       activeRef.current = false
     }
   }, [])
+
+  // In the page: the box takes the focus from the button that opened it (gone with the teaser)
+  // and comes into sight whole, for one opened from its address.
+  useLayoutEffect(() => {
+    if (!inline) return
+    frame.current?.focus({ preventScroll: true })
+    frame.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [inline])
 
   // Modal from the start: the page behind is inert and does not scroll; both undone on close.
   useLayoutEffect(() => {
@@ -164,6 +186,64 @@ export function WindowShell<P extends object>({
     }
   }
 
+  const Title = inline ? 'h3' : 'h2'
+  const content = (
+    <div
+      ref={frame}
+      data-window
+      {...(inline
+        ? { 'data-playground-view': '', role: 'region', 'aria-labelledby': titleId, tabIndex: -1, onKeyDown }
+        : {})}
+      className={
+        inline
+          ? // Clear of the site's fixed header when it scrolls into sight.
+          'viewer-window-frame relative flex flex-col w-full min-w-0 gap-2 p-2 md:p-3 bg-background rounded-lg focus:outline-none scroll-mt-24 md:scroll-mt-28'
+          : 'viewer-window-frame relative flex flex-col flex-none h-[100dvh] w-full min-w-0 min-h-0 bg-background ' +
+            'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ' +
+            'pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ' +
+            'roomy:flex-1 roomy:h-auto roomy:p-3 roomy:gap-2'
+      }
+    >
+      <div
+        className={
+          inline
+            ? 'flex items-start gap-2'
+            : 'flex items-start gap-2 px-3 pt-2 pb-2 roomy:p-0 short:absolute short:top-1 short:right-1 short:z-20 short:p-0'
+        }
+      >
+        <div className={`flex-1 min-w-0 flex items-center gap-2 ${inline ? 'self-center' : 'short:hidden'}`}>
+          <Title id={titleId} className="text-sm roomy:text-base font-semibold text-white">
+            {name}
+          </Title>
+          {rating !== null && (
+            <span
+              aria-label={`Rating ${rating}`}
+              className="shrink-0 px-2 py-0.5 rounded-full border border-current text-xs roomy:text-sm font-bold"
+              style={{ color: scoreColor(rating) }}
+            >
+              {rating}
+            </span>
+          )}
+          {headerExtra}
+        </div>
+        <HeaderButtons frame={frame} closeButton={closeButton} onClose={onClose} />
+      </div>
+      {active && (
+        <Body
+          key={active.attempt}
+          {...bodyProps}
+          active={active}
+          inline={inline}
+          inspectRef={inspect}
+          listOpenRef={listOpen}
+          onClose={onClose}
+        />
+      )}
+    </div>
+  )
+
+  if (inline) return content
+
   return (
     <dialog
       ref={dialog}
@@ -190,45 +270,7 @@ export function WindowShell<P extends object>({
         'roomy:rounded-xl roomy:border roomy:border-white/10'
       }
     >
-      <div
-        ref={frame}
-        data-window
-        className={
-          'viewer-window-frame relative flex flex-col flex-none h-[100dvh] w-full min-w-0 min-h-0 bg-background ' +
-          'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ' +
-          'pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ' +
-          'roomy:flex-1 roomy:h-auto roomy:p-3 roomy:gap-2'
-        }
-      >
-        <div className="flex items-start gap-2 px-3 pt-2 pb-2 roomy:p-0 short:absolute short:top-1 short:right-1 short:z-20 short:p-0">
-          <div className="flex-1 min-w-0 flex items-center gap-2 short:hidden">
-            <h2 id={titleId} className="text-sm roomy:text-base font-semibold text-white">
-              {name}
-            </h2>
-            {rating !== null && (
-              <span
-                aria-label={`Rating ${rating}`}
-                className="shrink-0 px-2 py-0.5 rounded-full border border-current text-xs roomy:text-sm font-bold"
-                style={{ color: scoreColor(rating) }}
-              >
-                {rating}
-              </span>
-            )}
-            {headerExtra}
-          </div>
-          <HeaderButtons frame={frame} closeButton={closeButton} onClose={onClose} />
-        </div>
-        {active && (
-          <Body
-            key={active.attempt}
-            {...bodyProps}
-            active={active}
-            inspectRef={inspect}
-            listOpenRef={listOpen}
-            onClose={onClose}
-          />
-        )}
-      </div>
+      {content}
     </dialog>
   )
 }
@@ -321,6 +363,7 @@ export interface BodyProps extends ShellProps {
 export function WindowBody({
   target,
   active,
+  inline,
   inspectRef,
   listOpenRef,
   onClose,
@@ -434,8 +477,9 @@ export function WindowBody({
       })
     },
     onKey: (key) => {
-      // In full screen the browser takes Escape first; a forwarded one does not close.
-      if (key === 'Escape' && !document.fullscreenElement) onClose()
+      // In full screen the browser takes Escape first; a forwarded one does not close, nor does
+      // one in the page.
+      if (key === 'Escape' && !document.fullscreenElement && !inline) onClose()
     },
   }
 
@@ -460,7 +504,7 @@ export function WindowBody({
 
   return (
     <>
-      <div className="viewer-window-view relative flex-1 min-h-0 w-full roomy:flex-none roomy:aspect-video bg-black overflow-hidden roomy:rounded-lg">
+      <div className={viewClass(inline)}>
         {viewing && (
           <ComboViewer
             ref={viewer}
@@ -506,7 +550,7 @@ export function WindowBody({
         </span>
         {overlay}
       </div>
-      <div className="px-3 pt-2 pb-3 roomy:p-0">
+      <div className={inline ? '' : 'px-3 pt-2 pb-3 roomy:p-0'}>
         {chooser?.(enabled || phase === 'error')}
         <ViewerControls
           capabilities={capabilities}
@@ -531,17 +575,19 @@ export function WindowBody({
 export function Standby({
   picture,
   active,
+  inline,
   onClose,
 }: {
   picture: ReactNode
   active: ActiveView
+  inline: boolean
   onClose(): void
 }) {
   // Only the playground waits for a target, and its pairs change: the warning says so.
   const [, dispatch] = useViewerState()
   const { comboId, phase } = active
   return (
-    <div className="viewer-window-view relative flex-1 min-h-0 w-full roomy:flex-none roomy:aspect-video bg-black overflow-hidden roomy:rounded-lg">
+    <div className={viewClass(inline)}>
       <div data-screenshot className={`absolute inset-0 ${phase === 'warning' ? 'opacity-40' : ''}`}>
         {picture}
       </div>
@@ -558,8 +604,6 @@ export function Standby({
     </div>
   )
 }
-
-export const WINDOW_SIZES = SIZES
 
 /** The bar along the bottom of the view while a combo, map or agent loads. */
 function Progress({ loaded, total, text }: { loaded: number; total: number; text: string }) {

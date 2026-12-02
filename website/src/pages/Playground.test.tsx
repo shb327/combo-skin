@@ -48,7 +48,9 @@ function home(path = '/', { library = true } = {}) {
 }
 
 const playground = () => screen.getByRole('region', { name: 'Make your own combo' })
-const windowElement = () => document.querySelector('dialog[open]') as HTMLElement
+/** The playground's view, inside the home section's box. */
+const windowElement = () => document.querySelector('[data-playground-view]') as HTMLElement
+const isOpen = () => document.querySelector('[data-playground-view]') !== null
 const inWindow = () => within(windowElement())
 const chooser = (side: 'Gloves' | 'Knife') => inWindow().getByRole('button', { name: new RegExp(`^${side}: `) })
 const picker = (name: 'Choose gloves' | 'Choose a knife') => inWindow().getByRole('region', { name })
@@ -132,7 +134,7 @@ describe('the home section', () => {
   })
 })
 
-describe('the playground window', () => {
+describe('the playground view', () => {
   it('opens on the starting pair, drawn as its library combo, with the teaser until the first frame', async () => {
     stubWebGL2()
     home()
@@ -153,6 +155,23 @@ describe('the playground window', () => {
     expect(chooser('Gloves')).toBeEnabled()
   })
 
+  it('plays in the section\'s own box, with no dialog, and Close brings the teaser back', async () => {
+    stubWebGL2()
+    home()
+    await openPlayground()
+    expect(document.querySelector('dialog')).toBeNull()
+    expect(playground()).toContainElement(windowElement())
+    expect(playground()).toContainElement(frame())
+    expect(within(playground()).queryByRole('button', { name: 'Try it in 3D' })).toBeNull()
+    expect(document.documentElement.style.overflow).toBe('')
+    expect(windowElement()).toHaveAccessibleName(START_NAME)
+    expect(inWindow().getByRole('heading', { level: 3 })).toHaveTextContent(START_NAME)
+    await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
+    expect(isOpen()).toBe(false)
+    expect(frames()).toHaveLength(0)
+    expect(within(playground()).getByRole('button', { name: 'Try it in 3D' })).toBeInTheDocument()
+  })
+
   it('draws the starting pair at the lowest float with no seed when it is not in the library', async () => {
     stubWebGL2()
     home('/', { library: false })
@@ -170,7 +189,7 @@ describe('the playground window', () => {
     viewer.loaded(load.id)
     expect(windowElement()).toHaveAccessibleName('Moto Gloves | Spearmint with Karambit | Vanilla')
     await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
-    expect(document.querySelector('dialog[open]')).toBeNull()
+    expect(isOpen()).toBe(false)
     await openPlayground()
     expect(windowElement()).toHaveAccessibleName(START_NAME)
     expect(frame().getAttribute('src')).toBe(viewerUrl(VIEWER_ORIGIN, TOP))
@@ -182,7 +201,7 @@ describe('the playground window', () => {
     await openPlayground()
     expect(site.url()).toBe('/?3d=1')
     act(() => site.navigate(-1))
-    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull())
+    await waitFor(() => expect(isOpen()).toBe(false))
     expect(site.url()).toBe('/')
   })
 
@@ -218,7 +237,7 @@ describe('the playground window', () => {
     stubWebGL2()
     const site = home('/?3d=other')
     await waitFor(() => expect(site.url()).toBe('/'))
-    expect(document.querySelector('dialog[open]')).toBeNull()
+    expect(isOpen()).toBe(false)
   })
 })
 
@@ -318,16 +337,16 @@ describe('choosing', () => {
     expect(inWindow().getByRole('link', { name: 'In the library' })).toHaveAttribute('href', '/gloves/sport/vice/combos#v00000000001')
   })
 
-  it('closes a picker on Escape without closing the window, and gives the focus back', async () => {
+  it('closes a picker on Escape, gives the focus back, and keeps the view open', async () => {
     await drawnPlayground()
     await userEvent.click(chooser('Knife'))
     expect(picker('Choose a knife')).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     expect(inWindow().queryByRole('region', { name: 'Choose a knife' })).toBeNull()
-    expect(document.querySelector('dialog[open]')).not.toBeNull()
+    expect(isOpen()).toBe(true)
     expect(chooser('Knife')).toHaveFocus()
     await userEvent.keyboard('{Escape}')
-    expect(document.querySelector('dialog[open]')).toBeNull()
+    expect(isOpen()).toBe(true)
   })
 
   it('marks the current finish, and closes the picker with its button or a click outside it', async () => {
@@ -340,7 +359,7 @@ describe('choosing', () => {
     await userEvent.click(within(picker('Choose gloves')).getByRole('button', { name: 'Close gloves' }))
     expect(inWindow().queryByRole('region', { name: 'Choose gloves' })).toBeNull()
     await userEvent.click(chooser('Gloves'))
-    await userEvent.click(inWindow().getByRole('heading', { level: 2 }))
+    await userEvent.click(inWindow().getByRole('heading', { name: START_NAME }))
     expect(inWindow().queryByRole('region', { name: 'Choose gloves' })).toBeNull()
   })
 })

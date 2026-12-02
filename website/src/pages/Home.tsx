@@ -1,4 +1,3 @@
-import { lazy } from 'react'
 import { Hero } from "../components/Hero.tsx"
 import { PlaygroundSection } from '@/components/PlaygroundSection'
 import { PLAYGROUND } from '@/viewer/pair'
@@ -6,8 +5,6 @@ import { WindowHost } from '@/viewer/ViewerHost'
 import { FiAlertCircle, FiImage, FiUsers, FiMail } from 'react-icons/fi'
 import karambit from '@/assets/karambit.svg'
 import { useDocumentTitle } from '@/meta/useDocumentTitle'
-
-const PlaygroundWindow = lazy(() => import('@/viewer/PlaygroundWindow'))
 
 const contactOptions = [
   {
@@ -37,7 +34,6 @@ export function Home() {
       ready
       idFor={(param) => (param === '1' ? PLAYGROUND : null)}
       paramFor={() => '1'}
-      renderWindow={(id) => (id === PLAYGROUND ? <PlaygroundWindow /> : null)}
     >
       <Hero />
       <PlaygroundSection />

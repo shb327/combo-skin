@@ -1,6 +1,7 @@
-/** The combo playground: the 3D window on a pair the visitor changes, one glove or knife at a
- * time, always starting on Sport Gloves | Hedge Maze with Karambit | Vanilla. Loaded with the
- * window's code on the home page's "Try it in 3D", with the viewer's item indexes.
+/** The combo playground: the 3D view on a pair the visitor changes, one glove or knife at a time,
+ * always starting on Sport Gloves | Hedge Maze with Karambit | Vanilla. Drawn inside the home
+ * section's own box (the window's shell, `inline`), loaded with the window's code on the home
+ * page's "Try it in 3D", with the viewer's item indexes.
  *
  * A pair is looked up in the library first (`library.ts`): a combo is drawn with its card's
  * float and seed and shows its rating and a link to its card; any other pair is drawn with each
@@ -22,7 +23,7 @@ import { Chooser, Picker, type Side } from './Picker'
 import { useViewerState } from './state'
 import type { ViewTarget } from './target'
 import { pairViewerCombo } from './viewerItems'
-import { Standby, WINDOW_SIZES, WindowBody, WindowShell, type BodyHandle, type ShellProps } from './ViewerWindow'
+import { Standby, WindowBody, WindowShell, type BodyHandle, type ShellProps } from './ViewerWindow'
 
 const CANNOT_DRAW = "This pair couldn't be drawn."
 
@@ -62,9 +63,8 @@ function PairPictures({ pair }: { pair: Pair }) {
   )
 }
 
-const teaser = (alt: string, sizes: string) => (
-  <TeaserImage alt={alt} sizes={sizes} className="w-full h-full object-cover select-none" />
-)
+// At the section's width, whatever the window asks: the file the section already loaded.
+const teaser = (alt: string) => <TeaserImage alt={alt} className="w-full h-full object-cover select-none" />
 
 function PlaygroundBody({
   target,
@@ -80,7 +80,15 @@ function PlaygroundBody({
   chooser(enabled: boolean): ReactNode
   onDrawn(target: ViewTarget): void
 }) {
-  if (!target) return <Standby picture={teaser(pairName(START), WINDOW_SIZES)} active={shell.active} onClose={shell.onClose} />
+  if (!target)
+    return (
+      <Standby
+        picture={teaser(pairName(START))}
+        active={shell.active}
+        inline={shell.inline}
+        onClose={shell.onClose}
+      />
+    )
   return (
     <WindowBody
       ref={bodyRef}
@@ -177,6 +185,7 @@ export default function PlaygroundWindow() {
   return (
     <WindowShell
       windowId={PLAYGROUND}
+      inline
       name={named?.name ?? pairName(START)}
       rating={named?.rating ?? null}
       headerExtra={

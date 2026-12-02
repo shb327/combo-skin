@@ -7,7 +7,8 @@
  * "Load 3D view": nothing 3D loads before a click. A value the page does not know is dropped.
  *
  * `ViewerHost` is a finish page's: `?3d=<combo id>`, for the combos it lists. The home page's
- * playground uses `WindowHost` with `?3d=1`. */
+ * playground uses `WindowHost` with `?3d=1`, and draws its view in its own section rather than in
+ * a window over the page. */
 import { lazy, Suspense, useCallback, useEffect, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { PublicCombo } from '@/api/client'
@@ -70,8 +71,9 @@ export function WindowHost({
   idFor(param: string): string | null
   /** The value of `?3d=` for an open window. */
   paramFor(id: string): string
-  /** The open window, or null when it is not this page's. It closes with `useCloseViewer`. */
-  renderWindow(id: string): ReactNode
+  /** The open window over the page, or null when it is not this page's. It closes with
+   * `useCloseViewer`. Without it, the page draws the open view itself (the playground). */
+  renderWindow?(id: string): ReactNode
   children: ReactNode
 }) {
   const [state, dispatch] = useViewerState()
@@ -138,15 +140,13 @@ export function WindowHost({
     [dispatch],
   )
 
-  const shown = active ? renderWindow(active.comboId) : null
+  const shown = active && renderWindow ? renderWindow(active.comboId) : null
   return (
     <OpenContext.Provider value={open}>
-      {children}
-      {shown && (
-        <CloseContext.Provider value={close}>
-          <Suspense fallback={null}>{shown}</Suspense>
-        </CloseContext.Provider>
-      )}
+      <CloseContext.Provider value={close}>
+        {children}
+        {shown && <Suspense fallback={null}>{shown}</Suspense>}
+      </CloseContext.Provider>
     </OpenContext.Provider>
   )
 }

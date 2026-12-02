@@ -189,7 +189,7 @@ export function Picker({
       }
     >
       <div className="flex items-center gap-2 px-2 pt-2">
-        <h3 className="flex-1 px-1 text-sm font-semibold text-white">{labels.title}</h3>
+        <h4 className="flex-1 px-1 text-sm font-semibold text-white">{labels.title}</h4>
         <button type="button" aria-label={labels.close} title="Close" onClick={onClose} className={QUIET_BUTTON}>
           <X aria-hidden className="w-4 h-4" />
         </button>
