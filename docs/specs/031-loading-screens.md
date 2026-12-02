@@ -1,6 +1,6 @@
 # 031: Loading screens for the 3D view
 
-**Status:** Implemented
+**Status:** Audited
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -257,4 +257,41 @@ The browser ran the page in the background during the checks. Layout measures an
 
 ## Audit
 
-Filled in by the audit: one line per acceptance criterion (pass or fail, with evidence), the results of lint, tests, build and the secret scan, and a verdict of Pass, Pass with follow-ups, or Fail.
+**Date:** 2026-12-02 · **Branch:** 031-loading-screens · **Commit:** caee30a
+**Verdict:** Pass with follow-ups (criterion 13 not verified: see Findings)
+
+| # | Criterion | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Loading layer: opaque base, blurred screenshot, finish pictures, name, bar, caption; no bottom bar; finish pictures as backdrop without a screenshot | Pass | `src/viewer/ViewerWindow.test.tsx:881` (`bg-background`, `img[srcset]` with `sizes="160px"` in `blur-[24px]` wrapper, item URLs, name, one `progressbar`, no `bg-gradient-to-t`), `:898` (no screenshot: two backdrop pictures, same centre); `npm test` |
+| 2 | Bar: indeterminate, forward only, held at 95; `forwardShare` unit tests incl. a new load | Pass | `src/components/LoadingBar.test.tsx:7` to `:27` (`forwardShare`, incl. "starts a new load from nothing"), `:35` to `:59` (bar), `src/viewer/ViewerWindow.test.tsx:909` (0/4 no value, 3/4 75, 3/10 75, 9/10 90, 10/10 95); `npm test` |
+| 3 | Layer fades as one over 200 ms with `aria-hidden` and no `progressbar`, then goes; at once with reduced motion | Pass | `src/viewer/ViewerWindow.test.tsx:926`; reduced motion by the existing test at `:220`; `npm test` |
+| 4 | Map change: `[data-change-loader]`, no filter, pictures, name, bar, "Loading the map…", 250 ms delay and 150 ms fade-in classes (none with reduced motion), no `[data-screenshot]`, 200 ms fade out; playground knife swap | Pass | `src/viewer/ViewerControls.test.tsx:440`, `:469`; `src/pages/Playground.test.tsx:563` (new knife's picture and pair name, "Loading the knife…"); `npm test` |
+| 5 | `recovering` in the playground after its first frame shows the full loader | Pass | `src/pages/Playground.test.tsx:551`; `npm test` |
+| 6 | Playground: `mt-6 md:mt-10`; loader in the button's place with no button, picture or name; view `inert` with one iframe; at `cs3d:loaded` the teaser goes, focus on the box, no scroll calls | Pass | `src/pages/Playground.test.tsx:430`, `:437`; `npm test`. The test checks the view is in the section and `inert`, not its DOM order under the teaser (read in `PlaygroundSection.tsx`: the teaser is drawn after the view, over it) |
+| 7 | Phone warning in the button's place, nothing loaded before "Load 3D view", Cancel restores the button; `assets-unavailable` with Try again opening a new iframe; `unknown-knife-finish` with no button | Pass | `src/pages/Playground.test.tsx:479`, `:498`, `:516`; `npm test` |
+| 8 | Window: warning and address "Load 3D view" in the centre with pictures and name, no bar; `assets-unavailable` sharp with focused Try again | Pass | `src/viewer/ViewerWindow.test.tsx:942`, `:956`, `:965`; `npm test` |
+| 9 | No existing test changed or removed; all pass | Pass | `git diff 7465abb -- website/src/viewer/ViewerWindow.test.tsx website/src/viewer/ViewerControls.test.tsx website/src/viewer/state.test.ts website/src/pages/Combos.test.tsx website/src/pages/Playground.test.tsx`: the only removed lines are three import lines (widened); every other hunk is appended after the last existing `describe`; `state.test.ts` and `Combos.test.tsx` unchanged; no Playground test edited |
+| 10 | Teaser's "Load 3D view", "Try again", "Cancel": `focus-visible:` equal to `hover:`, no `outline` or `ring` | Pass | `src/pages/Playground.test.tsx:527`; `npm test` |
+| 11 | Main chunk +≤1 KB, window chunk +≤2 KB gzipped; `package.json` and lock unchanged | Pass | `git archive 7465abb website` built in a scratch folder with this worktree's `node_modules`, compared with `gzip -9`: main 137,647 → 138,579 B (+932), window 16,290 → 16,771 B (+481), playground 5,904 → 5,979 B (+75), CSS 8,601 → 9,100 B (+499). `git diff 7465abb -- website/package.json website/package-lock.json` is empty |
+| 12 | Manual layout and flow checks in Chrome | Pass | Implementation notes: measured at 1440 × 900, 375 × 812, 812 × 375 and the playground at 1440 × 900 and 375 × 812; the owner looked at the branch in a visible window and approved the look. Audit: headless Chrome against the hosted viewer at 1440 × 900, the card's window showed the centre over the blurred screenshot, then the drawn view. Full screen and "no empty frame" at the fade rest on the owner's look, with no recorded measurement |
+| 13 | DevTools paint flashing and Performance recording at 375 × 812, 4× CPU slowdown | Not verified | Needs Chrome DevTools (Rendering, Performance), not run in the implementation or the audit. Code review only: the backdrop is `blur-[24px]` with `will-change-transform`, the darkening has its own layer, the bar moves by `transform: scaleX()` and `translateX`, and the change loader has no blur |
+| 14 | The viewer's own bar never shows during a first load; whether it shows during a swap recorded | Pass | Headless Chrome against the hosted viewer, 1440 × 900, combo with a screenshot: no viewer-bar pixels along the view's bottom edge while loading. Without a screenshot: by construction, the same opaque `bg-background` layer (criterion 1). During an agent change the viewer's thin bar does show under the darkening, bottom left, dimmed (about 45% of the accent), at about 4% wide from 400 ms to 1.5 s while the site's bar moved to about 60%; not at 150 ms, gone after the change was drawn. As Design, The viewer's own bar expected |
+
+| Check | Command | Result |
+| --- | --- | --- |
+| API types | `npm run api:types:check` | Pass (exit 0) |
+| Lint | `npm run lint` | Pass (exit 0) |
+| Tests | `npm test` | Pass (exit 0): 33 files, 504 tests |
+| Build | `npm run build` | Pass (exit 0) |
+| Secret scan | `gitleaks git --no-banner --redact` (553 commits); `gitleaks git --log-opts="origin/main..031-loading-screens"` (7 commits); `gitleaks dir .` | Pass: no leaks found |
+| Public exposure | manual review of `git diff 7465abb..HEAD` and `git log 7465abb..HEAD` | Pass: no hosts, paths, keys or names; five commits by the repo owner, one line each, no trailers; `.claude/` and `CLAUDE.md` ignored, none tracked |
+| Design conformance | manual review | Pass: the five recorded deviations match the code; no unrecorded deviation found |
+
+`npm ci` was not run: the worktree's installed packages were used, and `package.json` and `package-lock.json` are unchanged from `main`.
+
+**Findings**
+- (follow-up, before merge if the owner wants every criterion checked) Criterion 13 is not verified. The owner runs it in Chrome on the dev server: open DevTools, Rendering, Paint flashing on; device toolbar at 375 × 812; Performance, CPU 4× slowdown; record from "View in 3D" to the end of the fade. Paint flashing should show the backdrop painted once, then only the bar's area; the recording should have no Paint event over 16 ms, and the loader's paint and composite under 5% of main-thread time. The numbers go in Implementation notes.
+- (follow-up) The blurred backdrop's `loading="lazy"` does not make it late: in headless Chrome, for a card far down the page whose own screenshot had not loaded, its 640 px request started as soon as the window mounted, with the finish pictures. When the card's larger version is already in memory (a 2× desktop screen picks the 1920 px one), Chrome reuses that instead of fetching the 640 px one: no new request, but the blur runs on a larger image than R12 names. Worth a look in criterion 13's recording.
+- (follow-up) The viewer's thin bar shows under the change loader during a swap (criterion 14). The owner chose to leave it; the viewer option in Design, The viewer's own bar, is the fix if it bothers.
+- (follow-up) The main chunk's growth, 932 B, uses nearly all of its 1 KB allowance (criterion 11).
+- (note) Criterion 14's swap result is recorded here rather than in Implementation notes, which the audit does not edit.
