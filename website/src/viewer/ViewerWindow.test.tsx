@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { compile } from 'tailwindcss'
@@ -868,5 +868,110 @@ describe('time limits', () => {
     expect(inWindow().getByText('Loading 3D view…')).toBeInTheDocument()
     viewer.loaded()
     expect(windowScreenshot()).toBeNull()
+  })
+})
+
+describe('the loader', () => {
+  const layer = () => windowElement().querySelector('[data-screenshot]') as HTMLElement
+  const backdrop = () => layer().querySelector('[data-backdrop]')
+  const centre = () => within(layer().querySelector('[data-loader-centre]') as HTMLElement)
+  const finishSources = () =>
+    Array.from(layer().querySelectorAll('[data-finish] img')).map((img) => img.getAttribute('src'))
+
+  it('centres the finish pictures, the name and the bar over the blurred screenshot', async () => {
+    stubWebGL2()
+    await site()
+    await open(0)
+    expect(layer()).toHaveClass('bg-background')
+    const blurred = backdrop()!.querySelector('img[srcset]')!
+    expect(blurred).toHaveAttribute('sizes', '160px')
+    expect(backdrop()).toHaveClass('blur-[24px]', 'scale-110')
+    expect(finishSources()).toEqual([A.glove.image_url, A.knife.image_url])
+    expect(centre().getByText(A_NAME)).toBeInTheDocument()
+    expect(centre().getByRole('progressbar', { name: '3D view download' })).not.toHaveAttribute('aria-valuenow')
+    expect(centre().getByText('Loading 3D view…')).toBeInTheDocument()
+    // Nothing runs along the bottom of the view any more.
+    expect(windowElement().querySelectorAll('[role="progressbar"]')).toHaveLength(1)
+    expect(windowElement().querySelector('.bg-gradient-to-t')).toBeNull()
+  })
+
+  it('shows the finish pictures as the backdrop for a combo without a screenshot', async () => {
+    stubWebGL2()
+    await site({ combos: [combo(A_ID, 9.5, GLOVES, RUBY), B] })
+    await open(0)
+    expect(backdrop()!.querySelector('img[srcset]')).toBeNull()
+    expect(backdrop()!.querySelectorAll('img')).toHaveLength(2)
+    expect(finishSources()).toEqual([A.glove.image_url, A.knife.image_url])
+    expect(centre().getByText(A_NAME)).toBeInTheDocument()
+    expect(centre().getByRole('progressbar')).toBeInTheDocument()
+  })
+
+  it('moves the bar only forward, and holds it at 95% until drawn', async () => {
+    stubWebGL2()
+    await site()
+    await open(0)
+    viewer.ready2()
+    viewer.progress(0, 4)
+    expect(screen.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow')
+    viewer.progress(3, 4)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '75')
+    viewer.progress(3, 10)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '75')
+    viewer.progress(9, 10)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '90')
+    viewer.progress(10, 10)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '95')
+  })
+
+  it('fades out as one layer, hidden from screen readers, then goes', async () => {
+    stubWebGL2()
+    await site()
+    await open(0)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    viewer.ready2()
+    viewer.progress(1, 2)
+    viewer.loaded()
+    expect(layer()).toHaveClass('opacity-0', 'transition-opacity', 'duration-200')
+    expect(layer()).toHaveAttribute('aria-hidden', 'true')
+    expect(layer().querySelector('[role="progressbar"]')).toBeNull()
+    expect(layer().querySelector('[data-loader-centre]')).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(200))
+    expect(windowElement().querySelector('[data-screenshot]')).toBeNull()
+  })
+
+  it('shows the phone warning in the centre, with the pictures and name and no bar', async () => {
+    stubWebGL2()
+    stubMatchMedia(true)
+    await site()
+    await open(0)
+    expect(backdrop()!.querySelector('img[srcset]')).toBeInTheDocument()
+    expect(finishSources()).toEqual([A.glove.image_url, A.knife.image_url])
+    expect(centre().getByText(A_NAME)).toBeInTheDocument()
+    expect(centre().getByText('The 3D view downloads about 34 MB.')).toBeInTheDocument()
+    expect(centre().getByRole('button', { name: 'Load 3D view' })).toBeInTheDocument()
+    expect(centre().getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
+  it('shows Load 3D view in the centre for a window opened from its address', async () => {
+    stubWebGL2()
+    await site({ path: `${PATH}?3d=${A_ID}` })
+    await waitFor(() => expect(windowElement().querySelector('[data-loader-centre]')).toBeInTheDocument())
+    expect(centre().getByText(A_NAME)).toBeInTheDocument()
+    expect(centre().getByRole('button', { name: 'Load 3D view' })).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
+  it('keeps an error sharp, with the strip and its focused Try again', async () => {
+    stubWebGL2()
+    await site()
+    await open(0)
+    viewer.ready2()
+    viewer.error('assets-unavailable', true)
+    expect(windowScreenshot()).toBeInTheDocument()
+    expect(windowScreenshot()).toHaveAttribute('sizes', expect.not.stringMatching(/^160px$/))
+    expect(backdrop()).toBeNull()
+    expect(layer().querySelector('[data-loader-centre]')).toBeNull()
+    expect(inWindow().getByRole('button', { name: 'Try again' })).toHaveFocus()
   })
 })

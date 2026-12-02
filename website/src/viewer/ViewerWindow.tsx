@@ -4,8 +4,10 @@
  * is the same shell and body `inline`, in the home page's own box instead of a dialog, with a pair
  * that changes.
  *
- * Until the combo is drawn the window shows the combo's screenshot with the progress; then the
- * screenshot fades out over 200 ms (at once with reduced motion). Each attempt is its own iframe
+ * Until the combo is drawn the window shows its loader (`Loader.tsx`): the screenshot blurred and
+ * darkened, with the finish pictures, the name and the bar centred over it; then the loader fades
+ * out over 200 ms (at once with reduced motion). A later change shows the same centre over the last
+ * frame, darkened, from 250 ms after it starts. Each attempt is its own iframe
  * (`ComboViewer`); a change of map or agent is a `cs3d:load` in the same iframe, over the last
  * frame. Closing (Close, Escape, Escape forwarded from inside the view, Back, leaving the page)
  * goes through `onClose`, which the host turns into the address and the visit's state. */
@@ -25,9 +27,11 @@ import {
 } from 'react'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import type { PublicCombo } from '@/api/client'
+import { LoadingBar } from '@/components/LoadingBar'
 import { scoreColor } from '@/components/score'
 import { ComboViewer, type ViewerCommands, type ViewerHandlers } from './ComboViewer'
 import type { Capabilities } from './features'
+import { BAR_WIDTH, Centre, LoadingLayer } from './Loader'
 import { VIEWER_ORIGIN, failureFor, unavailableText, type Action } from './messages'
 import { fieldsLoad, fieldsUrl, type Choice } from './params'
 import { useViewerState, type ActiveView } from './state'
@@ -139,12 +143,6 @@ export function WindowShell<P extends object>({
       activeRef.current = false
     }
   }, [])
-
-  // In the page: the box takes the focus from the button that opened it (gone with the teaser),
-  // and the page stays where the visitor put it.
-  useLayoutEffect(() => {
-    if (inline) frame.current?.focus({ preventScroll: true })
-  }, [inline])
 
   // Modal from the start: the page behind is inert and does not scroll; both undone on close.
   useLayoutEffect(() => {
@@ -354,10 +352,20 @@ export interface BodyProps extends ShellProps {
   chooser?(enabled: boolean): ReactNode
   /** The text for items the viewer can't draw, instead of the combo's. */
   cannotDrawText?: string
+  /** Under the page's own loader until the first frame (the playground's teaser): the first
+   * frame shows at once, with no fade. */
+  covered?: boolean
   ref?: Ref<BodyHandle>
 }
 
-/** One attempt: its iframe, the screenshot over it until drawn, the messages, and the controls. */
+/** A change that has been drawn, its loader fading out. */
+interface Leaving {
+  target: ViewTarget
+  text: string
+  progress: { loaded: number; total: number }
+}
+
+/** One attempt: its iframe, the loader over it until drawn, the messages, and the controls. */
 export function WindowBody({
   target,
   active,
@@ -370,6 +378,7 @@ export function WindowBody({
   overlay,
   chooser,
   cannotDrawText,
+  covered = false,
   ref,
 }: BodyProps) {
   const [state, dispatch] = useViewerState()
@@ -382,6 +391,9 @@ export function WindowBody({
   const [changeProgress, setChangeProgress] = useState({ loaded: 0, total: 0 })
   const [notice, setNotice] = useState<Notice | null>(null)
   const [fading, setFading] = useState(false)
+  // Each change's loader is its own, with its own bar; a drawn change's fades out.
+  const [changes, setChanges] = useState(0)
+  const [leaving, setLeaving] = useState<Leaving | null>(null)
   // The load the viewer works on.
   const requested = useRef<Request>(opened)
   const viewer = useRef<ViewerCommands>(null)
@@ -401,6 +413,12 @@ export function WindowBody({
   }, [fading])
 
   useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => setLeaving(null), FADE_MS)
+    return () => clearTimeout(timer)
+  }, [leaving])
+
+  useEffect(() => {
     inspectRef.current = enabled ? () => viewer.current?.play('inspect') : null
     return () => {
       inspectRef.current = null
@@ -416,6 +434,8 @@ export function WindowBody({
     if (sameRequest(next, drawn) && pending === null) return
     setNotice(null)
     setPending(next)
+    setLeaving(null)
+    setChanges((count) => count + 1)
     setChangeProgress({ loaded: 0, total: 0 })
     load(next)
   }
@@ -438,10 +458,13 @@ export function WindowBody({
       setActions(built)
       setDrawn(now)
       setPending(null)
+      if (phase === 'loaded' && pending && !prefersReducedMotion()) {
+        setLeaving({ target: now.target, text: pendingText, progress: changeProgress })
+      }
       if (!sameChoice(now.choice, state.choice)) dispatch({ type: 'choose', choice: now.choice })
       if (phase === 'loading') {
         dispatch({ type: 'loaded', ...at })
-        if (!prefersReducedMotion()) setFading(true)
+        if (!prefersReducedMotion() && !covered) setFading(true)
       }
       if (first) onLoaded?.({ comboId, ms })
       onDrawn?.(now.target)
@@ -511,24 +534,44 @@ export function WindowBody({
             handlers={handlers}
           />
         )}
-        {(phase !== 'loaded' || fading) && (
+        {(phase === 'warning' || phase === 'loading' || fading) && (
           <div
             data-screenshot
-            className={`absolute inset-0 ${phase === 'warning' ? 'opacity-40' : ''} ${phase === 'loaded' ? 'opacity-0 transition-opacity duration-200' : ''}`}
+            aria-hidden={phase === 'loaded' || undefined}
+            className={`absolute inset-0 overflow-hidden bg-background ${phase === 'loaded' ? 'opacity-0 transition-opacity duration-200' : ''}`}
           >
+            <LoadingLayer target={shown.target}>
+              {phase === 'warning' ? (
+                <Warning
+                  dataWarning={active.dataWarning}
+                  onLoad={() => dispatch({ type: 'confirm', comboId })}
+                  onCancel={onClose}
+                />
+              ) : (
+                <LoadingBar
+                  {...active.progress}
+                  text="Loading 3D view…"
+                  done={phase === 'loaded'}
+                  className={BAR_WIDTH}
+                />
+              )}
+            </LoadingLayer>
+          </div>
+        )}
+        {phase === 'error' && (
+          <div data-screenshot className="absolute inset-0">
             {shown.target.picture(shown.target.name, SIZES)}
           </div>
         )}
-        {phase === 'warning' && (
-          <Warning
-            dataWarning={active.dataWarning}
-            more={chooser !== undefined}
-            onLoad={() => dispatch({ type: 'confirm', comboId })}
-            onCancel={onClose}
+        {phase === 'loaded' && (pending || leaving) && (
+          <ChangeLoader
+            key={changes}
+            target={pending ? pending.target : leaving!.target}
+            text={pending ? pendingText : leaving!.text}
+            progress={pending ? changeProgress : leaving!.progress}
+            leaving={!pending}
           />
         )}
-        {phase === 'loading' && <Progress {...active.progress} text="Loading 3D view…" />}
-        {phase === 'loaded' && pending && <Progress {...changeProgress} text={pendingText} />}
         {phase === 'error' && active.failure && (
           <Strip
             text={active.failure.text}
@@ -568,82 +611,66 @@ export function WindowBody({
   )
 }
 
-/** Before an attempt has its target (the playground looking its pair up in the library): the
- * picture, with the download warning, or the start of the progress. */
-export function Standby({
-  picture,
-  active,
-  inline,
-  onClose,
-}: {
-  picture: ReactNode
-  active: ActiveView
-  inline: boolean
-  onClose(): void
-}) {
-  // Only the playground waits for a target, and its pairs change: the warning says so.
-  const [, dispatch] = useViewerState()
-  const { comboId, phase } = active
+/** Before an attempt has its target (the playground looking its pair up in the library): its
+ * picture. Only the playground waits for one, under its teaser's own loader. */
+export function Standby({ picture, inline }: { picture: ReactNode; inline: boolean }) {
   return (
     <div className={viewClass(inline)}>
-      <div data-screenshot className={`absolute inset-0 ${phase === 'warning' ? 'opacity-40' : ''}`}>
+      <div data-screenshot className="absolute inset-0">
         {picture}
       </div>
-      {phase === 'warning' ? (
-        <Warning
-          dataWarning={active.dataWarning}
-          more
-          onLoad={() => dispatch({ type: 'confirm', comboId })}
-          onCancel={onClose}
-        />
-      ) : (
-        <Progress loaded={0} total={0} text="Loading 3D view…" />
-      )}
     </div>
   )
 }
 
-/** The bar along the bottom of the view while a combo, map or agent loads. */
-function Progress({ loaded, total, text }: { loaded: number; total: number; text: string }) {
-  const percent = total > 0 ? Math.round((Math.min(loaded, total) / total) * 100) : 0
+/** A change loading over the last frame: the frame darkened, not blurred (the 3D view is drawing
+ * under it), and the centre of what is coming. It shows 250 ms after the change starts, fading in
+ * over 150 ms (at once with reduced motion); once drawn it fades out over 200 ms. */
+function ChangeLoader({
+  target,
+  text,
+  progress,
+  leaving,
+}: {
+  target: ViewTarget
+  text: string
+  progress: { loaded: number; total: number }
+  leaving: boolean
+}) {
+  const [appear] = useState(() =>
+    prefersReducedMotion()
+      ? '[animation:change-loader-in_0s_250ms_both]'
+      : '[animation:change-loader-in_150ms_ease-out_250ms_both]',
+  )
   return (
-    <div className="absolute inset-x-0 bottom-0 p-2 roomy:p-3 bg-gradient-to-t from-black/60 to-transparent">
-      <p className="text-white/80 text-xs roomy:text-sm mb-1.5">{text}</p>
-      <div
-        role="progressbar"
-        aria-label="3D view download"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        className="h-1 w-full max-w-[60%] bg-white/20 rounded-full overflow-hidden"
-      >
-        <div className="h-full bg-white/60 transition-[width]" style={{ width: `${percent}%` }} />
-      </div>
+    <div
+      data-change-loader
+      aria-hidden={leaving || undefined}
+      className={`absolute inset-0 bg-black/55 ${leaving ? 'opacity-0 transition-opacity duration-200' : appear}`}
+    >
+      <Centre target={target}>
+        <LoadingBar {...progress} text={text} done={leaving} className={BAR_WIDTH} />
+      </Centre>
     </div>
   )
 }
 
-/** Before loading: the download warning on phones, or only a click for a window opened from its
- * address. */
+/** Before loading, in the loader's centre: the download warning on phones, or only a click for a
+ * window opened from its address. */
 function Warning({
   dataWarning,
-  more = false,
   onLoad,
   onCancel,
 }: {
   dataWarning: boolean
-  /** The playground: each new knife or gloves downloads its own files on top. */
-  more?: boolean
   onLoad(): void
   onCancel(): void
 }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 bg-black/50 text-center">
+    <div className="flex flex-col items-center gap-2 roomy:gap-3">
       {dataWarning && (
-        <p className="text-white text-sm roomy:text-base">
-          {more
-            ? 'The 3D view downloads about 34 MB, and more for each knife or gloves you try.'
-            : 'The 3D view downloads about 34 MB.'}
+        <p className="max-w-sm text-white/90 text-xs roomy:text-base short:text-xs">
+          The 3D view downloads about 34 MB.
         </p>
       )}
       <div className="flex gap-2">

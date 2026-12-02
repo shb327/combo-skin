@@ -1,9 +1,16 @@
 /** What a 3D window draws: a combo, or one of the playground's pairs. */
 import type { ReactNode } from 'react'
-import type { PublicCombo } from '@/api/client'
+import type { ComboItem, PublicCombo } from '@/api/client'
+import { pictureUrl } from '@/api/images'
 import { ComboImage } from '@/components/ComboImage'
 import { itemName } from '@/components/comboText'
 import { viewerCombo, type ViewerCombo } from './params'
+
+/** A finish's catalog picture: our copy, then the game's. */
+export interface Picture {
+  src: string | null
+  fallback: string | null
+}
 
 export interface ViewTarget {
   /** The visit's key for what the viewer cannot draw: a combo's id, or a pair's key. */
@@ -15,7 +22,20 @@ export interface ViewTarget {
   fields: ViewerCombo
   /** Shown until the first frame, and after a failure. */
   picture(alt: string, sizes: string): ReactNode
+  /** The loader's pictures of the glove and knife finishes. */
+  finishes: { gloves: Picture; knife: Picture }
 }
+
+const itemPicture = (item: ComboItem): Picture => ({
+  src: pictureUrl(item.image_url),
+  fallback: pictureUrl(item.fallback_image_url),
+})
+
+/** A combo's finish pictures, as its card shows them. */
+export const comboFinishes = (combo: PublicCombo): ViewTarget['finishes'] => ({
+  gloves: itemPicture(combo.glove),
+  knife: itemPicture(combo.knife),
+})
 
 export function comboTarget(combo: PublicCombo): ViewTarget {
   return {
@@ -24,5 +44,6 @@ export function comboTarget(combo: PublicCombo): ViewTarget {
     rating: combo.rating,
     fields: viewerCombo(combo),
     picture: (alt, sizes) => <ComboImage combo={combo} alt={alt} sizes={sizes} />,
+    finishes: comboFinishes(combo),
   }
 }

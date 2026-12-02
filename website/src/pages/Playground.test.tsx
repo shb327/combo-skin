@@ -5,7 +5,8 @@ import { combo, fakeApi, item, screenshotOf } from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
 import { VIEWER_ORIGIN, frame, frames, recordPosts, stubMatchMedia, stubWebGL2, viewer } from '@/test/viewer'
 import { fieldsUrl, viewerUrl } from '@/viewer/params'
-import { START } from '@/viewer/pair'
+import { copyUrl, pictureUrl } from '@/api/images'
+import { START, lookUp } from '@/viewer/pair'
 import { pairViewerCombo } from '@/viewer/viewerItems'
 
 const START_NAME = 'Sport Gloves | Hedge Maze with Karambit | Vanilla'
@@ -408,5 +409,167 @@ describe('the library link', () => {
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
     expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById(TOP_ID))
     expect((scrollIntoView.mock.contexts[0] as HTMLElement).tagName).toBe('ARTICLE')
+  })
+})
+
+/** Text shown, not its copy in a screen reader announcement. */
+const VISIBLE = { ignore: '.sr-only' }
+
+describe('the teaser until the first frame', () => {
+  const slot = () => playground().querySelector('[data-teaser-slot]') as HTMLElement
+  const inSlot = () => within(slot())
+  const teaser = () => playground().querySelector('[data-teaser]')
+  const tryIt = () => within(playground()).getByRole('button', { name: 'Try it in 3D' })
+
+  async function click(button: HTMLElement) {
+    await act(async () => {
+      fireEvent.click(button)
+    })
+  }
+
+  it('sits the button lower than before', () => {
+    stubWebGL2()
+    home()
+    expect(tryIt()).toHaveClass('mt-6', 'md:mt-10')
+    expect(tryIt()).not.toHaveClass('mt-4', 'md:mt-6')
+  })
+
+  it('puts the loader in the button’s place, loads the view under the teaser, and shows it at the first frame', async () => {
+    stubWebGL2()
+    home()
+    // From the click on: the page itself scrolls to the top when it opens.
+    const scrollTo = vi.fn()
+    vi.stubGlobal('scrollTo', scrollTo)
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    await click(tryIt())
+    await waitFor(() => expect(frames()).toHaveLength(1))
+    // The teaser stays as it was, with the loader where the button was.
+    expect(teaser()).toBeInTheDocument()
+    expect(within(playground()).getByRole('heading', { level: 2 })).not.toHaveClass('sr-only')
+    expect(playground()).toHaveTextContent('Any gloves, any knife, in 3D.')
+    expect(slot()).toHaveClass('mt-6', 'md:mt-10', 'min-h-11')
+    expect(inSlot().getByRole('progressbar', { name: '3D view download' })).toBeInTheDocument()
+    expect(inSlot().getByText('Loading 3D view…')).toBeInTheDocument()
+    expect(inSlot().queryByRole('button')).toBeNull()
+    expect(slot().querySelector('img')).toBeNull()
+    expect(slot()).not.toHaveTextContent(START_NAME)
+    expect(slot()).toHaveFocus()
+    expect(within(teaser() as HTMLElement).getByRole('status')).toHaveTextContent('Loading 3D view')
+    // The view loads in the section, under the teaser, out of reach.
+    expect(playground()).toContainElement(windowElement())
+    expect(windowElement().closest('[inert]')).not.toBeNull()
+    expect(playground()).toContainElement(frame())
+    viewer.ready2()
+    viewer.progress(1, 4)
+    expect(inSlot().getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
+    const iframe = frame()
+    viewer.loaded()
+    expect(teaser()).toBeNull()
+    expect(windowElement().closest('[inert]')).toBeNull()
+    expect(frame()).toBe(iframe)
+    expect(windowElement()).toHaveFocus()
+    // The view shows its first frame at once: the teaser held the loader.
+    expect(windowElement().querySelector('[data-screenshot]')).toBeNull()
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('warns on a phone in the button’s place, and loads nothing before Load 3D view', async () => {
+    stubWebGL2()
+    stubMatchMedia((query) => query.includes('max-width: 767px'))
+    home()
+    await click(tryIt())
+    expect(inSlot().getByText('The 3D view downloads about 34 MB, and more for each knife or gloves you try.')).toBeInTheDocument()
+    expect(inSlot().getByRole('button', { name: 'Load 3D view' })).toHaveFocus()
+    expect(frames()).toHaveLength(0)
+    expect(isOpen()).toBe(false)
+    expect(document.body.innerHTML).not.toContain(VIEWER_ORIGIN)
+    await userEvent.click(inSlot().getByRole('button', { name: 'Cancel' }))
+    expect(tryIt()).toBeInTheDocument()
+    await click(tryIt())
+    await userEvent.click(inSlot().getByRole('button', { name: 'Load 3D view' }))
+    await waitFor(() => expect(frames()).toHaveLength(1))
+    expect(inSlot().getByRole('progressbar')).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  it('shows a first-load failure in the button’s place, with Try again opening a new iframe', async () => {
+    stubWebGL2()
+    home()
+    await click(tryIt())
+    await waitFor(() => expect(frames()).toHaveLength(1))
+    const first = frame()
+    viewer.ready2()
+    viewer.error('assets-unavailable', true)
+    expect(teaser()).toBeInTheDocument()
+    expect(inSlot().getByText('The 3D view could not be loaded.', VISIBLE)).toBeInTheDocument()
+    expect(within(teaser() as HTMLElement).getByRole('status')).toHaveTextContent('The 3D view could not be loaded.')
+    expect(inSlot().getByRole('button', { name: 'Try again' })).toHaveFocus()
+    await click(inSlot().getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(frames()).toHaveLength(1))
+    expect(frame()).not.toBe(first)
+    expect(inSlot().getByRole('progressbar')).toBeInTheDocument()
+  })
+
+  it('keeps a first-load failure that Try again can’t help in the button’s place', async () => {
+    stubWebGL2()
+    home()
+    await click(tryIt())
+    await waitFor(() => expect(frames()).toHaveLength(1))
+    viewer.error('unknown-knife-finish', false)
+    expect(inSlot().getByText("This pair couldn't be drawn.", VISIBLE)).toBeInTheDocument()
+    expect(inSlot().queryByRole('button')).toBeNull()
+    expect(within(playground()).queryByRole('button', { name: 'Try it in 3D' })).toBeNull()
+  })
+
+  it('gives its buttons their hover look on keyboard focus, with no ring', async () => {
+    stubWebGL2()
+    stubMatchMedia((query) => query.includes('max-width: 767px'))
+    home()
+    await click(tryIt())
+    const buttons = [inSlot().getByRole('button', { name: 'Load 3D view' }), inSlot().getByRole('button', { name: 'Cancel' })]
+    await userEvent.click(buttons[0])
+    await waitFor(() => expect(frames()).toHaveLength(1))
+    viewer.ready2()
+    viewer.error('assets-unavailable', true)
+    buttons.push(inSlot().getByRole('button', { name: 'Try again' }))
+    for (const button of buttons) {
+      const classes = button.className.split(/\s+/)
+      expect(classes.filter((c) => /(^|:)(outline|ring)/.test(c))).toEqual([])
+      const hover = classes.filter((c) => c.startsWith('hover:')).map((c) => c.slice('hover:'.length))
+      const focus = classes.filter((c) => c.startsWith('focus-visible:')).map((c) => c.slice('focus-visible:'.length))
+      expect(hover.length).toBeGreaterThan(0)
+      expect(focus).toEqual(hover)
+    }
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('loads after the first frame', () => {
+  it('shows the full loader inside the view while it recovers', async () => {
+    await drawnPlayground()
+    viewer.recovering()
+    const layer = windowElement().querySelector('[data-screenshot]') as HTMLElement
+    expect(layer.querySelector('[data-backdrop]')).toBeInTheDocument()
+    expect(layer.querySelectorAll('[data-finish]')).toHaveLength(2)
+    expect(within(layer).getByText(START_NAME)).toBeInTheDocument()
+    expect(within(layer).getByRole('progressbar')).toBeInTheDocument()
+    expect(within(layer).getByText('Loading 3D view…')).toBeInTheDocument()
+    expect(playground().querySelector('[data-teaser]')).toBeNull()
+  })
+
+  it('shows the new pair’s pictures and name over the last frame for a swap', async () => {
+    await drawnPlayground('/', { library: false })
+    const posts = recordPosts()
+    await choose('Knife', 'Butterfly Knife', 'Vanilla')
+    await nextLoad(posts)
+    const loader = windowElement().querySelector('[data-change-loader]') as HTMLElement
+    const butterfly = lookUp('knives', { type: 'butterfly', finish: 'vanilla' })!.finish
+    const sources = Array.from(loader.querySelectorAll('[data-finish] img')).map((img) => img.getAttribute('src'))
+    expect(sources[1]).toBe(copyUrl(butterfly.image_key) ?? pictureUrl(butterfly.image))
+    expect(within(loader).getByText('Sport Gloves | Hedge Maze with Butterfly Knife | Vanilla')).toBeInTheDocument()
+    expect(within(loader).getByText('Loading the knife…')).toBeInTheDocument()
   })
 })

@@ -21,7 +21,7 @@ import { PLAYGROUND, START, lookUp, pairKey, pairName, type Pair, type Pick } fr
 import { viewerCombo } from './params'
 import { Chooser, Picker, type Side } from './Picker'
 import { useViewerState } from './state'
-import type { ViewTarget } from './target'
+import { comboFinishes, type Picture, type ViewTarget } from './target'
 import { pairViewerCombo } from './viewerItems'
 import { Standby, WindowBody, WindowShell, type BodyHandle, type ShellProps } from './ViewerWindow'
 
@@ -38,14 +38,23 @@ const touchFirst = () =>
 
 const samePair = (a: Pair, b: Pair) => pairKey(a) === pairKey(b)
 
+/** A pick's catalog picture: our copy, then the game's. */
+function pickPicture(kind: 'gloves' | 'knives', pick: Pick): Picture {
+  const finish = lookUp(kind, pick)?.finish
+  return { src: copyUrl(finish?.image_key), fallback: pictureUrl(finish?.image) }
+}
+
+const pairFinishes = (pair: Pair): ViewTarget['finishes'] => ({
+  gloves: pickPicture('gloves', pair.gloves),
+  knife: pickPicture('knives', pair.knife),
+})
+
 /** The two finish pictures side by side: a pair outside the library has no screenshot. */
 function PairPictures({ pair }: { pair: Pair }) {
+  const { gloves, knife } = pairFinishes(pair)
   return (
     <div className="w-full h-full grid grid-cols-2">
-      {([['gloves', pair.gloves], ['knives', pair.knife]] as const).map(([kind, pick]) => {
-        const finish = lookUp(kind, pick)?.finish
-        const src = copyUrl(finish?.image_key)
-        const fallback = pictureUrl(finish?.image)
+      {([['gloves', gloves], ['knives', knife]] as const).map(([kind, { src, fallback }]) => {
         return src || fallback ? (
           <CatalogImage
             key={kind}
@@ -72,6 +81,7 @@ function PlaygroundBody({
   overlay,
   chooser,
   onDrawn,
+  covered,
   ...shell
 }: ShellProps & {
   target: PairTarget | null
@@ -79,16 +89,9 @@ function PlaygroundBody({
   overlay: ReactNode
   chooser(enabled: boolean): ReactNode
   onDrawn(target: ViewTarget): void
+  covered: boolean
 }) {
-  if (!target)
-    return (
-      <Standby
-        picture={teaser(pairName(START))}
-        active={shell.active}
-        inline={shell.inline}
-        onClose={shell.onClose}
-      />
-    )
+  if (!target) return <Standby picture={teaser(pairName(START))} inline={shell.inline} />
   return (
     <WindowBody
       ref={bodyRef}
@@ -97,6 +100,7 @@ function PlaygroundBody({
       overlay={overlay}
       chooser={chooser}
       onDrawn={onDrawn}
+      covered={covered}
       cannotDrawText={CANNOT_DRAW}
     />
   )
@@ -133,6 +137,7 @@ export default function PlaygroundWindow() {
           ...base,
           rating: combo.rating,
           fields: viewerCombo(combo),
+          finishes: comboFinishes(combo),
           href: found.href,
           picture: start ? teaser : (alt, sizes) => <ComboImage combo={combo} alt={alt} sizes={sizes} />,
         }
@@ -142,6 +147,7 @@ export default function PlaygroundWindow() {
         rating: null,
         // The catalog and the items are checked to list the same finishes.
         fields: pairViewerCombo(next)!,
+        finishes: pairFinishes(next),
         href: null,
         picture: start ? teaser : () => <PairPictures pair={next} />,
       }
@@ -205,6 +211,8 @@ export default function PlaygroundWindow() {
       bodyProps={{
         target,
         bodyRef: body,
+        // The section's teaser holds the first load; the view shows from its first frame.
+        covered: drawn === null,
         onDrawn: (shown: ViewTarget) => setDrawn(shown as PairTarget),
         chooser: (enabled: boolean) => (
           <Chooser pair={pair} enabled={enabled && !looking} open={picker} onOpen={setPicker} />

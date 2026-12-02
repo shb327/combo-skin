@@ -67,6 +67,37 @@ body {
   }
 }
 
+/* The 3D view's progress bar before any file has finished: a short segment slides across it, or
+   stands still in the middle with reduced motion. */
+@keyframes loading-bar-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.loading-bar-slide {
+  animation: loading-bar-slide 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar-slide {
+    animation: none;
+    transform: translateX(100%);
+  }
+}
+
+/* A change in the 3D view (gloves, knife, map, agent): its loader shows only after 250 ms, so a
+   quick change shows nothing, then fades in over 150 ms. */
+@keyframes change-loader-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* In full screen the window's contents fill the screen: the view takes the space between the name
    row and the controls, at any shape (the viewer keeps its angles). */
 .viewer-window-frame:fullscreen {
