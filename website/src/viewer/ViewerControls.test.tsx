@@ -1,4 +1,4 @@
-import { act, cleanup, screen, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { combo, fakeApi } from '@/test/fakeApi'
@@ -418,5 +418,61 @@ describe('remembering the choice for the visit', () => {
     await site()
     await open(0)
     expect(new URL(frame().src).searchParams.has('agent')).toBe(false)
+  })
+})
+
+describe('the change loader', () => {
+  const changeLoader = () => windowElement().querySelector('[data-change-loader]') as HTMLElement | null
+
+  /** Combo A drawn with motion, so the change loader fades. */
+  async function drawnWithMotion() {
+    stubWebGL2()
+    await site()
+    await open(0)
+    const posts = recordPosts()
+    viewer.ready2({ maps: [VERTIGO, MIRAGE] })
+    viewer.loaded(null, { actions: ALL_ACTIONS })
+    // The first load's loader fades out first.
+    await waitFor(() => expect(windowElement().querySelector('[data-screenshot]')).toBeNull())
+    return posts
+  }
+
+  it('shows the centre over the darkened last frame, 250 ms after a map change, and fades out once drawn', async () => {
+    const posts = await drawnWithMotion()
+    await chooseMap('Mirage')
+    const load = posts.last('cs3d:load')!
+    const loader = changeLoader()!
+    expect(windowElement().querySelector('[data-screenshot]')).toBeNull()
+    expect(loader).toHaveClass('bg-black/55', '[animation:change-loader-in_150ms_ease-out_250ms_both]')
+    expect(loader.className).not.toMatch(/blur|filter/)
+    expect(loader.querySelector('[data-backdrop]')).toBeNull()
+    const centre = within(loader)
+    expect(Array.from(loader.querySelectorAll('[data-finish] img')).map((img) => img.getAttribute('src'))).toEqual([
+      A.glove.image_url,
+      A.knife.image_url,
+    ])
+    expect(centre.getByText('Specialist Gloves | Mogul with Karambit | Doppler (Ruby)')).toBeInTheDocument()
+    expect(centre.getByRole('progressbar', { name: '3D view download' })).toBeInTheDocument()
+    expect(centre.getByText('Loading the map…')).toBeInTheDocument()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    viewer.loaded(load.id as string, { map: 'de_mirage', actions: ALL_ACTIONS })
+    expect(changeLoader()).toBe(loader)
+    expect(loader).toHaveClass('opacity-0', 'transition-opacity', 'duration-200')
+    expect(loader).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    act(() => vi.advanceTimersByTime(199))
+    expect(changeLoader()).not.toBeNull()
+    act(() => vi.advanceTimersByTime(1))
+    expect(changeLoader()).toBeNull()
+  })
+
+  it('appears at 250 ms without a fade, and goes at once, with reduced motion', async () => {
+    const { posts } = await drawn({ maps: [VERTIGO, MIRAGE] })
+    await chooseMap('Mirage')
+    const loader = changeLoader()!
+    expect(loader).toHaveClass('[animation:change-loader-in_0s_250ms_both]')
+    expect(loader.className).not.toMatch(/150ms/)
+    viewer.loaded(posts.last('cs3d:load')!.id as string, { map: 'de_mirage', actions: ALL_ACTIONS })
+    expect(changeLoader()).toBeNull()
   })
 })
