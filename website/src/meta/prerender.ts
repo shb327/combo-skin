@@ -16,7 +16,6 @@ import { CREDITS } from '@/legal/credits'
 import { longDate, safeHref, type Block, type Inline, type LegalDocument } from '@/legal/document'
 import { PRIVACY } from '@/legal/privacy'
 import { TERMS } from '@/legal/terms'
-import { START, pairName } from '@/viewer/pair'
 import { HOME_TITLE, SITE_NAME, pageTitle, pairedWith, type Page } from './titles'
 
 /** Descriptions stay under 160 characters, which search engines show in full. */
@@ -456,7 +455,6 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
       `<ul><li>${link('/gloves', 'Search by gloves')}</li><li>${link('/knives', 'Search by knives')}</li></ul>`,
       `<h2>${esc(`${PLAYGROUND_HEADING.lead} ${PLAYGROUND_HEADING.accent}`)}</h2>`,
       `<p>${esc(PLAYGROUND_LINE)}</p>`,
-      `<p>${esc(pairName(START))}</p>`,
     ].join(''),
     true,
   )

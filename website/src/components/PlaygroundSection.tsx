@@ -3,7 +3,7 @@
  * before the click; Close brings the teaser back. */
 import { lazy, Suspense, useId } from 'react'
 import { useOpenViewer } from '@/viewer/open'
-import { PLAYGROUND, START, pairName } from '@/viewer/pair'
+import { PLAYGROUND } from '@/viewer/pair'
 import { useViewerState } from '@/viewer/state'
 import { hasWebGL2 } from '@/viewer/webgl'
 import { PLAYGROUND_HEADING, PLAYGROUND_LINE } from './playgroundText'
@@ -44,7 +44,6 @@ export function PlaygroundSection() {
           <div className="p-4 md:absolute md:inset-x-0 md:top-0 md:px-10 md:pt-10 md:pb-28 md:text-center md:bg-gradient-to-b md:from-black/95 md:via-black/75 md:to-transparent">
             {heading}
             <p className="text-white/80 text-base md:text-lg mt-4 md:max-w-xl md:mx-auto">{PLAYGROUND_LINE}</p>
-            <p className="text-white/50 text-sm mt-1">{pairName(START)}</p>
             {offered ? (
               <button
                 type="button"

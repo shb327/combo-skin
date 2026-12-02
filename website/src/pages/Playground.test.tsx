@@ -97,7 +97,7 @@ afterEach(() => {
 })
 
 describe('the home section', () => {
-  it('sits between the hero and About Us, with the picture, heading, line, pair and button', () => {
+  it('sits between the hero and About Us, with the picture, heading, line and button, and no pair name', () => {
     stubWebGL2()
     home()
     const section = playground()
@@ -108,7 +108,7 @@ describe('the home section', () => {
     expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent('Make your own combo')
     expect(within(section).getByText('combo')).toHaveClass('text-accent')
     expect(section).toHaveTextContent('Any gloves, any knife, in 3D. Start from our top pair and change one at a time.')
-    expect(section).toHaveTextContent(START_NAME)
+    expect(section).not.toHaveTextContent(START_NAME)
     const image = section.querySelector('img')!
     expect(image).toHaveAttribute('alt', '')
     expect(image.getAttribute('srcset')!.split(', ').map((s) => s.split(' ')[1])).toEqual(['640w', '1280w', '1920w'])
