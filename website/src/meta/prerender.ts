@@ -10,6 +10,7 @@
  * inline script and no style. */
 import type { Kind, PublicCombo } from '@/api/client'
 import { comboCount, comboWord, floatRange, itemName, patternSeeds } from '@/components/comboText'
+import { PLAYGROUND_HEADING, PLAYGROUND_LINE } from '@/components/playgroundText'
 import { gloveTypes, knifeTypes, type Finish } from '@/data'
 import { CREDITS } from '@/legal/credits'
 import { longDate, safeHref, type Block, type Inline, type LegalDocument } from '@/legal/document'
@@ -452,6 +453,8 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
       `<h1>${esc(HOME_TITLE)}</h1>`,
       `<p>${esc(comboCount(total))} of CS2 knives and gloves, rated, with screenshots, pattern seeds and floats.</p>`,
       `<ul><li>${link('/gloves', 'Search by gloves')}</li><li>${link('/knives', 'Search by knives')}</li></ul>`,
+      `<h2>${esc(`${PLAYGROUND_HEADING.lead} ${PLAYGROUND_HEADING.accent}`)}</h2>`,
+      `<p>${esc(PLAYGROUND_LINE)}</p>`,
     ].join(''),
     true,
   )

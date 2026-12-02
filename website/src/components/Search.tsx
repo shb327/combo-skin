@@ -6,26 +6,7 @@ import { getAllGloves } from '@/data/gloves'
 import { finishCount } from '@/api/counts'
 import { useComboCounts } from '@/api/queries'
 import { comboCount } from '@/components/comboText'
-
-const ALIASES: Record<string, string[]> = {
-  'bfk': ['butterfly'],
-  'kara': ['karambit'],
-  'bayo': ['bayonet'],
-  'daggers': ['shadow daggers'],
-  'sd': ['shadow daggers'],
-  'bt': ['butterfly'],
-  'hw': ['hand wraps'],
-  'bf': ['broken fang'],
-  'ch': ['case hardened'],
-  'cw': ['crimson web'],
-  'mf': ['marble fade'],
-  'tt': ['tiger tooth'],
-  'bp': ['black pearl'],
-  'p1': ['phase 1'],
-  'p2': ['phase 2'],
-  'p3': ['phase 3'],
-  'p4': ['phase 4'],
-}
+import { matcher } from '@/components/match'
 
 interface SearchItem {
   id: string
@@ -64,21 +45,8 @@ export function Search() {
     if (!query.trim()) {
       return allItems.slice(0, 6)
     }
-    const queryWords = query.toLowerCase().split(/\s+/).filter(Boolean)
-
-    const expandedWords = queryWords.map((word) => {
-      const aliases = ALIASES[word]
-      return aliases ? [word, ...aliases] : [word]
-    })
-
-    return allItems
-      .filter((item) => {
-        const lowerName = item.fullName.toLowerCase()
-        return expandedWords.every((wordOptions) =>
-          wordOptions.some((word) => lowerName.includes(word))
-        )
-      })
-      .slice(0, 6)
+    const matches = matcher(query)
+    return allItems.filter((item) => matches(item.fullName)).slice(0, 6)
   }, [query, allItems])
 
   const open = () => setIsOpen(true)

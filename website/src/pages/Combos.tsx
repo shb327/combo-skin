@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useParams, useLocation } from 'react-router-dom'
 import { ApiError, type Kind, type PublicCombo } from '@/api/client'
 import { useFinishCombos } from '@/api/queries'
@@ -30,6 +31,19 @@ export function Combos() {
   return <FinishCombos key={item.id} kind={isGlove ? 'gloves' : 'knives'} item={item} />
 }
 
+/** A page opened at `#<combo id>` (the playground's "In the library") scrolls that card into
+ * view once the combos have loaded, after `ScrollToTop` has put the page at its top. */
+function useScrollToCard(combos: PublicCombo[] | undefined) {
+  const { hash } = useLocation()
+  const done = useRef<string | null>(null)
+  useEffect(() => {
+    const id = hash.slice(1)
+    if (!combos || !id || done.current === id || !combos.some((combo) => combo.id === id)) return
+    done.current = id
+    document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  }, [combos, hash])
+}
+
 /** The combos of a finish the bundled catalog knows; its slugs, not the URL's, go to the API. */
 function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
   const query = useFinishCombos(kind, item.typeId, item.finishId)
@@ -37,6 +51,7 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
   // Query keeps the last combos when a later refresh fails; an error shows no count and no cards.
   const combos = loading || query.isError ? undefined : query.data
   useDocumentTitle({ page: 'combos', kind, name: item.fullName, count: combos?.length })
+  useScrollToCard(combos)
 
   return (
     <ViewerHost combos={combos}>
@@ -137,7 +152,7 @@ function ComboCard({ combo, isGlove }: { combo: PublicCombo; isGlove: boolean })
   ]
 
   return (
-    <article className="group bg-white/5 rounded-lg overflow-hidden">
+    <article id={combo.id} className="group bg-white/5 rounded-lg overflow-hidden">
       <ComboPictures combo={combo} />
       <div className="p-3 md:p-4">
         <div className="flex items-start justify-between gap-3 md:gap-4">
