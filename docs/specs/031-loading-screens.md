@@ -253,6 +253,7 @@ The browser ran the page in the background during the checks. Layout measures an
 - 375 × 812, playground: the warning, then the loader, sat at the button's place (left-aligned, 44 px tall), and the page height did not change.
 - Animation timing, by setting each animation's time: the change loader is at opacity 0 until 250 ms, 0.68 at 325 ms and 1 from 400 ms; with reduced motion, 0 until 250 ms, then 1.
 - Still to look at in a visible window: the fade into the 3D view with no empty frame, full screen, a swap in the 3:4 view on a phone, and whether the viewer's own thin bar shows under the change loader (criterion 14). The blurred backdrop's image (`loading="lazy"`, from `ComboImage`) had not loaded in the background page after 3 s, while the finish pictures had. Whether it loads at once in a visible window should be checked.
+- 2 December. The owner looked at the branch on the dev server, in a visible window, and approved the look. The DevTools checks of criterion 13 were not part of that look.
 
 ## Audit
 
