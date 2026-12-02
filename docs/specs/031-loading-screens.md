@@ -1,6 +1,6 @@
 # 031: Loading screens for the 3D view
 
-**Status:** Draft
+**Status:** Approved
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
