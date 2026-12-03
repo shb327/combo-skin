@@ -3,34 +3,28 @@
  * section's own box (the window's shell, `inline`), loaded with the window's code on the home
  * page's "Try it in 3D", with the viewer's item indexes.
  *
- * A pair is looked up in the library first (`library.ts`): a combo is drawn with its card's
- * float and seed and links to its card, with no rating (the pair alone does not earn it); any
- * other pair is drawn with each finish's lowest float and no seed. A new pair loads in the same
- * iframe over the last frame; after a failure, the next choice starts a new attempt. */
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Link } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+ * Every pair starts at each finish's lowest float and seed 0, whether or not it is a combo in the
+ * library (spec 032: the playground doesn't look). Each item's float and pattern sit beside its
+ * choice (`LookControls.tsx`); a new finish keeps the float, inside its range, and goes back to
+ * seed 0. A change loads in the same iframe over the last frame; after a failure,
+ * the next change starts a new attempt. */
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { copyUrl, pictureUrl } from '@/api/images'
-import { useApi } from '@/api/useApi'
 import { CatalogImage } from '@/components/CatalogImage'
-import { ComboImage } from '@/components/ComboImage'
 import { TeaserImage } from '@/components/TeaserImage'
-import { findInLibrary } from './library'
 import { useCloseViewer } from './open'
-import { PLAYGROUND, START, lookUp, pairKey, pairName, type Pair, type Pick } from './pair'
-import { viewerCombo } from './params'
+import { LookControls, NoLook } from './LookControls'
+import { PLAYGROUND, START, kindOf, lookUp, pairKey, pairName, type Pair, type Pick } from './pair'
 import { Chooser, Picker, type Side } from './Picker'
 import { useViewerState } from './state'
-import { comboFinishes, type Picture, type ViewTarget } from './target'
-import { pairViewerCombo } from './viewerItems'
-import { Standby, WindowBody, WindowShell, type BodyHandle, type ShellProps } from './ViewerWindow'
+import { type Picture, type ViewTarget } from './target'
+import { pairViewerCombo, rangeOf, startLooks, swappedLook, type Look, type Looks } from './viewerItems'
+import { WindowBody, WindowShell, type BodyHandle, type ShellProps } from './ViewerWindow'
 
 const CANNOT_DRAW = "This pair couldn't be drawn."
 
 interface PairTarget extends ViewTarget {
   pair: Pair
-  /** Its card, for a combo in the library. */
-  href: string | null
 }
 
 const touchFirst = () =>
@@ -75,6 +69,22 @@ function PairPictures({ pair }: { pair: Pair }) {
 // At the section's width, whatever the window asks: the file the section already loaded.
 const teaser = (alt: string) => <TeaserImage alt={alt} className="w-full h-full object-cover select-none" />
 
+/** A pair's target at its looks: the teaser as the starting pair's picture, the finish pictures
+ * for any other. The key is the pair's alone, so what the viewer can't draw is marked by finish. */
+function pairTarget(pair: Pair, looks: Looks): PairTarget {
+  const start = samePair(pair, START)
+  return {
+    key: pairKey(pair),
+    name: pairName(pair),
+    pair,
+    rating: null,
+    // The catalog and the items are checked to list the same finishes.
+    fields: pairViewerCombo(pair, looks)!,
+    finishes: pairFinishes(pair),
+    picture: start ? teaser : () => <PairPictures pair={pair} />,
+  }
+}
+
 function PlaygroundBody({
   target,
   bodyRef,
@@ -84,14 +94,13 @@ function PlaygroundBody({
   covered,
   ...shell
 }: ShellProps & {
-  target: PairTarget | null
+  target: PairTarget
   bodyRef: RefObject<BodyHandle | null>
   overlay: ReactNode
-  chooser(enabled: boolean): ReactNode
+  chooser(enabled: boolean, lookLoading: boolean): ReactNode
   onDrawn(target: ViewTarget): void
   covered: boolean
 }) {
-  if (!target) return <Standby picture={teaser(pairName(START))} inline={shell.inline} />
   return (
     <WindowBody
       ref={bodyRef}
@@ -109,13 +118,11 @@ function PlaygroundBody({
 export default function PlaygroundWindow() {
   const onClose = useCloseViewer()
   const [state, dispatch] = useViewerState()
-  const api = useApi()
-  const queryClient = useQueryClient()
-  // The pair asked for, its target once looked up, and the one the view shows.
+  // The pair and looks asked for and their target, and the one the view shows.
   const [pair, setPair] = useState<Pair>(START)
-  const [target, setTarget] = useState<PairTarget | null>(null)
+  const [looks, setLooks] = useState<Looks>(() => startLooks(START))
+  const [target, setTarget] = useState<PairTarget>(() => pairTarget(START, startLooks(START)))
   const [drawn, setDrawn] = useState<PairTarget | null>(null)
-  const [looking, setLooking] = useState(false)
   const [picker, setPicker] = useState<Side | null>(null)
   const [focusSearch] = useState(() => !touchFirst())
   const body = useRef<BodyHandle>(null)
@@ -126,57 +133,44 @@ export default function PlaygroundWindow() {
     latest.current = { phase }
   })
 
-  const resolve = useCallback(
-    async (next: Pair): Promise<PairTarget> => {
-      const found = await findInLibrary(queryClient, api, next)
-      const start = samePair(next, START)
-      const base = { key: pairKey(next), name: pairName(next), pair: next }
-      if (found) {
-        const combo = found.combo
-        return {
-          ...base,
-          rating: combo.rating,
-          fields: viewerCombo(combo),
-          finishes: comboFinishes(combo),
-          href: found.href,
-          picture: start ? teaser : (alt, sizes) => <ComboImage combo={combo} alt={alt} sizes={sizes} />,
-        }
-      }
-      return {
-        ...base,
-        rating: null,
-        // The catalog and the items are checked to list the same finishes.
-        fields: pairViewerCombo(next)!,
-        finishes: pairFinishes(next),
-        href: null,
-        picture: start ? teaser : () => <PairPictures pair={next} />,
-      }
-    },
-    [api, queryClient],
-  )
-
-  // The starting pair is looked up once the visitor has asked for 3D, not behind "Load 3D view".
-  const started = phase === 'loading' || phase === 'loaded' || phase === 'error'
-  const lookedUp = useRef(false)
-  useEffect(() => {
-    if (!started || lookedUp.current) return
-    lookedUp.current = true
-    void resolve(START).then(setTarget)
-  }, [started, resolve])
+  const load = (nextPair: Pair, nextLooks: Looks) => {
+    const found = pairTarget(nextPair, nextLooks)
+    setPair(nextPair)
+    setLooks(nextLooks)
+    setTarget(found)
+    // After a failure the view is gone: a new attempt opens on the new pair.
+    if (latest.current.phase === 'error') dispatch({ type: 'restart', comboId: PLAYGROUND })
+    else body.current?.show(found)
+  }
 
   const choose = (side: Side, pick: Pick) => {
     setPicker(null)
     const next = { ...pair, [side]: pick }
     if (samePair(next, pair) && latest.current.phase !== 'error') return
-    setPair(next)
-    setLooking(true)
-    void resolve(next).then((found) => {
-      setLooking(false)
-      setTarget(found)
-      // After a failure the view is gone: a new attempt opens on the new pair.
-      if (latest.current.phase === 'error') dispatch({ type: 'restart', comboId: PLAYGROUND })
-      else body.current?.show(found)
-    })
+    load(next, { ...looks, [side]: swappedLook(kindOf(side), looks[side], pick) })
+  }
+
+  const changeLook = (side: Side, look: Look) => load(pair, { ...looks, [side]: look })
+
+  const ranges = { gloves: rangeOf('gloves', pair.gloves), knife: rangeOf('knives', pair.knife) }
+
+  /** An item's float and pattern, usable when a choice can load or while its own change loads (a
+   * newer one supersedes it); for a Vanilla knife, boxes saying it has none. */
+  const looksOf = (side: Side, enabled: boolean) => {
+    const range = ranges[side]
+    if (!range) return (className: string) => <NoLook className={className} />
+    return (className: string) => (
+      <LookControls
+        // A new finish starts them afresh, dropping a change not sent yet.
+        key={`${side}:${pairKey(pair)}`}
+        side={side}
+        range={range}
+        look={looks[side]}
+        enabled={enabled}
+        onChange={(look) => changeLook(side, look)}
+        className={className}
+      />
+    )
   }
 
   const closePicker = () => {
@@ -186,26 +180,14 @@ export default function PlaygroundWindow() {
   }
 
   // The name row follows the pair drawn; after a failure, the pair that failed.
-  const named = (phase === 'error' ? target : (drawn ?? target)) ?? null
+  const named = phase === 'error' ? target : (drawn ?? target)
 
   return (
     <WindowShell
       windowId={PLAYGROUND}
       inline
-      name={named?.name ?? pairName(START)}
-      // No rating: a library combo's rests on its float and seed, which a visitor's own pair
-      // need not share.
+      name={named.name}
       rating={null}
-      headerExtra={
-        named?.href ? (
-          <Link
-            to={named.href}
-            className="shrink-0 text-xs roomy:text-sm text-white/70 underline-offset-2 hover:text-white hover:underline focus-visible:text-white focus-visible:underline"
-          >
-            In the library
-          </Link>
-        ) : null
-      }
       onClose={onClose}
       Body={PlaygroundBody}
       bodyProps={{
@@ -214,8 +196,14 @@ export default function PlaygroundWindow() {
         // The section's teaser holds the first load; the view shows from its first frame.
         covered: drawn === null,
         onDrawn: (shown: ViewTarget) => setDrawn(shown as PairTarget),
-        chooser: (enabled: boolean) => (
-          <Chooser pair={pair} enabled={enabled && !looking} open={picker} onOpen={setPicker} />
+        chooser: (enabled: boolean, lookLoading: boolean) => (
+          <Chooser
+            pair={pair}
+            enabled={enabled}
+            open={picker}
+            onOpen={setPicker}
+            looks={{ gloves: looksOf('gloves', enabled || lookLoading), knife: looksOf('knife', enabled || lookLoading) }}
+          />
         ),
         overlay: picker && (
           <Picker

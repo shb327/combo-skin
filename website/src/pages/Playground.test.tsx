@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { combo, fakeApi, item, screenshotOf } from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
 import { VIEWER_ORIGIN, frame, frames, recordPosts, stubMatchMedia, stubWebGL2, viewer } from '@/test/viewer'
-import { fieldsUrl, viewerUrl } from '@/viewer/params'
+import { fieldsUrl } from '@/viewer/params'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { START, lookUp } from '@/viewer/pair'
 import { pairViewerCombo } from '@/viewer/viewerItems'
@@ -36,17 +36,17 @@ const VANILLA = item({
 })
 const TOP = combo(TOP_ID, 10, HEDGE_MAZE, VANILLA, null, screenshotOf(TOP_ID))
 
-/** Home, with the starting pair in the library unless `library` is false. */
-function home(path = '/', { library = true } = {}) {
+/** Home, with the starting pair published as a combo whose card has its own float and seeds: the
+ * playground reads none of it. */
+function home(path = '/') {
   const api = fakeApi()
-  api.counts(
-    library
-      ? { gloves: { sport: { 'hedge-maze': 19 } }, knives: { karambit: { vanilla: 1 } } }
-      : { gloves: {}, knives: {} },
-  )
+  api.counts({ gloves: { sport: { 'hedge-maze': 19 } }, knives: { karambit: { vanilla: 1 } } })
   api.combos('/knives/karambit/vanilla/combos', [TOP])
   return renderSite(path, { api })
 }
+
+/** The starting pair's fields: each lowest float, no seed. */
+const START_FIELDS = () => pairViewerCombo(START)!
 
 const playground = () => screen.getByRole('region', { name: 'Make your own combo' })
 /** The playground's view, inside the home section's box. */
@@ -64,9 +64,9 @@ async function openPlayground() {
 }
 
 /** Opens the playground and has the viewer draw the starting pair. */
-async function drawnPlayground(path?: string, options?: { library?: boolean }) {
+async function drawnPlayground(path?: string) {
   stubWebGL2()
-  const site = home(path, options)
+  const site = home(path)
   await openPlayground()
   viewer.ready2()
   viewer.loaded()
@@ -136,18 +136,16 @@ describe('the home section', () => {
 })
 
 describe('the playground view', () => {
-  it('opens on the starting pair, drawn as its library combo, with the teaser until the first frame', async () => {
+  it('opens on the starting pair at each lowest float with no seed, with the teaser until the first frame', async () => {
     stubWebGL2()
     home()
     await openPlayground()
     expect(windowElement()).toHaveAccessibleName(START_NAME)
-    // No rating: a library combo's rests on its float and seed, not on the pair.
+    // Not its card's float and seeds, no rating and no link: the library isn't looked at.
+    expect(frame().getAttribute('src')).toBe(fieldsUrl(VIEWER_ORIGIN, START_FIELDS()))
     expect(inWindow().queryByLabelText(/^Rating/)).toBeNull()
-    expect(inWindow().getByRole('link', { name: 'In the library' })).toHaveAttribute(
-      'href',
-      `/knives/karambit/vanilla/combos#${TOP_ID}`,
-    )
-    expect(frame().getAttribute('src')).toBe(viewerUrl(VIEWER_ORIGIN, TOP))
+    expect(inWindow().queryByRole('link')).toBeNull()
+    expect(inWindow().queryByText('In the library')).toBeNull()
     expect(windowElement().querySelector('[data-screenshot] img')?.getAttribute('srcset')).toMatch(/start-1920\.webp/)
     expect(chooser('Gloves')).toHaveAccessibleName('Gloves: Sport Gloves | Hedge Maze')
     expect(chooser('Knife')).toHaveAccessibleName('Knife: Karambit | Vanilla')
@@ -176,13 +174,14 @@ describe('the playground view', () => {
     expect(within(playground()).getByRole('button', { name: 'Try it in 3D' })).toBeInTheDocument()
   })
 
-  it('draws the starting pair at the lowest float with no seed when it is not in the library', async () => {
-    stubWebGL2()
-    home('/', { library: false })
-    await openPlayground()
-    expect(frame().getAttribute('src')).toBe(fieldsUrl(VIEWER_ORIGIN, pairViewerCombo(START)!))
-    expect(inWindow().queryByLabelText(/^Rating/)).toBeNull()
-    expect(inWindow().queryByRole('link', { name: 'In the library' })).toBeNull()
+  it('reads no combo counts or finish data file, from opening to several swaps', async () => {
+    const { api } = await drawnPlayground()
+    const posts = recordPosts()
+    await choose('Gloves', 'Moto Gloves', 'Spearmint')
+    viewer.loaded((await nextLoad(posts)).id)
+    await choose('Knife', 'Butterfly Knife', 'Vanilla')
+    viewer.loaded((await nextLoad(posts, 2)).id)
+    expect(api.requests).toEqual([])
   })
 
   it('starts on the starting pair again after a swap', async () => {
@@ -196,7 +195,7 @@ describe('the playground view', () => {
     expect(isOpen()).toBe(false)
     await openPlayground()
     expect(windowElement()).toHaveAccessibleName(START_NAME)
-    expect(frame().getAttribute('src')).toBe(viewerUrl(VIEWER_ORIGIN, TOP))
+    expect(frame().getAttribute('src')).toBe(fieldsUrl(VIEWER_ORIGIN, START_FIELDS()))
   })
 
   it('leaves the address alone, so a reload starts from the teaser', async () => {
@@ -254,7 +253,7 @@ describe('the playground view', () => {
 
 describe('choosing', () => {
   it('searches and filters the gloves, and loads a choice in the same iframe', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const iframe = frame()
     const posts = recordPosts()
     await userEvent.click(chooser('Gloves'))
@@ -288,7 +287,7 @@ describe('choosing', () => {
   })
 
   it('allows no second choice while a swap loads, and reads only the latest load’s events', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await choose('Knife', 'Butterfly Knife', 'Vanilla')
     const load = await nextLoad(posts)
@@ -304,7 +303,7 @@ describe('choosing', () => {
   })
 
   it('picks the first match on Enter', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await userEvent.click(chooser('Gloves'))
     await userEvent.type(within(picker('Choose gloves')).getByRole('searchbox'), 'hydra emerald{Enter}')
@@ -313,7 +312,7 @@ describe('choosing', () => {
   })
 
   it('keeps the visitor’s map and agent in the load', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await userEvent.click(inWindow().getByRole('button', { name: /^Agent/ }))
     await userEvent.click(inWindow().getAllByRole('option', { name: /Bloody Darryl/ })[0])
@@ -328,7 +327,7 @@ describe('choosing', () => {
     expect(inWindow().getByText('Loading the knife…')).toBeInTheDocument()
   })
 
-  it('draws a library pair with its card’s float and seed, and links to it without its rating', async () => {
+  it('draws a published pair at each lowest float with no seed, with no link or rating', async () => {
     stubWebGL2()
     const api = fakeApi()
     const crimson = item({ type_slug: 'sport', finish_slug: 'vice', def_index: 5030, paint_index: 10048, float_from: 0.2, seeds: [7] })
@@ -342,10 +341,12 @@ describe('choosing', () => {
     const posts = recordPosts()
     await choose('Gloves', 'Sport Gloves', 'Vice')
     const load = await nextLoad(posts)
-    expect(load.combo).toMatchObject({ gloves_float: '0.2', gloves_seed: '7' })
+    expect(load.combo).toMatchObject({ gloves: '5030', gloves_float: '0.06' })
+    expect(load.combo).not.toHaveProperty('gloves_seed')
     viewer.loaded(load.id)
     expect(inWindow().queryByLabelText(/^Rating/)).toBeNull()
-    expect(inWindow().getByRole('link', { name: 'In the library' })).toHaveAttribute('href', '/gloves/sport/vice/combos#v00000000001')
+    expect(inWindow().queryByRole('link')).toBeNull()
+    expect(api.requests).toEqual([])
   })
 
   it('closes a picker on Escape, gives the focus back, and keeps the view open', async () => {
@@ -377,7 +378,7 @@ describe('choosing', () => {
 
 describe('a pair that fails', () => {
   it('says so, keeps the choices, marks the finish and loads the next choice', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await choose('Knife', 'Karambit', 'Fade')
     const load = await nextLoad(posts)
@@ -398,7 +399,7 @@ describe('a pair that fails', () => {
   })
 })
 
-describe('the library link', () => {
+describe('a combo’s address on its combos page', () => {
   it('scrolls its card into view once the combos page has loaded', async () => {
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
@@ -561,7 +562,7 @@ describe('loads after the first frame', () => {
   })
 
   it('shows the new pair’s pictures and name over the last frame for a swap', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await choose('Knife', 'Butterfly Knife', 'Vanilla')
     await nextLoad(posts)
@@ -571,5 +572,311 @@ describe('loads after the first frame', () => {
     expect(sources[1]).toBe(copyUrl(butterfly.image_key) ?? pictureUrl(butterfly.image))
     expect(within(loader).getByText('Sport Gloves | Hedge Maze with Butterfly Knife | Vanilla')).toBeInTheDocument()
     expect(within(loader).getByText('Loading the knife…')).toBeInTheDocument()
+  })
+})
+
+type Load = { id: string; combo: Record<string, string>; map?: string }
+type Side = 'Gloves' | 'Knife'
+const loadsOf = (posts: ReturnType<typeof recordPosts>) =>
+  posts.messages().filter((m) => m.type === 'cs3d:load') as unknown as Load[]
+const looks = (side: Side) => inWindow().queryByRole('group', { name: `${side} float and pattern` })
+const inLooks = (side: Side) => within(looks(side)!)
+const slider = (side: Side) => inLooks(side).getByRole('slider', { name: `${side} float` })
+const seedField = (side: Side) => inLooks(side).getByRole('textbox', { name: `${side} pattern seed` })
+const changeLoader = () => windowElement().querySelector('[data-change-loader]') as HTMLElement | null
+const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+/** Drags the slider to a value and lets go. */
+function release(side: Side, ...values: string[]) {
+  fireEvent.pointerDown(slider(side))
+  for (const value of values) fireEvent.change(slider(side), { target: { value } })
+  fireEvent.pointerUp(document)
+}
+
+/** Types a seed and presses Enter, or leaves the field. */
+function typeSeed(side: Side, text: string, how: 'Enter' | 'blur' = 'Enter') {
+  fireEvent.change(seedField(side), { target: { value: text } })
+  if (how === 'Enter') fireEvent.keyDown(seedField(side), { key: 'Enter' })
+  else fireEvent.blur(seedField(side))
+}
+
+/** The playground drawn, with the knife swapped to a Karambit finish and drawn. */
+async function withKarambit(finish: string, posts: ReturnType<typeof recordPosts>) {
+  const before = loadsOf(posts).length
+  await choose('Knife', 'Karambit', finish)
+  const load = await nextLoad(posts, before + 1)
+  viewer.loaded(load.id)
+  return load
+}
+
+const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+describe('float and pattern', () => {
+  it('sit beside each choice, toward the middle, in a wear box and a pattern box; none for a Vanilla knife', async () => {
+    await drawnPlayground()
+    expect(follows(chooser('Gloves'), looks('Gloves')!)).toBe(true)
+    expect(inLooks('Gloves').getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Previous pattern',
+      'Next pattern',
+    ])
+    expect(inLooks('Gloves').getAllByRole('slider')).toHaveLength(1)
+    expect(inLooks('Gloves').getAllByRole('textbox')).toHaveLength(1)
+    // Each in a box of its own, in the choices' look.
+    const wearBox = slider('Gloves').closest('[data-look-box]')!
+    const patternBox = seedField('Gloves').closest('[data-look-box]')!
+    expect(wearBox).not.toBe(patternBox)
+    for (const box of [wearBox, patternBox]) expect(box).toHaveClass('bg-white/10', 'rounded-lg', 'h-11')
+    expect(wearBox).toHaveTextContent('Float')
+    expect(patternBox).toHaveTextContent('Pattern')
+    expect(within(patternBox as HTMLElement).getAllByRole('button')).toHaveLength(2)
+    expect(looks('Knife')).toBeNull()
+    await withKarambit('Case Hardened', recordPosts())
+    expect(follows(looks('Knife')!, chooser('Knife'))).toBe(true)
+    expect(follows(looks('Gloves')!, looks('Knife')!)).toBe(true)
+    // No panel, wear names, steps, random, named patterns or reset.
+    expect(inWindow().queryByRole('region', { name: /wear and pattern/ })).toBeNull()
+    for (const name of [/wear and pattern/, 'Factory New', 'Random pattern', 'Reset', /Blue Gem/]) {
+      expect(inWindow().queryByRole('button', { name })).toBeNull()
+    }
+  })
+
+  it('show a Vanilla knife’s boxes, saying it has no wear or pattern', async () => {
+    await drawnPlayground()
+    const none = () => windowElement().querySelector('[data-look-none]') as HTMLElement | null
+    expect(follows(looks('Gloves')!, none()!)).toBe(true)
+    expect(follows(none()!, chooser('Knife'))).toBe(true)
+    const boxes = none()!.querySelectorAll('[data-look-box]')
+    expect(boxes).toHaveLength(2)
+    for (const box of boxes) expect(box).toHaveClass('rounded-lg', 'h-11')
+    expect(boxes[0]).toHaveTextContent('Float')
+    expect(boxes[0]).toHaveTextContent('No wear on Vanilla')
+    expect(boxes[1]).toHaveTextContent('Pattern')
+    expect(boxes[1]).toHaveTextContent('None')
+    expect(within(none()!).queryByRole('slider')).toBeNull()
+    expect(within(none()!).queryByRole('textbox')).toBeNull()
+    expect(within(none()!).queryByRole('button')).toBeNull()
+    await withKarambit('Case Hardened', recordPosts())
+    expect(none()).toBeNull()
+  })
+
+  it('leaves the choices’ finish pictures out on a phone, so their names have room', async () => {
+    await drawnPlayground()
+    for (const side of ['Gloves', 'Knife'] as const) {
+      const picture = chooser(side).querySelector('img')!
+      expect(picture).toHaveClass('hidden', 'roomy:block')
+    }
+  })
+
+  it('give the slider exactly the finish’s range', async () => {
+    await drawnPlayground()
+    expect(slider('Gloves')).toHaveAttribute('min', '0.06')
+    expect(slider('Gloves')).toHaveAttribute('max', '0.8')
+    expect(slider('Gloves')).toHaveAttribute('step', '0.001')
+    await withKarambit('Fade', recordPosts())
+    expect(slider('Knife')).toHaveAttribute('min', '0')
+    expect(slider('Knife')).toHaveAttribute('max', '0.08')
+  })
+
+  it('show the float, with its wear name for screen readers only', async () => {
+    await drawnPlayground()
+    expect(looks('Gloves')).toHaveTextContent('0.060')
+    release('Gloves', '0.15')
+    expect(looks('Gloves')).toHaveTextContent('0.150')
+    expect(looks('Gloves')).not.toHaveTextContent('Field-Tested')
+    expect(slider('Gloves')).toHaveAttribute('aria-valuetext', '0.150, Field-Tested')
+  })
+
+  it('draw the slider’s float on release only, in the same iframe with the visitor’s agent', async () => {
+    await drawnPlayground()
+    const iframe = frame()
+    const posts = recordPosts()
+    await userEvent.click(inWindow().getByRole('button', { name: /^Agent/ }))
+    await userEvent.click(inWindow().getAllByRole('option', { name: /Bloody Darryl/ })[0])
+    viewer.loaded((await nextLoad(posts)).id)
+    fireEvent.pointerDown(slider('Gloves'))
+    fireEvent.change(slider('Gloves'), { target: { value: '0.3' } })
+    fireEvent.change(slider('Gloves'), { target: { value: '0.42' } })
+    expect(loadsOf(posts)).toHaveLength(1)
+    // The number follows the drag.
+    expect(looks('Gloves')).toHaveTextContent('0.420')
+    act(() => {
+      fireEvent.pointerUp(document)
+    })
+    expect(loadsOf(posts)).toHaveLength(2)
+    expect(frame()).toBe(iframe)
+    // Only the float changes: the knife, the gloves' finish and the agent stay.
+    const fields = Object.entries({ ...START_FIELDS(), gloves_float: '0.42' }).filter(([, value]) => value !== undefined)
+    expect(loadsOf(posts)[1].combo).toEqual({ ...Object.fromEntries(fields), agent: '4613' })
+  })
+
+  it('draw keyboard steps on the slider 400 ms after the last key', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    fakeTimers()
+    for (const value of ['0.061', '0.062', '0.063']) fireEvent.change(slider('Gloves'), { target: { value } })
+    act(() => {
+      vi.advanceTimersByTime(399)
+    })
+    expect(loadsOf(posts)).toHaveLength(0)
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(loadsOf(posts)).toHaveLength(1)
+    expect(loadsOf(posts)[0].combo.gloves_float).toBe('0.063')
+  })
+
+  it('take a typed seed from 0 to 1000, and never send a seed of 0', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    const type = (text: string, how: 'Enter' | 'blur') => {
+      typeSeed('Gloves', text, how)
+      const last = loadsOf(posts).at(-1)
+      if (last) viewer.loaded(last.id)
+    }
+    expect(seedField('Gloves')).toHaveValue('0')
+    expect(seedField('Gloves')).toHaveAttribute('inputmode', 'numeric')
+    type('1500', 'Enter')
+    expect(loadsOf(posts).at(-1)!.combo.gloves_seed).toBe('1000')
+    expect(seedField('Gloves')).toHaveValue('1000')
+    type('-3', 'blur')
+    expect(loadsOf(posts)).toHaveLength(2)
+    expect(loadsOf(posts).at(-1)!.combo).not.toHaveProperty('gloves_seed')
+    expect(seedField('Gloves')).toHaveValue('0')
+    type('12.6', 'Enter')
+    expect(loadsOf(posts).at(-1)!.combo.gloves_seed).toBe('13')
+    type('', 'Enter')
+    expect(seedField('Gloves')).toHaveValue('13')
+    type('abc', 'blur')
+    expect(seedField('Gloves')).toHaveValue('13')
+    type('13', 'Enter')
+    expect(loadsOf(posts)).toHaveLength(3)
+  })
+
+  it('step the seed with − and +, drawn 300 ms after the last press', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    fakeTimers()
+    const plus = inLooks('Gloves').getByRole('button', { name: 'Next pattern' })
+    for (let i = 0; i < 3; i++) fireEvent.click(plus)
+    expect(seedField('Gloves')).toHaveValue('3')
+    act(() => {
+      vi.advanceTimersByTime(299)
+    })
+    expect(loadsOf(posts)).toHaveLength(0)
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(loadsOf(posts)).toHaveLength(1)
+    expect(loadsOf(posts)[0].combo.gloves_seed).toBe('3')
+    viewer.loaded(loadsOf(posts)[0].id)
+    const minus = inLooks('Gloves').getByRole('button', { name: 'Previous pattern' })
+    for (let i = 0; i < 5; i++) fireEvent.click(minus)
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(seedField('Gloves')).toHaveValue('0')
+    expect(loadsOf(posts).at(-1)!.combo).not.toHaveProperty('gloves_seed')
+  })
+
+  it('say what loads, from 600 ms; swaps keep 250 ms', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    release('Gloves', '0.3')
+    expect(within(changeLoader()!).getByText('Loading the wear…')).toBeInTheDocument()
+    expect(changeLoader()).toHaveClass('[animation:change-loader-in_150ms_ease-out_600ms_both]')
+    viewer.loaded(loadsOf(posts).at(-1)!.id)
+    typeSeed('Gloves', '42')
+    expect(within(changeLoader()!).getByText('Loading the pattern…')).toBeInTheDocument()
+    expect(changeLoader()).toHaveClass('[animation:change-loader-in_150ms_ease-out_600ms_both]')
+    viewer.loaded(loadsOf(posts).at(-1)!.id)
+    await choose('Knife', 'Karambit', 'Fade')
+    await nextLoad(posts, 3)
+    expect(within(changeLoader()!).getByText('Loading the knife…')).toBeInTheDocument()
+    expect(changeLoader()).toHaveClass('[animation:change-loader-in_150ms_ease-out_250ms_both]')
+  })
+
+  it('stay usable while their own change loads, and wait during a swap', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    release('Gloves', '0.3')
+    expect(slider('Gloves')).toBeEnabled()
+    expect(chooser('Gloves')).toBeDisabled()
+    release('Gloves', '0.6')
+    expect(loadsOf(posts)).toHaveLength(2)
+    // The first load's events change nothing: the newer one supersedes it.
+    viewer.loaded(loadsOf(posts)[0].id)
+    expect(within(changeLoader()!).getByText('Loading the wear…')).toBeInTheDocument()
+    viewer.loaded(loadsOf(posts)[1].id)
+    expect(chooser('Gloves')).toBeEnabled()
+    await choose('Knife', 'Karambit', 'Fade')
+    await nextLoad(posts, 3)
+    expect(slider('Gloves')).toBeDisabled()
+    expect(seedField('Gloves')).toBeDisabled()
+  })
+
+  it('carry the float over a swap, clamped, and reset the seed', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    release('Gloves', '0.7')
+    viewer.loaded(loadsOf(posts).at(-1)!.id)
+    typeSeed('Gloves', '5')
+    viewer.loaded(loadsOf(posts).at(-1)!.id)
+    await choose('Gloves', 'Moto Gloves', 'Spearmint')
+    const moto = await nextLoad(posts, 3)
+    expect(moto.combo.gloves_float).toBe('0.7')
+    expect(moto.combo).not.toHaveProperty('gloves_seed')
+    expect(seedField('Gloves')).toHaveValue('0')
+    viewer.loaded(moto.id)
+    await withKarambit('Case Hardened', posts)
+    release('Knife', '0.5')
+    viewer.loaded(loadsOf(posts).at(-1)!.id)
+    const fade = await withKarambit('Fade', posts)
+    expect(fade.combo.knife_float).toBe('0.08')
+    // Gloves keep theirs.
+    expect(fade.combo.gloves_float).toBe('0.7')
+    const vanilla = await withKarambit('Vanilla', posts)
+    expect(vanilla.combo).not.toHaveProperty('knife_float')
+    expect(vanilla.combo).not.toHaveProperty('knife_seed')
+    expect(looks('Knife')).toBeNull()
+  })
+
+  it('start a new attempt with the visitor’s values after a failed change', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    const first = frame()
+    release('Gloves', '0.3')
+    viewer.error('assets-unavailable', true, 'From the viewer.', { id: loadsOf(posts)[0].id, kept: false })
+    expect(inWindow().getByText('The 3D view could not be loaded.', VISIBLE)).toBeInTheDocument()
+    expect(slider('Gloves')).toBeEnabled()
+    release('Gloves', '0.625')
+    await waitFor(() => expect(frames()).toHaveLength(1))
+    expect(frame()).not.toBe(first)
+    expect(new URL(frame().src).searchParams.get('gloves_float')).toBe('0.625')
+  })
+
+  it('keep nothing in the address or the browser', async () => {
+    const site = await drawnPlayground()
+    release('Gloves', '0.3')
+    typeSeed('Gloves', '77')
+    expect(site.url()).toBe('/')
+    expect(window.localStorage).toHaveLength(0)
+    expect(window.sessionStorage).toHaveLength(0)
+    expect(document.cookie).toBe('')
+  })
+
+  it('are 44 px tall, with their hover look on focus and no ring', async () => {
+    await drawnPlayground()
+    await withKarambit('Case Hardened', recordPosts())
+    const buttons = [...inLooks('Gloves').getAllByRole('button'), ...inLooks('Knife').getAllByRole('button')]
+    for (const control of [slider('Gloves'), slider('Knife'), ...buttons]) {
+      expect(control.className.split(/\s+/)).toContain('min-h-11')
+    }
+    for (const control of [slider('Gloves'), seedField('Gloves'), slider('Knife'), seedField('Knife'), ...buttons]) {
+      const classes = control.className.split(/\s+/)
+      expect(classes.filter((c) => /(^|:)(outline|ring)/.test(c))).toEqual([])
+      const hover = classes.filter((c) => c.startsWith('hover:')).map((c) => c.slice('hover:'.length))
+      const focus = classes.filter((c) => c.startsWith('focus-visible:')).map((c) => c.slice('focus-visible:'.length))
+      expect(focus).toEqual(hover)
+    }
   })
 })

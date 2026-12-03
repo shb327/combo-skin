@@ -1,7 +1,8 @@
-/** The playground's choices: "Gloves" and "Knife" above the window's controls, and the picker
- * each opens over its side of the view (most of the view's width from 768 px, the whole view on a
+/** The playground's choices: "Gloves" and "Knife" above the window's controls, each with its float
+ * and pattern beside it, toward the middle (`LookControls.tsx`), and the picker each opens over its
+ * side of the view (most of the view's width from 768 px, the whole view on a
  * phone): a search, the types to filter by, and a grid of finishes. Pictures load only as the grid scrolls to them. */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, X } from 'lucide-react'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
@@ -17,7 +18,7 @@ const LABELS: Record<Side, { button: string; title: string; search: string; clos
 
 // Focus shows as the hover's look, as on every button of the site (index.css).
 const CHOOSER_BUTTON =
-  'flex flex-1 roomy:flex-none roomy:w-72 min-w-0 items-center gap-2 min-h-11 roomy:min-h-9 px-2 py-1 rounded-lg ' +
+  'flex min-w-0 items-center gap-2 min-h-11 roomy:min-h-9 px-2 py-1 rounded-lg ' +
   'bg-white/10 text-white text-left hover:bg-white/20 focus-visible:bg-white/20 ' +
   'disabled:opacity-40 disabled:cursor-default cursor-pointer transition-colors'
 
@@ -33,43 +34,55 @@ function FinishPicture({ kind, pick, className }: { kind: 'gloves' | 'knives'; p
   return <CatalogImage src={src} fallback={fallback} loading="lazy" draggable={false} className={`${className} object-contain`} />
 }
 
-/** "Gloves" on the left and "Knife" on the right, each with its finish. */
+/** "Gloves" on the left and "Knife" on the right, each with its finish, and each item's float and
+ * pattern beside it (`looks`), filling the width under the view. From
+ * 1536 px wide they share one row, the controls toward the middle; below, each choice takes half
+ * the row, with its controls under it. */
 export function Chooser({
   pair,
   enabled,
   open,
   onOpen,
+  looks,
 }: {
   pair: Pair
   enabled: boolean
   open: Side | null
   onOpen(side: Side | null): void
+  /** Each item's float and pattern (for a Vanilla knife, boxes saying it has none), given its
+   * place in the row (`className`). */
+  looks: Record<Side, (className: string) => ReactNode>
 }) {
+  const button = (side: Side, place: string) => {
+    const name = pickName(kindOf(side), pair[side])
+    const found = lookUp(kindOf(side), pair[side])
+    return (
+      <button
+        type="button"
+        data-chooser={side}
+        aria-label={`${LABELS[side].button}: ${name}`}
+        aria-expanded={open === side}
+        disabled={!enabled}
+        onClick={() => onOpen(open === side ? null : side)}
+        className={`${CHOOSER_BUTTON} ${place}`}
+      >
+        {/* Not on a phone, where half the row leaves the name little room. */}
+        <FinishPicture kind={kindOf(side)} pick={pair[side]} className="hidden roomy:block w-10 h-8 shrink-0" />
+        {/* The type above the finish, so a phone's narrow button still shows the finish. */}
+        <span className="flex flex-col min-w-0">
+          <span className="text-xs text-white/60 truncate">{found?.type.name ?? LABELS[side].button}</span>
+          <span className="text-sm truncate">{found?.finish.name ?? name}</span>
+        </span>
+      </button>
+    )
+  }
+  // Below 1536 px: the two choices, then each one's controls under it. From 1536 px, one row.
   return (
-    <div className="flex justify-between gap-2 mb-2">
-      {(['gloves', 'knife'] as const).map((side) => {
-        const name = pickName(kindOf(side), pair[side])
-        const found = lookUp(kindOf(side), pair[side])
-        return (
-          <button
-            key={side}
-            type="button"
-            data-chooser={side}
-            aria-label={`${LABELS[side].button}: ${name}`}
-            aria-expanded={open === side}
-            disabled={!enabled}
-            onClick={() => onOpen(open === side ? null : side)}
-            className={CHOOSER_BUTTON}
-          >
-            <FinishPicture kind={kindOf(side)} pick={pair[side]} className="w-10 h-8 shrink-0" />
-            {/* The type above the finish, so a phone's narrow button still shows the finish. */}
-            <span className="flex flex-col min-w-0">
-              <span className="text-xs text-white/60 truncate">{found?.type.name ?? LABELS[side].button}</span>
-              <span className="text-sm truncate">{found?.finish.name ?? name}</span>
-            </span>
-          </button>
-        )
-      })}
+    <div className="grid grid-cols-2 gap-2 mb-2 2xl:flex 2xl:items-center">
+      {button('gloves', 'order-1 2xl:order-none 2xl:w-52 2xl:shrink-0')}
+      {looks.gloves('order-3 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')}
+      {looks.knife('order-4 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')}
+      {button('knife', 'order-2 2xl:order-none 2xl:w-52 2xl:shrink-0')}
     </div>
   )
 }
