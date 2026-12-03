@@ -3,19 +3,22 @@
  * section's own box (the window's shell, `inline`), loaded with the window's code on the home
  * page's "Try it in 3D", with the viewer's item indexes.
  *
- * Every pair is drawn with each finish's lowest float and no seed, whether or not it is a combo in
- * the library (spec 032: the playground doesn't look). A new pair loads in the same iframe over
- * the last frame; after a failure, the next choice starts a new attempt. */
+ * Every pair starts at each finish's lowest float and seed 0, whether or not it is a combo in the
+ * library (spec 032: the playground doesn't look). Each item's wear and pattern panel
+ * (`LookPanel.tsx`) changes its float and seed; a new finish keeps the float, inside its range,
+ * and goes back to seed 0. A change loads in the same iframe over the last frame; after a failure,
+ * the next change starts a new attempt. */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
 import { TeaserImage } from '@/components/TeaserImage'
 import { useCloseViewer } from './open'
-import { PLAYGROUND, START, lookUp, pairKey, pairName, type Pair, type Pick } from './pair'
+import { LookPanel } from './LookPanel'
+import { PLAYGROUND, START, kindOf, lookUp, pairKey, pairName, type Pair, type Pick } from './pair'
 import { Chooser, Picker, type Side } from './Picker'
 import { useViewerState } from './state'
 import { type Picture, type ViewTarget } from './target'
-import { pairViewerCombo } from './viewerItems'
+import { pairViewerCombo, rangeOf, startLooks, swappedLook, type Look, type Looks } from './viewerItems'
 import { WindowBody, WindowShell, type BodyHandle, type ShellProps } from './ViewerWindow'
 
 const CANNOT_DRAW = "This pair couldn't be drawn."
@@ -66,8 +69,9 @@ function PairPictures({ pair }: { pair: Pair }) {
 // At the section's width, whatever the window asks: the file the section already loaded.
 const teaser = (alt: string) => <TeaserImage alt={alt} className="w-full h-full object-cover select-none" />
 
-/** A pair's target: the teaser as the starting pair's picture, the finish pictures for any other. */
-function pairTarget(pair: Pair): PairTarget {
+/** A pair's target at its looks: the teaser as the starting pair's picture, the finish pictures
+ * for any other. The key is the pair's alone, so what the viewer can't draw is marked by finish. */
+function pairTarget(pair: Pair, looks: Looks): PairTarget {
   const start = samePair(pair, START)
   return {
     key: pairKey(pair),
@@ -75,7 +79,7 @@ function pairTarget(pair: Pair): PairTarget {
     pair,
     rating: null,
     // The catalog and the items are checked to list the same finishes.
-    fields: pairViewerCombo(pair)!,
+    fields: pairViewerCombo(pair, looks)!,
     finishes: pairFinishes(pair),
     picture: start ? teaser : () => <PairPictures pair={pair} />,
   }
@@ -93,7 +97,7 @@ function PlaygroundBody({
   target: PairTarget
   bodyRef: RefObject<BodyHandle | null>
   overlay: ReactNode
-  chooser(enabled: boolean): ReactNode
+  chooser(enabled: boolean, lookLoading: boolean): ReactNode
   onDrawn(target: ViewTarget): void
   covered: boolean
 }) {
@@ -114,11 +118,13 @@ function PlaygroundBody({
 export default function PlaygroundWindow() {
   const onClose = useCloseViewer()
   const [state, dispatch] = useViewerState()
-  // The pair asked for and its target, and the one the view shows.
+  // The pair and looks asked for and their target, and the one the view shows.
   const [pair, setPair] = useState<Pair>(START)
-  const [target, setTarget] = useState<PairTarget>(() => pairTarget(START))
+  const [looks, setLooks] = useState<Looks>(() => startLooks(START))
+  const [target, setTarget] = useState<PairTarget>(() => pairTarget(START, startLooks(START)))
   const [drawn, setDrawn] = useState<PairTarget | null>(null)
   const [picker, setPicker] = useState<Side | null>(null)
+  const [panel, setPanel] = useState<Side | null>(null)
   const [focusSearch] = useState(() => !touchFirst())
   const body = useRef<BodyHandle>(null)
   const active = state.active?.comboId === PLAYGROUND ? state.active : null
@@ -128,17 +134,45 @@ export default function PlaygroundWindow() {
     latest.current = { phase }
   })
 
-  const choose = (side: Side, pick: Pick) => {
-    setPicker(null)
-    const next = { ...pair, [side]: pick }
-    if (samePair(next, pair) && latest.current.phase !== 'error') return
-    const found = pairTarget(next)
-    setPair(next)
+  const load = (nextPair: Pair, nextLooks: Looks) => {
+    const found = pairTarget(nextPair, nextLooks)
+    setPair(nextPair)
+    setLooks(nextLooks)
     setTarget(found)
     // After a failure the view is gone: a new attempt opens on the new pair.
     if (latest.current.phase === 'error') dispatch({ type: 'restart', comboId: PLAYGROUND })
     else body.current?.show(found)
   }
+
+  const choose = (side: Side, pick: Pick) => {
+    setPicker(null)
+    const next = { ...pair, [side]: pick }
+    if (samePair(next, pair) && latest.current.phase !== 'error') return
+    // A Vanilla knife has no wear or pattern.
+    if (!rangeOf(kindOf(side), pick) && panel === side) setPanel(null)
+    load(next, { ...looks, [side]: swappedLook(kindOf(side), looks[side], pick) })
+  }
+
+  const changeLook = (side: Side, look: Look) => load(pair, { ...looks, [side]: look })
+
+  const openPicker = (side: Side | null) => {
+    setPicker(side)
+    if (side) setPanel(null)
+  }
+
+  const togglePanel = (side: Side) => {
+    setPicker(null)
+    setPanel(panel === side ? null : side)
+  }
+
+  const closePanel = () => {
+    const side = panel
+    setPanel(null)
+    if (side) document.querySelector<HTMLElement>(`[data-look-toggle="${side}"]`)?.focus({ preventScroll: true })
+  }
+
+  const ranges = { gloves: rangeOf('gloves', pair.gloves), knife: rangeOf('knives', pair.knife) }
+  const panelRange = panel ? ranges[panel] : null
 
   const closePicker = () => {
     const side = picker
@@ -163,8 +197,34 @@ export default function PlaygroundWindow() {
         // The section's teaser holds the first load; the view shows from its first frame.
         covered: drawn === null,
         onDrawn: (shown: ViewTarget) => setDrawn(shown as PairTarget),
-        chooser: (enabled: boolean) => (
-          <Chooser pair={pair} enabled={enabled} open={picker} onOpen={setPicker} />
+        chooser: (enabled: boolean, lookLoading: boolean) => (
+          <>
+            <Chooser
+              pair={pair}
+              enabled={enabled}
+              open={picker}
+              onOpen={openPicker}
+              look={{
+                open: panel,
+                offered: { gloves: ranges.gloves !== null, knife: ranges.knife !== null },
+                onToggle: togglePanel,
+              }}
+            />
+            {panel && panelRange && (
+              <LookPanel
+                // A new finish starts the panel afresh, dropping a change not sent yet.
+                key={`${panel}:${pairKey(pair)}`}
+                side={panel}
+                pick={pair[panel]}
+                range={panelRange}
+                look={looks[panel]}
+                // Usable while its own change loads: a newer one supersedes it.
+                enabled={enabled || lookLoading}
+                onChange={(look) => changeLook(panel, look)}
+                onClose={closePanel}
+              />
+            )}
+          </>
         ),
         overlay: picker && (
           <Picker
