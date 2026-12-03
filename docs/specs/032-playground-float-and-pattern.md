@@ -1,0 +1,275 @@
+# 032: Float and pattern in the playground
+
+**Status:** Draft
+<!-- Lifecycle: Draft → Approved → Implemented → Audited -->
+
+**Section:** website (with one export file from the API's pattern tooling)
+**Branch:** 032-playground-float-and-pattern
+
+## Summary
+
+The home page's playground (spec 030) lets the visitor swap the gloves and the knife, but each item is drawn at a fixed float and seed: a library pair at its card's, any other pair at each finish's lowest float and seed 0. This spec adds, for each item, a small "wear and pattern" panel under the choices. It has the wear names and a float slider inside that finish's range, and the pattern seed with a "Random" button and the community's named patterns where the repository has them. A change redraws in the same view in about 0.4 s. It also removes the playground's "In the library" link, so the row above the view holds only Full screen and Close. The playground stays a quick extra for fun, not a trading tool.
+
+## Goals and non-goals
+
+**Goals**
+
+- For the gloves and for the knife, a way to change the float, within that finish's own range, and the pattern seed, from 0 to 1000.
+- The current wear name always beside the float.
+- The named patterns the dashboard already knows (Blue Gem, Fire & Ice and the others, spec 020), offered as one-tap seeds on the knife finishes they belong to.
+- Each change drawn in the same iframe over the last frame, as swaps are today.
+- The 3D view keeps its size and stays in sight while the visitor changes an item, on desktop and on a phone.
+- A visitor who never opens the panel gets the same viewer addresses as today.
+- Nothing above the view but Full screen and Close: the "In the library" link goes (owner's choice, 3 December).
+
+**Non-goals**
+
+- Sharing of any kind by link: the address carries nothing, and a reload starts from the teaser (spec 030; confirmed by the owner on 3 December). A screenshot of the view may come in a later spec.
+- Saying which finishes look the same at every seed. The repository has no such data (Context), so the seed control shows for every finish that has one. Separate viewer work could add it later (Design, Work outside the website).
+- Fade percentages, pattern tiers, float rankings, prices or any other trading data.
+- Typing an exact float.
+- Named patterns for gloves: no glove pattern group exists.
+- Any change to the card's 3D window, the combos pages, the viewer, the publish, the merge deploy, the database or the public data files.
+
+## Context
+
+**The playground today** (specs 030 and 031, both merged).
+
+- `website/src/components/PlaygroundSection.tsx`: the teaser, in the main chunk. It lazy-loads `src/viewer/PlaygroundWindow.tsx`, which draws the window's shell and body `inline` in the section's own box: the view (3:4 below 768 px wide, 16:9 above), then the chooser row, then the controls.
+- `src/viewer/Picker.tsx`: the chooser row ("Gloves" on the left and "Knife" on the right, each `flex-1` on a phone, 18 rem wide from `roomy`) and the picker each opens over its side of the view (the whole view on a phone).
+- `src/viewer/PlaygroundWindow.tsx`: keeps the pair (`Pair`, `src/viewer/pair.ts`), looks it up in the library (`src/viewer/library.ts`), and builds its target. A library combo gets `viewerCombo(combo)` (`src/viewer/params.ts`: `drawnFloat` is the start of the combo's float range, else the finish's lowest float; `drawnSeed` is the combo's lowest seed, else none). Any other pair gets `pairViewerCombo(pair)` (`src/viewer/viewerItems.ts`: lowest float, no seed). A choice is shown with `BodyHandle.show(target)`.
+- `src/viewer/ViewerWindow.tsx`, `WindowBody`: `change(next)` sends `cs3d:load` and shows the change loader (spec 031) from 250 ms. A request is "the same" when its target's `key` and its map and agent match (`sameRequest`). A pair's key is `pairKey(pair)`, the finish slugs only, so today a float or seed change would count as no change. The caption is picked by comparing the gloves' and knife's indexes, else the agent, else the map. While anything loads, the chooser and the actions are disabled (spec 030, Deviation 1).
+- The library combo's rating is not shown, because it rests on the card's float and seed (spec 030, Deviation 12). "In the library" links to its card.
+- The address never changes and nothing is stored (spec 030, Deviation 12).
+
+**Float ranges.** `src/data/viewer-items.json` (written by `python -m combo_api.catalog export-website`) has each finish as `[paint index, lowest float, highest float]`, `null` floats for Vanilla. Today:
+
+| Range | Finishes | Wear names it reaches |
+| --- | --- | --- |
+| 0.06 to 0.8 | all 94 glove finishes, 158 knife finishes | all five |
+| 0 to 0.08 | 232 knife finishes (Fade, Marble Fade, every Doppler and Gamma Doppler phase, and others) | Factory New, Minimal Wear |
+| 0 to 1, 0 to 0.85, 0 to 0.65 | 90 knife finishes | all five |
+| 0 to 0.5, 0 to 0.48 | 38 knife finishes | all five (Battle-Scarred only up to 0.5) |
+| 0.01 to 0.26 | 20 knife finishes | Factory New, Minimal Wear, Field-Tested |
+| 0.4 to 1 | 18 knife finishes | Well-Worn, Battle-Scarred |
+| none | 20 Vanilla knives | none |
+
+No finish reaches only one wear name. The glove range makes Factory New a sliver of 0.06 to 0.07, about 1.4% of a linear slider.
+
+**Doppler phases.** Each Doppler and Gamma Doppler phase is its own finish in the catalog and in `viewer-items.json`, with its own paint index (the viewer's `docs/embed.md` says the same). All of them run 0 to 0.08. The phase is chosen with the finish, so the seed never changes the phase.
+
+**Pattern data in the repository.**
+
+- `api/src/combo_api/patterns/groups.json` (spec 020) holds 14 pattern groups on 9 knife finishes, each with one example seed per knife type. Black Gem is on Scorched. Gold Gem, Blue Gem and Blaze Pattern are on Case Hardened. Full Mesh is on Safari Mesh. Full Fade and Mango Fade are on Fade. Fire & Ice and Piss & Ice are on Marble Fade. Diamond Gem, Cyanbit, Full Cyan and Full Lime are on Gamma Doppler phases 1, 3 and 4. White Gem is on Urban Masked. Counted by knife type, that is 164 seeds. There are no glove groups. The file is frozen once imported (spec 020, Frozen groups) and checked by CI.
+- `website/src/data/pattern-guides.json` (written by `python -m combo_api.patterns export-website`) is only the Credits page's list of guides (title, author, link, the groups each informs). It has no seeds and no finishes.
+- A public combo item carries `pattern_group: {slug, name}` for its own seed only.
+- Nothing in the repository says which finishes look the same at every seed. The catalog snapshot (from a public skins API) has no such field. The viewer's built kit files (`kits/<kit>.json`, derived from the game and kept out of git) list each kit's seed "rolls" with their ranges. A kit whose pattern position rolls cannot vary would be one the seed barely changes. That data lives on the viewer's side, not here.
+
+**The viewer** ([`docs/embed.md`](https://github.com/shb327/cs2-combo-viewer/blob/main/docs/embed.md)).
+
+- `knife_float` and `gloves_float` must be inside the finish's range. Up to 0.0001 outside is drawn at the range's end; further is `bad-params`. Seeds are whole numbers from 0 to 1000, and one left out is drawn as 0.
+- `cs3d:load` redraws in the same iframe, and a newer load supersedes an older one, which then gets no events.
+- `kept: true` on an error only covers a load with the same finishes, floats and seeds, so a failed float or seed change clears the view.
+
+**Measured change times** (this spec, 2 December), against the hosted viewer's current release. The page was a throwaway page on the viewer's test-page port, framing the viewer at 960 × 540 in a headless desktop Chrome on a fast Mac at 60 frames a second, after the first load. Times run from `cs3d:load` to `cs3d:loaded`, with a frame on screen:
+
+| Change | Times (2 rounds each) | Files re-read |
+| --- | --- | --- |
+| Gloves float (Sport Gloves \| Hedge Maze: 0.3, 0.62, 0.06) | 0.38 to 0.41 s | 6, from the browser's cache |
+| Gloves seed (500, 123, 0) | 0.33 to 0.41 s | 6 |
+| Knife float (Karambit \| Case Hardened: 0.5, 0.9, 0.02) | 0.33 to 0.41 s | 6 |
+| Knife seed (387, 661, 0) | 0.38 to 0.44 s | 6 (38 once) |
+| Karambit \| Fade: seed 763, then float 0.07 | 0.51 s each | 7 |
+| A float 0.00005 past Fade's top (0.08005) | 0.50 s, drawn | 7 |
+| A float 0.01 past it (0.09) | `bad-params` at once, `kept: false`: the view is cleared | 0 |
+| A drag: 12 loads 50 ms apart (knife float, gloves float, knife seed) | only the last is drawn, 0.46, 0.53 and 0.94 s after it (1.1 to 1.5 s after the first) | |
+
+For comparison, the first load took 1.7 s (warm connection, 39 files), and swapping the knife to another finish took 0.77 s. A phone will be slower. The viewer's own figure for a second combo is 0.6 to 1.4 s.
+
+**House rules.** No focus rings on the website: keyboard focus shows as the hover look (`src/focusLook.test.ts`). Tailwind v4's `hover:` applies only on hover devices. Controls are at least 44 px tall on phones. The card's window and the combos pages stay as they are, and their tests keep passing.
+
+## Requirements
+
+**The panel**
+
+- R1. Each choice button in the playground ("Gloves", "Knife") has a "Wear and pattern" button beside it, on the button's outer side: left of "Gloves", right of "Knife". It shows a sliders icon, is at least 44 px square on a phone and 36 px from `roomy`, and is named "Gloves wear and pattern" or "Knife wear and pattern". The knife's is not shown while the knife is Vanilla.
+- R2. The button opens that item's panel in the window's own flow, directly under the chooser row and above the controls, never over the 3D view. The view keeps its size (in full screen it gives up the panel's height). From 768 px wide the panel sits under its own side, 24 rem wide. Below 768 px it takes the row's full width. One panel is open at a time: opening the other side's switches to it. Opening a picker closes the panel, and opening a panel closes the picker. The button shows its open state (`aria-expanded`) and toggles the panel. Escape in the panel, or its button again, closes it, and the focus returns to the button without scrolling the page.
+- R3. The panel holds, top to bottom:
+  - the wear row: one chip per wear name the finish's range reaches (R4), shown as "FN", "MW", "FT", "WW" and "BS", each named with the full wear name. The chip of the current float's wear is marked;
+  - the float slider over exactly the finish's range, with the current float and its full wear name beside it ("0.150 · Field-Tested");
+  - the pattern row: "−", a number field (0 to 1000), "+" and "Random";
+  - for a knife finish with pattern groups, a chip per group for that knife type: "Blue Gem · 387" (R7);
+  - "Reset" (R10).
+
+  Every control is at least 44 px tall below 768 px wide. Focus shows as the hover look, with no ring.
+- R4. Wear names follow the game's bands: Factory New below 0.07, Minimal Wear below 0.15, Field-Tested below 0.38, Well-Worn below 0.45, Battle-Scarred from 0.45. A chip sets the float to the middle of where its band and the finish's range overlap, rounded to 0.001. For gloves (0.06 to 0.8) that is 0.065, 0.11, 0.265, 0.415 and 0.625.
+- R5. The slider's step is 0.001, and it never goes outside the finish's range. The float shown beside it has three decimals. A float the visitor didn't set (a card's, which may have more decimals) is kept exactly and shown with up to four, until the visitor moves the slider.
+- R6. The number field takes whole numbers. On Enter or when it loses focus, a value outside 0 to 1000 is clamped, a decimal is rounded, and an empty or invalid field returns to the current seed. "−" and "+" step by 1 and stop at 0 and 1000. "Random" picks a whole number from 0 to 1000, other than the current one. On a touch-first device the field opens the numeric keyboard (`inputmode="numeric"`).
+- R7. The named patterns come from the pattern groups (spec 020): for the knife's finish and type, each group's name and example seed, in the groups file's order. A tap sets that seed. When the current seed is a group's seed, its chip is marked. The gloves never show named patterns.
+
+**Drawing a change**
+
+- R8. A change is drawn with one `cs3d:load` in the same iframe, carrying the visitor's map and agent and the other item unchanged. Changes are sent:
+  - on releasing the slider (pointer up), with nothing sent while dragging;
+  - 400 ms after the last key press on the slider (arrows, Page Up and Down, Home and End);
+  - 300 ms after the last press of "−" or "+";
+  - at once for a wear chip, "Random", a named pattern and "Reset";
+  - on Enter or blur in the number field, if the value changed.
+
+  A change that matches what is drawn or already loading sends nothing.
+- R9. While a wear or pattern change loads, the last frame stays and the change loader of spec 031 shows over it with "Loading the wear…" or "Loading the pattern…" ("Loading the gloves…" or "Loading the knife…" when both changed, as "Reset" can do). For these two captions it appears after 600 ms instead of 250 ms, so a change drawn in about 0.4 s shows only the new frame. The panel stays usable while its change loads, and a newer change supersedes it. While a gloves or knife swap, a map or agent change, or the library lookup is pending, the panel is disabled, as the choices are. While a wear or pattern change loads, the choices and actions are disabled as for any change (spec 030).
+- R10. "Reset" puts both values of that item back to the pair's starting look: for a library pair, its card's float and seed (`drawnFloat`, `drawnSeed`); for any other pair, the finish's lowest float and seed 0.
+- R11. A failed wear or pattern change is handled as a failed swap. The viewer clears the view, so the window shows the error strip with "Try again" when it may help, and the next change starts a new attempt with the visitor's current values. No value the panel can send is outside the viewer's ranges (R5, R6).
+
+**Library pairs and swaps**
+
+- R12. The playground no longer shows "In the library" or any link to a card, for any pair, before or after a change. The row above the view holds only Full screen and Close. A pair from the library still opens at its card's float and seed (R14), with no rating, as today.
+- R13. Choosing another finish for a side, when the new pair is not in the library:
+  - that side's float carries over, clamped to the new finish's range; from Vanilla it is the new finish's lowest float;
+  - that side's seed goes back to 0;
+  - the other side keeps its float and seed.
+- R14. Choosing a finish that makes a library pair sets both items to that card's float and seed, as spec 030 draws a library pair. Choosing Vanilla removes the knife's float and seed and closes the knife's panel.
+
+**What doesn't change**
+
+- R15. A visitor who never changes a float or seed sends exactly the addresses and `cs3d:load` fields that spec 030 sends today: a seed of 0 is left out, never sent as `0`.
+- R16. The address never carries a float or seed, and nothing is stored in the browser or sent anywhere. A reload starts from the teaser.
+- R17. The card's 3D window and the combos pages are unchanged.
+
+**Data**
+
+- R18. `python -m combo_api.patterns export-website` writes a second file, `website/src/data/pattern-seeds.json`, from `groups.json`: for each knife finish slug with groups, for each knife type, the list of `[group name, seed]` (API / data model). Only the playground's chunk imports it. CI's existing `export-website --check` covers it. A website test fails if a finish or type in it is missing from `viewer-items.json`.
+
+**Weight**
+
+- R19. The main chunk doesn't grow by more than 0.1 KB gzipped: the panel, its texts and `pattern-seeds.json` load with the playground's chunk. The playground's chunk grows by at most 4 KB gzipped. Nothing new is requested before "Try it in 3D", and nothing new from the network after it.
+
+## Design
+
+The questions in the brief, each with the owner's answer of 3 December: the draft's proposals, except Q5.
+
+| # | Decision | Proposed | Alternatives rejected, and why |
+| --- | --- | --- | --- |
+| Q1 | The float control (owner's choice) | Both: wear chips for the wear names the range reaches, and a slider over the exact range, with the number and its wear name beside it. No typed float | A slider alone: Factory New is 1.4% of a glove's slider, so a quick visitor never finds it. Chips alone: no way to see wear grow inside a band, which is the fun of a slider. A typed number: a trader's tool, needs validation, and on a phone opens the keyboard over the view; the slider and arrow keys already reach every 0.001 |
+| Q1 | A chip's float | The middle of its band within the range (R4) | The band's lowest float: "Minimal Wear" at 0.07 looks the same as Factory New, so the chip would seem to do nothing. The band's highest: "Factory New" at 0.0699 is the worst-looking FN |
+| Q1 | Step and display | 0.001, three decimals; a card's exact float kept until moved (R5) | 0.01: Doppler's 0 to 0.08 would have 8 positions. Four decimals everywhere: noise for a fun tool |
+| Q2 | The seed control (owner's choice) | A number field with "−" and "+", "Random", and named-pattern chips where groups exist | A slider over 0 to 1000: neighbouring seeds are unrelated patterns, so a slider suggests an order that isn't there, and every release costs a redraw. A field alone: walking seeds one at a time takes typing. "Random" alone: no way back to a seed the visitor liked |
+| Q2 | Named patterns (owner's choice) | In this spec, exported from `groups.json` by the existing patterns export (R18): one example seed per knife type, the group's name, as cards already show it. Credits are already on the Credits page | Leaving them out: the 14 groups are exactly "which seeds are worth seeing", and the data already exists, reviewed and frozen. A list from another site: against the project's rules unless the owner decides otherwise, and not needed for this |
+| Q2 | Finishes the seed barely changes | Shown for every finish with a seed in this spec. Hiding it needs data the repository doesn't have (Context); see Work outside the website | A hand-made list of "patterned" finishes: invented data that would drift and be wrong for edge cases (wear and grunge placement change with the seed on every finish) |
+| Q3 | Where the controls live (owner's choice) | A panel per item, opened by a sliders button beside its choice button, placed under the chooser row in the window's flow (R1, R2) | Inside the picker: the picker covers the view (all of it on a phone), so the visitor can't see the item change. A panel over the view: covers the knife or the hands, the thing being changed. Always-open controls: crowds the view, against the brief. One shared panel for both items: it has to say which item it is changing, and switching sides is an extra step |
+| Q3 | Phones | The 3:4 view stays as is; the panel takes the row's width under the choices and pushes the controls down. The section is in the page, so it simply grows; nothing covers the view | Shrinking the view to fit: the panel is used to look at the result. A bottom sheet over the page: the view would be partly under it |
+| Q4 | When it redraws | On release, with short debounces for keys and steppers, at once for taps (R8) | Every input event: a drag sends dozens of loads; the viewer supersedes them, but the measured drag still drew only the last, 0.5 to 0.9 s after release, and kept the device busy meanwhile. An Apply button: an extra step for a 0.4 s redraw |
+| Q4 | The change loader for wear and pattern (owner's choice) | Spec 031's loader with "Loading the wear…" and "Loading the pattern…", from 600 ms (R9) | 250 ms as for swaps: at the measured 0.33 to 0.51 s it would fade in for a fraction of a second on every change, which reads as a flicker. No loader: on a slow phone a 1 to 2 s change would show no sign of anything happening |
+| Q4 | The panel during its own change | Usable; a newer change supersedes (R9) | Disabled until drawn, as the choices are: the visitor would wait 0.4 s between each "+" |
+| Q5 | Library pairs (owner's choice) | No "In the library" link at all, so nothing but Full screen and Close sits above the view; "Reset" goes back to the card's values (R10, R12) | Keeping the link after a change (the draft's proposal): the owner wants that corner empty and sees no need for the link. Hiding it only once changed: the same clutter, shown less often. No way back to the card's look: it is the one the owner rated |
+| Q5 | The library lookup | Kept, only to start a library pair at its card's float and seed and to give "Reset" those values | Dropping it with the link: every pair would start at its lowest float and seed 0, a change to how spec 030 draws library pairs that was not asked for. It costs at most one cached data file per swap |
+| Q6 | Swaps (owner's choice) | The float carries over, clamped; the seed resets to 0; a library pair takes its card's values for both items (R13, R14) | Resetting the float too: a visitor comparing finishes at Battle-Scarred would have to set it again after each swap. Carrying the seed: a seed's look belongs to one finish and knife (Blue Gem 387 is a Karambit \| Case Hardened thing), so on another finish it is just a number. Keeping the visitor's values on a library pair: the pair would then look unlike its card, which the playground has avoided since spec 030 |
+| Q7 | Vanilla | No knife panel button; choosing Vanilla closes the knife's panel (R1, R14) | A disabled button: something that can never work for this item |
+| Q7 | Doppler and Gamma Doppler phases | Nothing special: each phase is a finish with its own range (0 to 0.08, so FN and MW chips) and seed. The Gamma Doppler phase groups (Diamond Gem, Cyanbit, Full Cyan, Full Lime) show as named patterns on their phase | A phase picker in the panel: the phase is already chosen in the picker, as a finish |
+| Q8 | Sharing (owner's choice) | No link sharing, now or later: nothing in the address, a reload starts from the teaser. A screenshot of the view is a possible later spec | Float and seed in the address: it would also need the pair there, which the owner declined in spec 030, and the owner sees no need for sharing by link |
+| Q9 | Weight | Everything in the playground's lazy chunk; `pattern-seeds.json` (about 2 KB, under 1 KB gzipped) imported only there (R19) | Adding the seeds to `viewer-items.json`: it is written by the catalog export, which doesn't read the groups file, and its tuple shape is tested |
+
+**Seed 0.** The viewer draws a missing seed as 0, and spec 016 leaves a seedless combo's seed out so the card and the 3D view match. The panel shows 0 for it. A seed of 0 is still left out of the fields, so an untouched pair sends exactly what it does today (R15).
+
+**How the window learns about float and seed.** Today a pair's target key is its finish slugs, which also key the visit's `cannotDraw`. That key stays the same, so a pair the viewer can't draw is marked the same whatever its float. `WindowBody` changes in two places only:
+
+- `sameRequest` also compares the target's fields, so a float or seed change is a change;
+- the caption compares the items' indexes, then the floats, then the seeds, then the agent, then the map, and the change loader takes its delay from the caption.
+
+A card's window never changes fields, so its behaviour and tests are untouched.
+
+`viewerItems.ts` gains `pairViewerCombo(pair, looks)`, where each side's look is `{ float: number | null, seed: number }`, and a helper that gives a finish's range and starting look. `PlaygroundWindow` keeps the look of each side next to the pair, applies R13 and R14 on a choice, and passes the panel the range, the look and the named seeds.
+
+**Removing the link.** `PlaygroundWindow` passes no `headerExtra`, and `PairTarget.href` and `InLibrary.href` go. The combos pages keep scrolling to a card at `#<combo id>` (spec 030), since they are unchanged. The website README's "Combo playground" section loses the link from its library bullet and gains the panel.
+
+**Code layout.** `src/viewer/LookPanel.tsx` holds the panel and its controls. `src/viewer/wear.ts` holds the bands, chip values, clamping and rounding, as pure functions with unit tests. The sliders button goes into `Chooser` in `Picker.tsx`. The texts go in the panel's file, all in the playground's chunk.
+
+**The slider.** A native `<input type="range">`, so keyboard, touch and screen readers work without new code. It is styled with Tailwind on a 44 px tall hit area on phones. `aria-valuetext` is "0.150, Field-Tested". The `change` event (fired on release for a pointer, on each key press for the keyboard) is debounced as R8 says. Pointer-up is tracked so keyboard and pointer can be told apart.
+
+**Errors.** The viewer only keeps the scene for a refused map or agent. Any failed wear or pattern change goes through the existing failure path (spec 030, Deviation 4: a new attempt on the next change), now carrying the looks.
+
+**No new package.** React, Tailwind and lucide's `SlidersHorizontal`, `Minus`, `Plus` and `Dices` icons, all already in the website's dependencies.
+
+### Work outside the website
+
+- **The API (in this spec).** `combo_api/patterns/export.py` gains a `render_seeds(groups)` and `export-website` writes and checks both files. pytest covers the shape and the check.
+- **The viewer (separate, optional, not needed for this spec).** "Say whether the seed moves the paint's pattern." The viewer already has each kit's seed rolls. It could add, per item, a `patternVaries` boolean to `cs3d:loaded`'s `combo`: true when the kit's pattern offset or rotation rolls have a range, false otherwise. Wear and grunge placement move with every seed, so "barely" needs defining there, and checking against a few solid and anodized finishes. Version 2 events may gain fields, so older pages ignore it. With it, the site could dim the pattern row with "This finish looks about the same at every pattern" after the item is drawn. The change is to `docs/embed.md` and the embed, with a test there. Nothing in this spec waits for it.
+
+## API / data model
+
+New file `website/src/data/pattern-seeds.json`, written by `python -m combo_api.patterns export-website` (never by hand):
+
+```json
+{
+  "knives": {
+    "case-hardened": {
+      "karambit": [["Gold Gem", 896], ["Blue Gem", 387], ["Blaze Pattern", 822]]
+    },
+    "marble-fade": {
+      "karambit": [["Fire & Ice", 412], ["Piss & Ice", 769]]
+    }
+  }
+}
+```
+
+The values above are today's `groups.json`'s. Finishes and types are by slug, groups in the file's order, names as in `groups.json`.
+
+The viewer fields are unchanged in shape: `knife_float`, `knife_seed`, `gloves_float` and `gloves_seed` now carry the visitor's values (a seed of 0 left out). No API route, public data file or schema changes.
+
+## Security
+
+- S1. The playground sends the viewer only numbers inside the viewer's documented ranges: floats inside the finish's range and seeds that are whole numbers from 0 to 1000, whatever is typed.
+- S2. Nothing about the visitor's float or seed is put in the address, stored in the browser or sent anywhere other than the viewer's iframe.
+- S3. The 3D window's message rules (spec 018) apply unchanged.
+- S4. The CSP, `_headers` and the Privacy Policy are unchanged: nothing new is loaded from any host.
+
+## Acceptance criteria
+
+1. Each choice button has its "Wear and pattern" button on its outer side, at least 44 px square at 375 px wide. The knife's is absent while the knife is Vanilla (Vitest).
+2. The button opens the panel after the chooser row and before the controls, not inside the view's element. A second press, or Escape, closes it and leaves the focus on the button. Opening a picker closes the panel and the other way round. Opening the other side's panel switches to it (Vitest).
+3. For Sport Gloves \| Hedge Maze the slider's min, max and step are 0.06, 0.8 and 0.001, and five chips show. For Karambit \| Fade, the chips are FN and MW only. For a 0.4 to 1 finish, WW and BS only. The chips set 0.065, 0.11, 0.265, 0.415 and 0.625 on gloves (Vitest, and unit tests of `wear.ts` for every range in the table of Context).
+4. The readout shows "0.150 · Field-Tested" at 0.15, and the slider's `aria-valuetext` is "0.150, Field-Tested" (Vitest).
+5. Releasing the slider sends exactly one `cs3d:load` to the same iframe with the new float, the other item's fields unchanged and the visitor's map and agent. Input events before the release send nothing. Three arrow presses send one load, 400 ms after the last (Vitest, fake timers).
+6. The number field clamps 1500 to 1000 and −3 to 0, rounds 12.6 to 13, and returns an empty field to the current seed, on Enter and on blur. "+" pressed three times quickly sends one load with seed + 3. "Random" sends a whole number from 0 to 1000 other than the current one (Vitest).
+7. Karambit \| Case Hardened shows the Case Hardened groups' chips for the Karambit with their seeds from `pattern-seeds.json`, and a tap sends that seed and marks the chip. Sport Gloves show no named patterns (Vitest).
+8. A wear or pattern change shows "Loading the wear…" or "Loading the pattern…". The change loader is not shown at 599 ms and is shown at 600 ms. Swaps keep 250 ms (Vitest, fake timers; spec 031's tests unchanged).
+9. While a wear change loads, a second change in the panel sends a new load, and only its fields are drawn. While a knife swap loads, the panel is disabled (Vitest).
+10. With no panel used, the iframe address and every `cs3d:load` match spec 030's (the existing playground tests of addresses and loads pass unchanged). A seed of 0 is never sent (Vitest).
+11. No "In the library" text or link to a card shows in the playground, for the starting pair, a library pair or any other, before or after a change; the row above the view has only Full screen and Close. A library pair opens at its card's float and seed, and "Reset" sends them. On a pair outside the library, "Reset" sends the lowest float and no seed (Vitest).
+12. With gloves at 0.7, swapping to another glove finish sends 0.7 and no gloves seed. With the knife at 0.5 on Case Hardened (0 to 1), swapping to Fade sends 0.08. Swapping into a library pair sends the card's values for both items. Choosing Vanilla sends no knife float or seed and closes the knife's panel (Vitest).
+13. A wear change answered with a `cs3d:error` with `kept: false` shows the error strip. The next change opens a new iframe whose address carries the visitor's current floats and seeds (Vitest).
+14. No float or seed ever appears in the page's address, and `localStorage`, `sessionStorage` and cookies are untouched (Vitest).
+15. `uv run python -m combo_api.patterns export-website` writes `pattern-seeds.json` in the shape of API / data model, with every group's seeds. `--check` fails when it is out of date or missing (pytest). A website test fails if a finish or type in it is missing from `viewer-items.json`.
+16. `npm run build` on this branch and on `main`: the main chunk grows by at most 0.1 KB gzipped and the playground's chunk by at most 4 KB, recorded in Implementation notes. `pattern-seeds.json` is only in the playground's chunk.
+17. Every existing test passes, except the playground tests' two checks of the "In the library" link (the starting pair's and a library pair's), which now check that it is absent. The card window's and the combos pages' test files are unchanged.
+18. Manual, against the hosted viewer, at 1440 × 900 and at 375 × 812 with phone emulation: the panel opens under the choices without covering the view and without sideways scroll, every control is at least 44 px tall on the phone, a slider drag with touch draws once on release, and the time of a wear and of a pattern change is recorded. On a real phone if one is at hand, otherwise noted as not checked.
+
+## Test plan
+
+| Criterion | How it is checked |
+| --- | --- |
+| 1 to 14 | Vitest in `website/` (`src/pages/Playground.test.tsx`, a new `src/viewer/LookPanel.test.tsx`, `src/viewer/wear.test.ts`, `src/viewer/viewerItems.test.ts`), with the fake API and the fake viewer |
+| 15 | pytest in `api/tests/patterns/`; Vitest for the website's cross-check |
+| 16 | `npm run build` on this branch and on `main`, comparing Vite's gzipped sizes |
+| 17 | The whole Vitest suite; `git diff main --stat` on the card window's and combos pages' test files |
+| 18 | Manual, on the dev server with the hosted viewer as `VITE_VIEWER_ORIGIN` |
+
+Commands:
+
+```bash
+cd website && npm ci && npm run api:types:check && npm run lint && npm test && npm run build
+cd api && uv sync --locked && uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run python -m combo_api.patterns export-website --check && uv run pytest tests/patterns
+gitleaks git --no-banner --redact
+```
+
+## Open questions
+
+None. On 3 December the owner accepted the draft's answers to Q1 to Q8, except Q5: the "In the library" link is removed altogether. Sharing by link stays out for good; a screenshot of the view may come later. The answers are in Requirements and Design.
+
+## Implementation notes
+
+Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+
+## Audit
+
+Filled in by the audit: one line per acceptance criterion (pass or fail, with evidence), the results of lint, tests, build and the secret scan, and a verdict of Pass, Pass with follow-ups, or Fail.
