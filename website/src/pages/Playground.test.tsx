@@ -624,6 +624,14 @@ describe('wear and pattern', () => {
     expect(chooser('Knife').compareDocumentPosition(knife) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('leaves the choices’ finish pictures out on a phone, so their names have room', async () => {
+    await drawnPlayground()
+    for (const side of ['Gloves', 'Knife'] as const) {
+      const picture = chooser(side).querySelector('img')!
+      expect(picture).toHaveClass('hidden', 'roomy:block')
+    }
+  })
+
   it('opens its panel under the choices, outside the view, and closes it with its button or Escape', async () => {
     await drawnPlayground()
     expect(lookToggle('Gloves')).toHaveAttribute('aria-expanded', 'false')

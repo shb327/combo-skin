@@ -92,7 +92,8 @@ export function Chooser({
               onClick={() => onOpen(open === side ? null : side)}
               className={CHOOSER_BUTTON}
             >
-              <FinishPicture kind={kindOf(side)} pick={pair[side]} className="w-10 h-8 shrink-0" />
+              {/* Not on a phone, where the wear and pattern button leaves the name little room. */}
+              <FinishPicture kind={kindOf(side)} pick={pair[side]} className="hidden roomy:block w-10 h-8 shrink-0" />
               {/* The type above the finish, so a phone's narrow button still shows the finish. */}
               <span className="flex flex-col min-w-0">
                 <span className="text-xs text-white/60 truncate">{found?.type.name ?? LABELS[side].button}</span>

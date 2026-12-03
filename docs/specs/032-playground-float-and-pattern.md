@@ -275,23 +275,23 @@ Website tests run with `npm test` in `website/`; `Playground.test.tsx` is `websi
 
 | # | Covered by |
 | --- | --- |
-| 1 | `Playground.test.tsx:615` (outer side, 44 px, none for a Vanilla knife, the knife's after a swap), `:960` |
-| 2 | `Playground.test.tsx:627` (after the chooser row, before the controls, outside the view; its button and Escape close it, focus back on the button), `:648` (never with a picker, one side at a time) |
-| 3 | `Playground.test.tsx:662` (Sport Gloves: 0.06, 0.8, 0.001, five chips, BS sends 0.625; Fade: FN and MW; Rust Coat: WW and BS); `wear.test.ts:19` (every range of Context, with each chip's value), `:33` |
-| 4 | `Playground.test.tsx:698` |
-| 5 | `Playground.test.tsx:707` (nothing during the drag, one load on release, same iframe, other fields and the agent unchanged), `:731` (keys: one load 400 ms after the last) |
-| 6 | `Playground.test.tsx:748` (1500, −3, 12.6, empty, not a number; Enter and blur), `:778` ("−" and "+", one load 300 ms after the last press), `:805` (Random); `wear.test.ts:61`, `:70`, `:77` |
-| 7 | `Playground.test.tsx:819`; `pair.test.ts:109` |
-| 8 | `Playground.test.tsx:837` (see Deviations, 1) |
-| 9 | `Playground.test.tsx:857` |
-| 10 | `Playground.test.tsx:140`, `:188` (the starting pair's address), the existing swap and agent tests (`:256` to `:331`) unchanged in what they check; `:748` and `pair.test.ts:96` (a seed of 0 never sent) |
-| 11 | `Playground.test.tsx:178` (no counts or finish file from opening to several swaps), `:331` (a published pair at its lowest float, no seed, link or rating), `:140`, `:881` (Reset) |
-| 12 | `Playground.test.tsx:899`; `pair.test.ts:89` |
-| 13 | `Playground.test.tsx:929` |
-| 14 | `Playground.test.tsx:947`, `:202` |
+| 1 | `Playground.test.tsx:615` (outer side, 44 px, none for a Vanilla knife, the knife's after a swap), `:968`; `:627` (the choices' pictures left out on a phone, Deviations 6) |
+| 2 | `Playground.test.tsx:635` (after the chooser row, before the controls, outside the view; its button and Escape close it, focus back on the button), `:656` (never with a picker, one side at a time) |
+| 3 | `Playground.test.tsx:670` (Sport Gloves: 0.06, 0.8, 0.001, five chips, BS sends 0.625; Fade: FN and MW; Rust Coat: WW and BS); `wear.test.ts:19` (every range of Context, with each chip's value), `:33` |
+| 4 | `Playground.test.tsx:706` |
+| 5 | `Playground.test.tsx:715` (nothing during the drag, one load on release, same iframe, other fields and the agent unchanged), `:739` (keys: one load 400 ms after the last) |
+| 6 | `Playground.test.tsx:756` (1500, −3, 12.6, empty, not a number; Enter and blur), `:786` ("−" and "+", one load 300 ms after the last press), `:813` (Random); `wear.test.ts:61`, `:70`, `:77` |
+| 7 | `Playground.test.tsx:827`; `pair.test.ts:109` |
+| 8 | `Playground.test.tsx:845` (see Deviations, 1) |
+| 9 | `Playground.test.tsx:865` |
+| 10 | `Playground.test.tsx:140`, `:188` (the starting pair's address), the existing swap and agent tests (`:256` to `:331`) unchanged in what they check; `:756` and `pair.test.ts:96` (a seed of 0 never sent) |
+| 11 | `Playground.test.tsx:178` (no counts or finish file from opening to several swaps), `:331` (a published pair at its lowest float, no seed, link or rating), `:140`, `:889` (Reset) |
+| 12 | `Playground.test.tsx:907`; `pair.test.ts:89` |
+| 13 | `Playground.test.tsx:937` |
+| 14 | `Playground.test.tsx:955`, `:202` |
 | 15 | `test_seeds_export_lists_each_knife_finish_and_type_with_its_groups`, `test_seeds_export_leaves_out_glove_groups`, `test_the_committed_seeds_file_has_every_knife_groups_seeds`, `test_check_fails_on_a_stale_or_missing_seeds_export`, `test_export_is_up_to_date`; `pair.test.ts:24` (the website's cross-check, seen failing on a made-up knife type) |
 | 16 | Builds of `main` (`cf8ccfb`) and this branch, below |
-| 17 | 538 tests pass. `git diff origin/main --stat` lists no test file of the card window, its controls or the combos pages. The playground's library tests changed as the criterion says, and `library.test.ts` is deleted with `library.ts` |
+| 17 | 539 tests pass. `git diff origin/main --stat` lists no test file of the card window, its controls or the combos pages. The playground's library tests changed as the criterion says, and `library.test.ts` is deleted with `library.ts` |
 | 18 | Manual, 3 December (below) |
 
 ### Measurements
@@ -319,10 +319,10 @@ Website tests run with `npm test` in `website/`; `Playground.test.tsx` is `websi
 3. **"From 768 px wide"** uses the window's `roomy` variant (768 px wide and 500 px tall), like the rest of the window and the chooser. On a phone held sideways the panel takes the row's width.
 4. **Removed with the library check:** `library.ts` and its tests, and two pieces only it used: `Standby` (the view's picture while a pair was looked up) and the shell's `headerExtra` slot.
 5. **The map in criterion 5.** The viewer offers only Vertigo, so the test keeps the visitor's agent. The map goes through the same request as the agent.
+6. **No finish pictures in the choice buttons on a phone (3 December, owner's choice).** With the wear and pattern button beside it, a choice button is 112 px wide at 375 px, and its name truncated to "Sport …" over "Hed…". Below 768 px wide (`roomy`) the choice buttons now show only the type and finish names ("Sport Gloves", "Hedge Maze"). From 768 px they keep their pictures.
 
 ### Follow-ups
 
-- **Narrow choice buttons on a phone.** With the sliders button beside it, a choice button is 112 px wide at 375 px, picture included, so its text truncates to "Sport …" over "Hed…". The spec estimated about 130 px for the name. Hiding the finish picture in the choice buttons below 768 px would give the name about 50 px more. That is the owner's call.
 - The API's database-backed tests (`tests/patterns/test_data.py`'s import checks and the other suites) were not run locally. CI runs the full API suite.
 - A check on a real phone.
 
