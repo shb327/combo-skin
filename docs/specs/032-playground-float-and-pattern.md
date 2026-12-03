@@ -269,63 +269,81 @@ None. On 3 December the owner accepted the draft's answers to Q1 to Q8, except Q
 
 ## Implementation notes
 
+The build changed course after the owner tried it (Deviations, 7). There is no panel: each item's float slider and seed field sit beside its choice. Wear chips, "−" and "+", "Random", named patterns and "Reset" are gone, and so is the API export of R18. The table maps each criterion to what covers it now, and says which parts were dropped.
+
 ### Criteria and tests
 
-Website tests run with `npm test` in `website/`; `Playground.test.tsx` is `website/src/pages/Playground.test.tsx`, the others are in `website/src/viewer/`. API tests are `api/tests/patterns/test_export.py::<test>`, run with `uv run pytest`.
+Website tests run with `npm test` in `website/`. `Playground.test.tsx` is `website/src/pages/Playground.test.tsx`; the others are in `website/src/viewer/`.
 
 | # | Covered by |
 | --- | --- |
-| 1 | `Playground.test.tsx:615` (outer side, 44 px, none for a Vanilla knife, the knife's after a swap), `:968`; `:627` (the choices' pictures left out on a phone, Deviations 6) |
-| 2 | `Playground.test.tsx:635` (after the chooser row, before the controls, outside the view; its button and Escape close it, focus back on the button), `:656` (never with a picker, one side at a time) |
-| 3 | `Playground.test.tsx:670` (Sport Gloves: 0.06, 0.8, 0.001, five chips, BS sends 0.625; Fade: FN and MW; Rust Coat: WW and BS); `wear.test.ts:19` (every range of Context, with each chip's value), `:33` |
-| 4 | `Playground.test.tsx:706` |
-| 5 | `Playground.test.tsx:715` (nothing during the drag, one load on release, same iframe, other fields and the agent unchanged), `:739` (keys: one load 400 ms after the last) |
-| 6 | `Playground.test.tsx:756` (1500, −3, 12.6, empty, not a number; Enter and blur), `:786` ("−" and "+", one load 300 ms after the last press), `:813` (Random); `wear.test.ts:61`, `:70`, `:77` |
-| 7 | `Playground.test.tsx:827`; `pair.test.ts:109` |
-| 8 | `Playground.test.tsx:845` (see Deviations, 1) |
-| 9 | `Playground.test.tsx:865` |
-| 10 | `Playground.test.tsx:140`, `:188` (the starting pair's address), the existing swap and agent tests (`:256` to `:331`) unchanged in what they check; `:756` and `pair.test.ts:96` (a seed of 0 never sent) |
-| 11 | `Playground.test.tsx:178` (no counts or finish file from opening to several swaps), `:331` (a published pair at its lowest float, no seed, link or rating), `:140`, `:889` (Reset) |
-| 12 | `Playground.test.tsx:907`; `pair.test.ts:89` |
-| 13 | `Playground.test.tsx:937` |
-| 14 | `Playground.test.tsx:955`, `:202` |
-| 15 | `test_seeds_export_lists_each_knife_finish_and_type_with_its_groups`, `test_seeds_export_leaves_out_glove_groups`, `test_the_committed_seeds_file_has_every_knife_groups_seeds`, `test_check_fails_on_a_stale_or_missing_seeds_export`, `test_export_is_up_to_date`; `pair.test.ts:24` (the website's cross-check, seen failing on a made-up knife type) |
+| 1 | Replaced by Deviations, 7: `Playground.test.tsx:615` (each item's controls beside its choice, toward the middle, none for a Vanilla knife, no sliders button), `:811` (44 px), `:632` (no pictures in the choices on a phone, Deviations, 6) |
+| 2 | Replaced by Deviations, 7: there is no panel to open; `:615` checks that none exists |
+| 3 | `Playground.test.tsx:640` (Sport Gloves: 0.06, 0.8, 0.001; Fade: 0 and 0.08). Wear chips dropped (Deviations, 7) |
+| 4 | `Playground.test.tsx:650`: the float shows ("0.150"); its wear name is only in `aria-valuetext` ("0.150, Field-Tested"), not shown (Deviations, 7); `wear.test.ts:5`, `:25` |
+| 5 | `Playground.test.tsx:659` (nothing during the drag, one load on release, same iframe, the other fields and the agent unchanged), `:682` (keys: one load 400 ms after the last) |
+| 6 | `Playground.test.tsx:698` (1500, −3, 12.6, empty, not a number; Enter and blur); `wear.test.ts:33`. "−", "+" and "Random" dropped |
+| 7 | Dropped with the named patterns (Deviations, 7); `:615` checks that none shows |
+| 8 | `Playground.test.tsx:725` (see Deviations, 1) |
+| 9 | `Playground.test.tsx:742` |
+| 10 | `Playground.test.tsx:139`, `:187` (the starting pair's address), the existing swap and agent tests (`:255` to `:330`) unchanged in what they check; `:698` and `pair.test.ts:85` (a seed of 0 never sent) |
+| 11 | `Playground.test.tsx:177` (no counts or finish file from opening to several swaps), `:330` (a published pair at its lowest float, no seed, link or rating), `:139`. "Reset" dropped |
+| 12 | `Playground.test.tsx:761`; `pair.test.ts:78` |
+| 13 | `Playground.test.tsx:787` |
+| 14 | `Playground.test.tsx:801`, `:201` |
+| 15 | Dropped with the named patterns: `git diff origin/main -- api` is empty, and `website/src/data/pattern-seeds.json` doesn't exist |
 | 16 | Builds of `main` (`cf8ccfb`) and this branch, below |
-| 17 | 539 tests pass. `git diff origin/main --stat` lists no test file of the card window, its controls or the combos pages. The playground's library tests changed as the criterion says, and `library.test.ts` is deleted with `library.ts` |
+| 17 | 519 tests pass. `git diff origin/main --stat` lists no test file of the card window, its controls or the combos pages. The playground's library tests changed as the criterion says, and `library.test.ts` is deleted with `library.ts` |
 | 18 | Manual, 3 December (below) |
 
 ### Measurements
 
-- **Chunks** (criterion 16), `npm run build`, gzipped as Vite reports it: the main chunk 138.83 kB on `main`, 138.79 kB here (−0.04 kB). The playground's chunk is 6.00 kB on `main` and 8.75 kB here (+2.75 kB, under 4 kB), with `pattern-seeds.json` in it and nowhere else. The window's shared chunk grew from 16.78 to 16.96 kB.
-- **Change times** (criterion 18), on the dev server with the hosted viewer, in a headless desktop Chrome on a fast Mac, from the click to `cs3d:loaded`:
-  - at 1440 × 900: gloves wear 0.18 and 0.26 s, gloves pattern 0.18 and 0.24 s; knife (Karambit \| Case Hardened) wear 0.35 s, pattern 0.39 and 0.40 s;
-  - at 375 × 812 with phone emulation (same CPU): gloves 0.19 to 0.25 s, knife 0.34 to 0.42 s.
+- **Chunks** (criterion 16), `npm run build`, gzipped as Vite reports it:
+  - the main chunk: 138.83 kB on `main`, 138.80 kB here;
+  - the playground's chunk: 6.00 kB on `main`, 6.77 kB here (+0.77 kB, under 4 kB);
+  - the window's shared chunk: 16.78 kB on `main`, 16.96 kB here.
+- **Change times** (criterion 18), on the dev server with the hosted viewer, in a headless desktop Chrome on a fast Mac, from the change to `cs3d:loaded`. These were measured with the panel; the controls send the same loads.
+  - At 1440 × 900: gloves wear 0.18 and 0.26 s, gloves pattern 0.18 and 0.24 s; knife (Karambit \| Case Hardened) wear 0.35 s, pattern 0.39 and 0.40 s.
+  - At 375 × 812 with phone emulation (same CPU): gloves 0.19 to 0.25 s, knife 0.34 to 0.42 s.
 
-  All of them are under the loader's 600 ms, so on this machine no loader shows for a wear or pattern change.
-- **Manual check** (criterion 18), 3 December, in the same headless Chrome:
-  - At 1440 × 900, the panel sits under its own side, 384 px wide, below the view without overlapping it, with no sideways scroll. A mouse drag on the slider sent one load, on release.
-  - At 375 × 812 with phone emulation and touch, the panel takes the row's width under the view. Every control in it, and the sliders button, is 44 px tall, and there's no sideways scroll. A touch drag sent one load, on release.
-  - No console errors.
-  - Not checked: a real phone, and the app's own browser window. The session's browser pane couldn't be shown, so the check ran in a separate headless Chrome with a throwaway profile.
+  All are under the loader's 600 ms, so on this machine no loader shows for a float or seed change.
+- **Manual check** (criterion 18), 3 December, in the same headless Chrome, with Karambit \| Case Hardened so both items have controls:
+  - **1440 × 900:** one row, in this order: Gloves (208 px), its slider (139 px), float and seed, then the knife's slider, float and seed, then Knife.
+  - **1280 × 800:** the same row, sliders 118 px, with the word "Pattern" left out.
+  - **1024 × 768:** the two choices, then a row with each item's controls under its choice (sliders 143 px).
+  - **375 × 812 with phone emulation:** the choices at full half width with their names in full. Under each, its slider and float, then its seed, every control 44 px tall.
+  - No sideways scroll at any size, and no console errors.
+  - With the panel, a drag sent one load on release, by mouse and by touch; the slider's handling is unchanged.
+  - Not checked: a real phone, or the app's own browser window. The check ran in a separate headless Chrome with a throwaway profile.
 
 ### Deviations
 
-1. **Criterion 8's check (3 December, needs the owner's agreement).** The criterion asks for the loader to be absent at 599 ms and present at 600 ms with fake timers. The delay is a CSS animation delay, as spec 031 built it for 250 ms, and jsdom runs no CSS. So the test checks the loader's animation class (`600ms` for wear and pattern, `250ms` for a swap), as spec 031's tests do. The 600 ms itself is checked by the build keeping the class, and by the manual check, where no wear or pattern change showed the loader.
-2. **Phone layout (3 December).** R3 lists the rows. On a 375 px phone, five wear chips and "Reset" didn't fit one row, and the pattern row ran past the panel's edge. So below 768 px wide:
-   - the wear chips share the row's width evenly, with "Reset" at its end;
-   - "Random" shows its icon only (its name stays "Random pattern").
+1. **Criterion 8's check (3 December, needs the owner's agreement).** The criterion asks for the loader to be absent at 599 ms and present at 600 ms with fake timers. The delay is a CSS animation delay, as spec 031 built it for 250 ms, and jsdom runs no CSS. So the test checks the loader's animation class (`600ms` for wear and pattern, `250ms` for a swap), as spec 031's tests do.
+2. **"From 768 px wide"** uses the window's `roomy` variant (768 px wide and 500 px tall), like the rest of the window. The controls share the choices' row from Tailwind's `xl` (1280 px wide).
+3. **Removed with the library check:** `library.ts` and its tests, and two pieces only it used: `Standby` (the view's picture while a pair was looked up) and the shell's `headerExtra` slot.
+4. **The map in criterion 5.** The viewer offers only Vertigo, so the test keeps the visitor's agent. The map goes through the same request as the agent.
+5. **Fixed while building:** the panel's named patterns wrapped instead of being cut off, and on a phone its rows were reflowed to fit. This doesn't apply any more: the panel is gone (7).
+6. **No finish pictures in the choice buttons on a phone (3 December, owner's choice).** Below 768 px wide (`roomy`), the choice buttons show only the type and finish names ("Sport Gloves", "Hedge Maze"). From 768 px they keep their pictures.
+7. **No panel (3 December, owner's choice, after trying it).** The owner didn't want a panel to open. Instead, each item has a float slider over its finish's range, with the float beside it, and a pattern seed field. They sit beside its choice, toward the middle:
+   - from 1280 px wide, in the same row, to the right of "Gloves" and to the left of "Knife";
+   - below that, in a row of their own, each under its choice (`LookControls.tsx`).
 
-   The named patterns wrap rather than scroll at every width, so a long group name is never cut off. Nothing else changes.
-3. **"From 768 px wide"** uses the window's `roomy` variant (768 px wide and 500 px tall), like the rest of the window and the chooser. On a phone held sideways the panel takes the row's width.
-4. **Removed with the library check:** `library.ts` and its tests, and two pieces only it used: `Standby` (the view's picture while a pair was looked up) and the shell's `headerExtra` slot.
-5. **The map in criterion 5.** The viewer offers only Vertigo, so the test keeps the visitor's agent. The map goes through the same request as the agent.
-6. **No finish pictures in the choice buttons on a phone (3 December, owner's choice).** With the wear and pattern button beside it, a choice button is 112 px wide at 375 px, and its name truncated to "Sport …" over "Hed…". Below 768 px wide (`roomy`) the choice buttons now show only the type and finish names ("Sport Gloves", "Hedge Maze"). From 768 px they keep their pictures.
+   A Vanilla knife has none. The word "Pattern" labels the field, except from 1280 to 1440 px, where the row has little room; the field is still named for screen readers. From 1280 px the choice buttons are 208 px wide (288 px before), to make room.
+
+   This replaces R1 and R2 (the sliders button and the panel) and R3 (the panel's rows). Dropped with them:
+   - the wear chips (R3, R4);
+   - the wear name beside the float, now only in the slider's `aria-valuetext` (R3);
+   - "−", "+" and "Random" (R6);
+   - the named patterns (R7) and their export (R18). The API is unchanged against `main`;
+   - "Reset" (R10).
+
+   R8's rules for the slider and the seed field, R9, and R11 to R17 stand.
 
 ### Follow-ups
 
-- The API's database-backed tests (`tests/patterns/test_data.py`'s import checks and the other suites) were not run locally. CI runs the full API suite.
+- The API's database-backed tests weren't run locally. CI runs the full API suite.
 - A check on a real phone.
-
+- With the choice buttons back to half the row on a phone, the finish pictures (Deviations, 6) could return there. That is the owner's call.
 ## Audit
 
 Filled in by the audit: one line per acceptance criterion (pass or fail, with evidence), the results of lint, tests, build and the secret scan, and a verdict of Pass, Pass with follow-ups, or Fail.
