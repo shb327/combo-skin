@@ -26,11 +26,19 @@ const BUTTON =
   'disabled:opacity-40 disabled:cursor-default cursor-pointer transition-colors'
 
 const QUIET =
-  'shrink-0 min-h-11 roomy:min-h-8 px-3 rounded-lg text-white/70 text-sm hover:text-white hover:bg-white/10 ' +
+  'shrink-0 min-h-11 roomy:min-h-8 px-2 roomy:px-3 rounded-lg text-white/70 text-sm hover:text-white hover:bg-white/10 ' +
   'focus-visible:text-white focus-visible:bg-white/10 disabled:opacity-40 disabled:cursor-default cursor-pointer transition-colors'
 
 const chip = (active: boolean) =>
   'shrink-0 min-h-11 roomy:min-h-8 px-3 rounded-full text-sm whitespace-nowrap cursor-pointer transition-colors ' +
+  'disabled:opacity-40 disabled:cursor-default ' +
+  (active
+    ? 'bg-white text-black'
+    : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white focus-visible:bg-white/20 focus-visible:text-white')
+
+// On a phone the five wear chips share the row with "Reset".
+const wearChip = (active: boolean) =>
+  'flex-1 roomy:flex-none min-w-11 min-h-11 roomy:min-h-8 px-0 roomy:px-3 rounded-full text-sm cursor-pointer transition-colors ' +
   'disabled:opacity-40 disabled:cursor-default ' +
   (active
     ? 'bg-white text-black'
@@ -135,7 +143,7 @@ export function LookPanel({
       className={`flex flex-col gap-2 mb-2 p-2 rounded-lg bg-white/5 roomy:w-96 ${side === 'knife' ? 'roomy:ml-auto' : ''}`}
     >
       <div className="flex items-center gap-1.5">
-        <div role="group" aria-label="Wear" className="flex flex-1 flex-wrap gap-1.5">
+        <div role="group" aria-label="Wear" className="flex flex-1 gap-1.5">
           {wearsIn(range).map((option) => (
             <button
               key={option.wear.short}
@@ -145,7 +153,7 @@ export function LookPanel({
               aria-pressed={option.wear === wear}
               disabled={!enabled}
               onClick={() => commit({ ...shown, float: option.value })}
-              className={chip(option.wear === wear)}
+              className={wearChip(option.wear === wear)}
             >
               {option.wear.short}
             </button>
@@ -216,14 +224,15 @@ export function LookPanel({
           aria-label="Random pattern"
           disabled={!enabled}
           onClick={() => commit({ ...shown, seed: randomSeed(shown.seed) })}
-          className={`${BUTTON} px-3`}
+          className={`${BUTTON} roomy:px-3`}
         >
           <Dices aria-hidden className="w-4 h-4" />
-          Random
+          {/* On a phone the icon alone, so the row fits. */}
+          <span className="hidden roomy:inline">Random</span>
         </button>
       </div>
       {named.length > 0 && (
-        <div role="group" aria-label="Named patterns" className="flex gap-1.5 overflow-x-auto">
+        <div role="group" aria-label="Named patterns" className="flex flex-wrap gap-1.5">
           {named.map(({ name, seed }) => (
             <button
               key={name}
