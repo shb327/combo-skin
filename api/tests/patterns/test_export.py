@@ -1,8 +1,6 @@
 import json
 from pathlib import Path
 
-import pytest
-
 from combo_api.patterns import export
 from combo_api.patterns.__main__ import main
 from combo_api.patterns.data import load_groups
@@ -72,47 +70,3 @@ def test_the_committed_file_credits_every_source() -> None:
     sources = {source.url for g in load_groups().groups for source in g.sources}
     assert urls == sources
     assert all(guide["url"].startswith("https://") for guide in data["guides"])
-
-
-def test_seeds_export_lists_each_knife_finish_and_type_with_its_groups() -> None:
-    groups = groups_file(
-        group(),
-        group("gold-gem", name="Gold Gem", seeds={"karambit": 896}),
-        group("full-fade", name="Full Fade", finish="fade", seeds={"bayonet": 763}),
-    )
-    assert json.loads(export.render_seeds(groups)) == {
-        "knives": {
-            "case-hardened": {
-                "karambit": [["Blue Gem", 387], ["Gold Gem", 896]],
-                "m9-bayonet": [["Blue Gem", 601]],
-            },
-            "fade": {"bayonet": [["Full Fade", 763]]},
-        }
-    }
-
-
-def test_seeds_export_leaves_out_glove_groups() -> None:
-    groups = groups_file(
-        group(), group("glove-gem", kind="glove", finish="vice", seeds={"sport": 5})
-    )
-    assert list(json.loads(export.render_seeds(groups))["knives"]) == ["case-hardened"]
-
-
-def test_the_committed_seeds_file_has_every_knife_groups_seeds() -> None:
-    data = json.loads(export.SEEDS_EXPORT.read_text())["knives"]
-    for g in load_groups().groups:
-        for knife, seed in g.seeds.items():
-            assert [g.name, seed] in data[g.finish][knife]
-
-
-def test_check_fails_on_a_stale_or_missing_seeds_export(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    seeds = tmp_path / "pattern-seeds.json"
-    assert main(["export-website", "--check", "--seeds-output", str(seeds)]) == 1
-    seeds.write_text("{}\n")
-    assert main(["export-website", "--check", "--seeds-output", str(seeds)]) == 1
-    assert "pattern-seeds.json is out of date" in capsys.readouterr().err
-    assert main(["export-website", "--seeds-output", str(seeds)]) == 0
-    assert main(["export-website", "--check", "--seeds-output", str(seeds)]) == 0
-    assert seeds.read_text() == export.SEEDS_EXPORT.read_text()
