@@ -1,17 +1,30 @@
-/** An item's float and pattern in the playground (spec 032): a slider over the finish's float
- * range with the float beside it, and the pattern seed. They sit beside the item's choice, never
- * over the view, so the item stays in sight while it changes.
+/** An item's float and pattern in the playground (spec 032), each in a box of its own in the
+ * choices' look: a slider over the finish's float range with the float beside it, and the pattern
+ * seed between "−" and "+". They sit beside the item's choice, never over the view, so the item
+ * stays in sight while it changes.
  *
  * A change is sent to the window once the visitor settles on it: the slider when let go (keys
- * 400 ms after the last), the seed on Enter or on leaving the field. */
+ * 400 ms after the last), "−" and "+" 300 ms after the last press, the seed on Enter or on leaving
+ * the field. */
 import { useEffect, useRef, useState } from 'react'
+import { Minus, Plus } from 'lucide-react'
 import type { Look } from './viewerItems'
 import type { Side } from './Picker'
-import { FLOAT_STEP, clampFloat, floatText, parseSeed, wearOf, type Range } from './wear'
+import { FLOAT_STEP, clampFloat, floatText, parseSeed, stepSeed, wearOf, type Range } from './wear'
 
 const LABELS: Record<Side, string> = { gloves: 'Gloves', knife: 'Knife' }
 
 const KEYS_MS = 400
+const STEPS_MS = 300
+
+/** A box in the choice buttons' look. */
+const BOX = 'flex items-center h-11 rounded-lg bg-white/10'
+
+// Focus shows as the hover's look, as on every button of the site (index.css).
+const STEP =
+  'flex items-center justify-center shrink-0 min-h-11 w-11 rounded-lg text-white/70 ' +
+  'hover:text-white hover:bg-white/10 focus-visible:text-white focus-visible:bg-white/10 ' +
+  'disabled:opacity-40 disabled:cursor-default cursor-pointer transition-colors'
 
 const sameLook = (a: Look, b: Look) => a.float === b.float && a.seed === b.seed
 
@@ -65,14 +78,20 @@ export function LookControls({
   const float = shown.float ?? range[0]
   const wear = wearOf(float)
 
+  const later = (next: Look, ms: number) => {
+    show(next)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => commit(next), ms)
+  }
+
   const onSlide = (value: number) => {
     const next = { ...shown, float: clampFloat(value, range) }
-    show(next)
     // A drag is sent when let go; keys once they pause.
-    if (dragging.current) return
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => commit(next), KEYS_MS)
+    if (dragging.current) show(next)
+    else later(next, KEYS_MS)
   }
+
+  const step = (by: number) => later({ ...shown, seed: stepSeed(shown.seed, by) }, STEPS_MS)
 
   const onGrab = () => {
     dragging.current = true
@@ -89,12 +108,8 @@ export function LookControls({
   const typed = () => commit({ ...shown, seed: parseSeed(seedText, shown.seed) })
 
   return (
-    <div
-      role="group"
-      aria-label={`${label} float and pattern`}
-      className={`flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 ${className}`}
-    >
-      <div className="flex flex-1 items-center gap-2 min-w-24">
+    <div role="group" aria-label={`${label} float and pattern`} className={`flex flex-wrap gap-2 min-w-0 ${className}`}>
+      <div data-look-box className={`${BOX} flex-1 min-w-36 gap-3 px-3`}>
         <input
           type="range"
           aria-label={`${label} float`}
@@ -106,33 +121,43 @@ export function LookControls({
           disabled={!enabled}
           onPointerDown={onGrab}
           onChange={(event) => onSlide(Number(event.target.value))}
-          className="flex-1 min-w-0 min-h-11 roomy:min-h-9 accent-white cursor-pointer disabled:opacity-40 disabled:cursor-default"
+          className="flex-1 min-w-0 min-h-11 accent-white cursor-pointer disabled:opacity-40 disabled:cursor-default"
         />
-        <span title={wear.name} className="shrink-0 text-sm text-white tabular-nums">
-          {floatText(float)}
+        {/* The label over the value, as the choices show the type over the finish. */}
+        <span title={wear.name} className="flex flex-col items-end shrink-0 leading-tight">
+          <span aria-hidden className="text-xs text-white/60">
+            Float
+          </span>
+          <span className="text-sm text-white tabular-nums">{floatText(float)}</span>
         </span>
       </div>
-      <div className="flex items-center gap-1.5 shrink-0">
-        {/* Left out from 1280 to 1440 px, where the controls share the choices' row with little room. */}
-        <span aria-hidden className="text-sm text-white/60 xl:hidden min-[90rem]:inline">
-          Pattern
-        </span>
-        <input
-          type="text"
-          inputMode="numeric"
-          aria-label={`${label} pattern seed`}
-          title="Pattern"
-          value={seedText}
-          disabled={!enabled}
-          onChange={(event) => setSeedText(event.target.value)}
-          onBlur={typed}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return
-            event.preventDefault()
-            typed()
-          }}
-          className="w-14 min-h-11 roomy:min-h-9 px-2 rounded-lg bg-white/10 text-white text-sm text-center tabular-nums hover:bg-white/15 focus-visible:bg-white/15 disabled:opacity-40"
-        />
+      <div data-look-box className={`${BOX} flex-1 roomy:flex-none justify-between`}>
+        <button type="button" aria-label="Previous pattern" disabled={!enabled} onClick={() => step(-1)} className={STEP}>
+          <Minus aria-hidden className="w-4 h-4" />
+        </button>
+        <label className="flex flex-col items-center justify-center min-w-0 leading-tight cursor-text">
+          <span aria-hidden className="text-xs text-white/60">
+            Pattern
+          </span>
+          <input
+            type="text"
+            inputMode="numeric"
+            aria-label={`${label} pattern seed`}
+            value={seedText}
+            disabled={!enabled}
+            onChange={(event) => setSeedText(event.target.value)}
+            onBlur={typed}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              typed()
+            }}
+            className="w-14 p-0 bg-transparent text-white text-sm text-center tabular-nums disabled:opacity-40"
+          />
+        </label>
+        <button type="button" aria-label="Next pattern" disabled={!enabled} onClick={() => step(1)} className={STEP}>
+          <Plus aria-hidden className="w-4 h-4" />
+        </button>
       </div>
     </div>
   )

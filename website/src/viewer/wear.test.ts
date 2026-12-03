@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_MAX, clampFloat, floatText, parseSeed, wearOf } from './wear'
+import { SEED_MAX, clampFloat, floatText, parseSeed, stepSeed, wearOf } from './wear'
 
 describe('wear names', () => {
   it('follow the game’s bands', () => {
@@ -37,5 +37,12 @@ describe('a seed', () => {
     expect(parseSeed(' 42 ', 7)).toBe(42)
     expect(parseSeed('', 7)).toBe(7)
     expect(parseSeed('abc', 7)).toBe(7)
+  })
+
+  it('steps by one and stops at 0 and 1000', () => {
+    expect(stepSeed(5, 1)).toBe(6)
+    expect(stepSeed(5, -3)).toBe(2)
+    expect(stepSeed(0, -1)).toBe(0)
+    expect(stepSeed(1000, 1)).toBe(1000)
   })
 })

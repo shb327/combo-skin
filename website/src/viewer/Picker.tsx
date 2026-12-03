@@ -18,7 +18,7 @@ const LABELS: Record<Side, { button: string; title: string; search: string; clos
 
 // Focus shows as the hover's look, as on every button of the site (index.css).
 const CHOOSER_BUTTON =
-  'flex min-w-0 roomy:w-72 xl:w-52! xl:shrink-0 items-center gap-2 min-h-11 roomy:min-h-9 px-2 py-1 rounded-lg ' +
+  'flex min-w-0 items-center gap-2 min-h-11 roomy:min-h-9 px-2 py-1 rounded-lg ' +
   'bg-white/10 text-white text-left hover:bg-white/20 focus-visible:bg-white/20 ' +
   'disabled:opacity-40 disabled:cursor-default cursor-pointer transition-colors'
 
@@ -35,9 +35,9 @@ function FinishPicture({ kind, pick, className }: { kind: 'gloves' | 'knives'; p
 }
 
 /** "Gloves" on the left and "Knife" on the right, each with its finish, and each item's float and
- * pattern beside it (`looks`; none for a Vanilla knife). From 1280 px wide they share one row,
- * the controls toward the middle; below, the controls sit in a row of their own, each under its
- * choice. */
+ * pattern beside it (`looks`; none for a Vanilla knife), filling the width under the view. From
+ * 1536 px wide they share one row, the controls toward the middle; below, each choice takes half
+ * the row, with its controls under it. */
 export function Chooser({
   pair,
   enabled,
@@ -75,13 +75,13 @@ export function Chooser({
       </button>
     )
   }
-  // Below 1280 px: the two choices, then each one's controls under it. From 1280 px, one row.
+  // Below 1536 px: the two choices, then each one's controls under it. From 1536 px, one row.
   return (
-    <div className="grid grid-cols-2 gap-2 mb-2 xl:flex xl:items-center">
-      {button('gloves', 'order-1 xl:order-none')}
-      {looks.gloves?.('order-3 xl:order-none xl:flex-1 xl:max-w-80')}
-      {looks.knife?.('order-4 xl:order-none xl:flex-1 xl:max-w-80 xl:ml-auto')}
-      {button('knife', `order-2 xl:order-none roomy:justify-self-end ${looks.knife ? '' : 'xl:ml-auto'}`)}
+    <div className="grid grid-cols-2 gap-2 mb-2 2xl:flex 2xl:items-center">
+      {button('gloves', 'order-1 2xl:order-none 2xl:w-52 2xl:shrink-0')}
+      {looks.gloves?.('order-3 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')}
+      {looks.knife?.('order-4 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')}
+      {button('knife', `order-2 2xl:order-none 2xl:w-52 2xl:shrink-0 ${looks.knife ? '' : '2xl:ml-auto'}`)}
     </div>
   )
 }

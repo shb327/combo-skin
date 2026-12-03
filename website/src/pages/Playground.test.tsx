@@ -612,19 +612,30 @@ async function withKarambit(finish: string, posts: ReturnType<typeof recordPosts
 const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
 describe('float and pattern', () => {
-  it('sit beside each choice, toward the middle, with only a slider and a seed field; none for a Vanilla knife', async () => {
+  it('sit beside each choice, toward the middle, in a wear box and a pattern box; none for a Vanilla knife', async () => {
     await drawnPlayground()
     expect(follows(chooser('Gloves'), looks('Gloves')!)).toBe(true)
-    expect(inLooks('Gloves').queryAllByRole('button')).toEqual([])
+    expect(inLooks('Gloves').getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Previous pattern',
+      'Next pattern',
+    ])
     expect(inLooks('Gloves').getAllByRole('slider')).toHaveLength(1)
     expect(inLooks('Gloves').getAllByRole('textbox')).toHaveLength(1)
+    // Each in a box of its own, in the choices' look.
+    const wearBox = slider('Gloves').closest('[data-look-box]')!
+    const patternBox = seedField('Gloves').closest('[data-look-box]')!
+    expect(wearBox).not.toBe(patternBox)
+    for (const box of [wearBox, patternBox]) expect(box).toHaveClass('bg-white/10', 'rounded-lg', 'h-11')
+    expect(wearBox).toHaveTextContent('Float')
+    expect(patternBox).toHaveTextContent('Pattern')
+    expect(within(patternBox as HTMLElement).getAllByRole('button')).toHaveLength(2)
     expect(looks('Knife')).toBeNull()
     await withKarambit('Case Hardened', recordPosts())
     expect(follows(looks('Knife')!, chooser('Knife'))).toBe(true)
     expect(follows(looks('Gloves')!, looks('Knife')!)).toBe(true)
     // No panel, wear names, steps, random, named patterns or reset.
     expect(inWindow().queryByRole('region', { name: /wear and pattern/ })).toBeNull()
-    for (const name of [/wear and pattern/, 'Factory New', 'Random pattern', 'Next pattern', 'Reset', /Blue Gem/]) {
+    for (const name of [/wear and pattern/, 'Factory New', 'Random pattern', 'Reset', /Blue Gem/]) {
       expect(inWindow().queryByRole('button', { name })).toBeNull()
     }
   })
@@ -722,6 +733,32 @@ describe('float and pattern', () => {
     expect(loadsOf(posts)).toHaveLength(3)
   })
 
+  it('step the seed with − and +, drawn 300 ms after the last press', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    fakeTimers()
+    const plus = inLooks('Gloves').getByRole('button', { name: 'Next pattern' })
+    for (let i = 0; i < 3; i++) fireEvent.click(plus)
+    expect(seedField('Gloves')).toHaveValue('3')
+    act(() => {
+      vi.advanceTimersByTime(299)
+    })
+    expect(loadsOf(posts)).toHaveLength(0)
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(loadsOf(posts)).toHaveLength(1)
+    expect(loadsOf(posts)[0].combo.gloves_seed).toBe('3')
+    viewer.loaded(loadsOf(posts)[0].id)
+    const minus = inLooks('Gloves').getByRole('button', { name: 'Previous pattern' })
+    for (let i = 0; i < 5; i++) fireEvent.click(minus)
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(seedField('Gloves')).toHaveValue('0')
+    expect(loadsOf(posts).at(-1)!.combo).not.toHaveProperty('gloves_seed')
+  })
+
   it('say what loads, from 600 ms; swaps keep 250 ms', async () => {
     await drawnPlayground()
     const posts = recordPosts()
@@ -808,12 +845,15 @@ describe('float and pattern', () => {
     expect(document.cookie).toBe('')
   })
 
-  it('are 44 px tall on a phone, with their hover look on focus and no ring', async () => {
+  it('are 44 px tall, with their hover look on focus and no ring', async () => {
     await drawnPlayground()
     await withKarambit('Case Hardened', recordPosts())
-    for (const control of [slider('Gloves'), seedField('Gloves'), slider('Knife'), seedField('Knife')]) {
+    const buttons = [...inLooks('Gloves').getAllByRole('button'), ...inLooks('Knife').getAllByRole('button')]
+    for (const control of [slider('Gloves'), slider('Knife'), ...buttons]) {
+      expect(control.className.split(/\s+/)).toContain('min-h-11')
+    }
+    for (const control of [slider('Gloves'), seedField('Gloves'), slider('Knife'), seedField('Knife'), ...buttons]) {
       const classes = control.className.split(/\s+/)
-      expect(classes).toContain('min-h-11')
       expect(classes.filter((c) => /(^|:)(outline|ring)/.test(c))).toEqual([])
       const hover = classes.filter((c) => c.startsWith('hover:')).map((c) => c.slice('hover:'.length))
       const focus = classes.filter((c) => c.startsWith('focus-visible:')).map((c) => c.slice('focus-visible:'.length))

@@ -48,3 +48,5 @@ export function parseSeed(text: string, current: number): number {
   if (typed === '' || !Number.isFinite(value)) return current
   return clampSeed(Math.round(value))
 }
+
+export const stepSeed = (seed: number, by: number) => clampSeed(seed + by)
