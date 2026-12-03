@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { combo, fakeApi, item, screenshotOf } from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
 import { VIEWER_ORIGIN, frame, frames, recordPosts, stubMatchMedia, stubWebGL2, viewer } from '@/test/viewer'
-import { fieldsUrl, viewerUrl } from '@/viewer/params'
+import { fieldsUrl } from '@/viewer/params'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { START, lookUp } from '@/viewer/pair'
 import { pairViewerCombo } from '@/viewer/viewerItems'
@@ -36,17 +36,17 @@ const VANILLA = item({
 })
 const TOP = combo(TOP_ID, 10, HEDGE_MAZE, VANILLA, null, screenshotOf(TOP_ID))
 
-/** Home, with the starting pair in the library unless `library` is false. */
-function home(path = '/', { library = true } = {}) {
+/** Home, with the starting pair published as a combo whose card has its own float and seeds: the
+ * playground reads none of it. */
+function home(path = '/') {
   const api = fakeApi()
-  api.counts(
-    library
-      ? { gloves: { sport: { 'hedge-maze': 19 } }, knives: { karambit: { vanilla: 1 } } }
-      : { gloves: {}, knives: {} },
-  )
+  api.counts({ gloves: { sport: { 'hedge-maze': 19 } }, knives: { karambit: { vanilla: 1 } } })
   api.combos('/knives/karambit/vanilla/combos', [TOP])
   return renderSite(path, { api })
 }
+
+/** The starting pair's fields: each lowest float, no seed. */
+const START_FIELDS = () => pairViewerCombo(START)!
 
 const playground = () => screen.getByRole('region', { name: 'Make your own combo' })
 /** The playground's view, inside the home section's box. */
@@ -64,9 +64,9 @@ async function openPlayground() {
 }
 
 /** Opens the playground and has the viewer draw the starting pair. */
-async function drawnPlayground(path?: string, options?: { library?: boolean }) {
+async function drawnPlayground(path?: string) {
   stubWebGL2()
-  const site = home(path, options)
+  const site = home(path)
   await openPlayground()
   viewer.ready2()
   viewer.loaded()
@@ -136,18 +136,16 @@ describe('the home section', () => {
 })
 
 describe('the playground view', () => {
-  it('opens on the starting pair, drawn as its library combo, with the teaser until the first frame', async () => {
+  it('opens on the starting pair at each lowest float with no seed, with the teaser until the first frame', async () => {
     stubWebGL2()
     home()
     await openPlayground()
     expect(windowElement()).toHaveAccessibleName(START_NAME)
-    // No rating: a library combo's rests on its float and seed, not on the pair.
+    // Not its card's float and seeds, no rating and no link: the library isn't looked at.
+    expect(frame().getAttribute('src')).toBe(fieldsUrl(VIEWER_ORIGIN, START_FIELDS()))
     expect(inWindow().queryByLabelText(/^Rating/)).toBeNull()
-    expect(inWindow().getByRole('link', { name: 'In the library' })).toHaveAttribute(
-      'href',
-      `/knives/karambit/vanilla/combos#${TOP_ID}`,
-    )
-    expect(frame().getAttribute('src')).toBe(viewerUrl(VIEWER_ORIGIN, TOP))
+    expect(inWindow().queryByRole('link')).toBeNull()
+    expect(inWindow().queryByText('In the library')).toBeNull()
     expect(windowElement().querySelector('[data-screenshot] img')?.getAttribute('srcset')).toMatch(/start-1920\.webp/)
     expect(chooser('Gloves')).toHaveAccessibleName('Gloves: Sport Gloves | Hedge Maze')
     expect(chooser('Knife')).toHaveAccessibleName('Knife: Karambit | Vanilla')
@@ -176,13 +174,14 @@ describe('the playground view', () => {
     expect(within(playground()).getByRole('button', { name: 'Try it in 3D' })).toBeInTheDocument()
   })
 
-  it('draws the starting pair at the lowest float with no seed when it is not in the library', async () => {
-    stubWebGL2()
-    home('/', { library: false })
-    await openPlayground()
-    expect(frame().getAttribute('src')).toBe(fieldsUrl(VIEWER_ORIGIN, pairViewerCombo(START)!))
-    expect(inWindow().queryByLabelText(/^Rating/)).toBeNull()
-    expect(inWindow().queryByRole('link', { name: 'In the library' })).toBeNull()
+  it('reads no combo counts or finish data file, from opening to several swaps', async () => {
+    const { api } = await drawnPlayground()
+    const posts = recordPosts()
+    await choose('Gloves', 'Moto Gloves', 'Spearmint')
+    viewer.loaded((await nextLoad(posts)).id)
+    await choose('Knife', 'Butterfly Knife', 'Vanilla')
+    viewer.loaded((await nextLoad(posts, 2)).id)
+    expect(api.requests).toEqual([])
   })
 
   it('starts on the starting pair again after a swap', async () => {
@@ -196,7 +195,7 @@ describe('the playground view', () => {
     expect(isOpen()).toBe(false)
     await openPlayground()
     expect(windowElement()).toHaveAccessibleName(START_NAME)
-    expect(frame().getAttribute('src')).toBe(viewerUrl(VIEWER_ORIGIN, TOP))
+    expect(frame().getAttribute('src')).toBe(fieldsUrl(VIEWER_ORIGIN, START_FIELDS()))
   })
 
   it('leaves the address alone, so a reload starts from the teaser', async () => {
@@ -254,7 +253,7 @@ describe('the playground view', () => {
 
 describe('choosing', () => {
   it('searches and filters the gloves, and loads a choice in the same iframe', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const iframe = frame()
     const posts = recordPosts()
     await userEvent.click(chooser('Gloves'))
@@ -288,7 +287,7 @@ describe('choosing', () => {
   })
 
   it('allows no second choice while a swap loads, and reads only the latest load’s events', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await choose('Knife', 'Butterfly Knife', 'Vanilla')
     const load = await nextLoad(posts)
@@ -304,7 +303,7 @@ describe('choosing', () => {
   })
 
   it('picks the first match on Enter', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await userEvent.click(chooser('Gloves'))
     await userEvent.type(within(picker('Choose gloves')).getByRole('searchbox'), 'hydra emerald{Enter}')
@@ -313,7 +312,7 @@ describe('choosing', () => {
   })
 
   it('keeps the visitor’s map and agent in the load', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await userEvent.click(inWindow().getByRole('button', { name: /^Agent/ }))
     await userEvent.click(inWindow().getAllByRole('option', { name: /Bloody Darryl/ })[0])
@@ -328,7 +327,7 @@ describe('choosing', () => {
     expect(inWindow().getByText('Loading the knife…')).toBeInTheDocument()
   })
 
-  it('draws a library pair with its card’s float and seed, and links to it without its rating', async () => {
+  it('draws a published pair at each lowest float with no seed, with no link or rating', async () => {
     stubWebGL2()
     const api = fakeApi()
     const crimson = item({ type_slug: 'sport', finish_slug: 'vice', def_index: 5030, paint_index: 10048, float_from: 0.2, seeds: [7] })
@@ -342,10 +341,12 @@ describe('choosing', () => {
     const posts = recordPosts()
     await choose('Gloves', 'Sport Gloves', 'Vice')
     const load = await nextLoad(posts)
-    expect(load.combo).toMatchObject({ gloves_float: '0.2', gloves_seed: '7' })
+    expect(load.combo).toMatchObject({ gloves: '5030', gloves_float: '0.06' })
+    expect(load.combo).not.toHaveProperty('gloves_seed')
     viewer.loaded(load.id)
     expect(inWindow().queryByLabelText(/^Rating/)).toBeNull()
-    expect(inWindow().getByRole('link', { name: 'In the library' })).toHaveAttribute('href', '/gloves/sport/vice/combos#v00000000001')
+    expect(inWindow().queryByRole('link')).toBeNull()
+    expect(api.requests).toEqual([])
   })
 
   it('closes a picker on Escape, gives the focus back, and keeps the view open', async () => {
@@ -377,7 +378,7 @@ describe('choosing', () => {
 
 describe('a pair that fails', () => {
   it('says so, keeps the choices, marks the finish and loads the next choice', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await choose('Knife', 'Karambit', 'Fade')
     const load = await nextLoad(posts)
@@ -398,7 +399,7 @@ describe('a pair that fails', () => {
   })
 })
 
-describe('the library link', () => {
+describe('a combo’s address on its combos page', () => {
   it('scrolls its card into view once the combos page has loaded', async () => {
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
@@ -561,7 +562,7 @@ describe('loads after the first frame', () => {
   })
 
   it('shows the new pair’s pictures and name over the last frame for a swap', async () => {
-    await drawnPlayground('/', { library: false })
+    await drawnPlayground()
     const posts = recordPosts()
     await choose('Knife', 'Butterfly Knife', 'Vanilla')
     await nextLoad(posts)

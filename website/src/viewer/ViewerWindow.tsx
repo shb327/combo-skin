@@ -104,7 +104,6 @@ export function WindowShell<P extends object>({
   inline = false,
   name,
   rating,
-  headerExtra,
   onClose,
   Body,
   bodyProps,
@@ -114,8 +113,6 @@ export function WindowShell<P extends object>({
   name: string
   /** A library combo's rating; null shows none. */
   rating: number | null
-  /** After the name and rating: the playground's link to the library. */
-  headerExtra?: ReactNode
   onClose(): void
   Body: ComponentType<P & ShellProps>
   bodyProps: P
@@ -220,7 +217,6 @@ export function WindowShell<P extends object>({
               {rating}
             </span>
           )}
-          {headerExtra}
         </div>
         <HeaderButtons frame={frame} closeButton={closeButton} onClose={onClose} />
       </div>
@@ -608,18 +604,6 @@ export function WindowBody({
         />
       </div>
     </>
-  )
-}
-
-/** Before an attempt has its target (the playground looking its pair up in the library): its
- * picture. Only the playground waits for one, under its teaser's own loader. */
-export function Standby({ picture, inline }: { picture: ReactNode; inline: boolean }) {
-  return (
-    <div className={viewClass(inline)}>
-      <div data-screenshot className="absolute inset-0">
-        {picture}
-      </div>
-    </div>
   )
 }
 
