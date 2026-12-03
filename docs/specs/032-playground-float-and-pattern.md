@@ -277,7 +277,7 @@ Website tests run with `npm test` in `website/`. `Playground.test.tsx` is `websi
 
 | # | Covered by |
 | --- | --- |
-| 1 | Replaced by Deviations, 7: `Playground.test.tsx:615` (each item's float box and pattern box beside its choice, toward the middle, each a box in the choices' look; none for a Vanilla knife; no sliders button), `:860` (44 px), `:655` (no pictures in the choices on a phone, Deviations, 6), `:643` (a Vanilla knife keeps its share of the row) |
+| 1 | Replaced by Deviations, 7: `Playground.test.tsx:615` (each item's float box and pattern box beside its choice, toward the middle, each a box in the choices' look; none for a Vanilla knife; no sliders button), `:860` (44 px), `:655` (no pictures in the choices on a phone, Deviations, 6), `:643` (a Vanilla knife's two boxes, saying it has no wear or pattern) |
 | 2 | Replaced by Deviations, 7: there is no panel to open; `:615` checks that none exists |
 | 3 | `Playground.test.tsx:663` (Sport Gloves: 0.06, 0.8, 0.001; Fade: 0 and 0.08). Wear chips dropped (Deviations, 7) |
 | 4 | `Playground.test.tsx:673`: the float shows under "Float" ("0.150"); its wear name is only in `aria-valuetext` ("0.150, Field-Tested"), not shown (Deviations, 7); `wear.test.ts:5`, `:25` |
@@ -328,7 +328,7 @@ Website tests run with `npm test` in `website/`. `Playground.test.tsx` is `websi
    - a float box: a slider over the finish's range, with "Float" over the value;
    - a pattern box: "−", the seed field with "Pattern" over it, and "+".
 
-   A Vanilla knife has none, and keeps its share of the one-row layout empty, so the gloves' boxes keep their width instead of stretching across it (owner's request, the same day). The choices and boxes fill the width under the view:
+   A Vanilla knife gets the same two boxes at the same widths, dimmed, with no controls: "Float" over "No wear on Vanilla" and "Pattern" over "None". The row keeps its shape, and the gloves' boxes don't stretch across the knife's share (owner's request, the same day). The choices and boxes fill the width under the view:
    - from 1536 px wide, in one row: Gloves, its boxes, the knife's boxes, Knife. The float boxes stretch, and the choice buttons are 208 px;
    - below that, each choice takes half the row, with its boxes under it, side by side where they fit and stacked on a phone.
 

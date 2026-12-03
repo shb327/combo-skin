@@ -13,7 +13,7 @@ import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
 import { TeaserImage } from '@/components/TeaserImage'
 import { useCloseViewer } from './open'
-import { LookControls } from './LookControls'
+import { LookControls, NoLook } from './LookControls'
 import { PLAYGROUND, START, kindOf, lookUp, pairKey, pairName, type Pair, type Pick } from './pair'
 import { Chooser, Picker, type Side } from './Picker'
 import { useViewerState } from './state'
@@ -155,10 +155,10 @@ export default function PlaygroundWindow() {
   const ranges = { gloves: rangeOf('gloves', pair.gloves), knife: rangeOf('knives', pair.knife) }
 
   /** An item's float and pattern, usable when a choice can load or while its own change loads (a
-   * newer one supersedes it); none for a Vanilla knife. */
+   * newer one supersedes it); for a Vanilla knife, boxes saying it has none. */
   const looksOf = (side: Side, enabled: boolean) => {
     const range = ranges[side]
-    if (!range) return null
+    if (!range) return (className: string) => <NoLook className={className} />
     return (className: string) => (
       <LookControls
         // A new finish starts them afresh, dropping a change not sent yet.

@@ -640,16 +640,23 @@ describe('float and pattern', () => {
     }
   })
 
-  it('keep a Vanilla knife’s place in the row, so the gloves’ boxes don’t stretch across it', async () => {
+  it('show a Vanilla knife’s boxes, saying it has no wear or pattern', async () => {
     await drawnPlayground()
-    const spacer = () => windowElement().querySelector('[data-look-spacer]')
-    // In the one-row layout the spacer takes the knife's share; below it, it isn't drawn.
-    expect(spacer()).toHaveClass('hidden', '2xl:block', '2xl:flex-1')
-    expect(spacer()).toHaveAttribute('aria-hidden', 'true')
-    expect(follows(looks('Gloves')!, spacer()!)).toBe(true)
-    expect(follows(spacer()!, chooser('Knife'))).toBe(true)
+    const none = () => windowElement().querySelector('[data-look-none]') as HTMLElement | null
+    expect(follows(looks('Gloves')!, none()!)).toBe(true)
+    expect(follows(none()!, chooser('Knife'))).toBe(true)
+    const boxes = none()!.querySelectorAll('[data-look-box]')
+    expect(boxes).toHaveLength(2)
+    for (const box of boxes) expect(box).toHaveClass('rounded-lg', 'h-11')
+    expect(boxes[0]).toHaveTextContent('Float')
+    expect(boxes[0]).toHaveTextContent('No wear on Vanilla')
+    expect(boxes[1]).toHaveTextContent('Pattern')
+    expect(boxes[1]).toHaveTextContent('None')
+    expect(within(none()!).queryByRole('slider')).toBeNull()
+    expect(within(none()!).queryByRole('textbox')).toBeNull()
+    expect(within(none()!).queryByRole('button')).toBeNull()
     await withKarambit('Case Hardened', recordPosts())
-    expect(spacer()).toBeNull()
+    expect(none()).toBeNull()
   })
 
   it('leaves the choices’ finish pictures out on a phone, so their names have room', async () => {

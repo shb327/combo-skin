@@ -35,7 +35,7 @@ function FinishPicture({ kind, pick, className }: { kind: 'gloves' | 'knives'; p
 }
 
 /** "Gloves" on the left and "Knife" on the right, each with its finish, and each item's float and
- * pattern beside it (`looks`; none for a Vanilla knife), filling the width under the view. From
+ * pattern beside it (`looks`), filling the width under the view. From
  * 1536 px wide they share one row, the controls toward the middle; below, each choice takes half
  * the row, with its controls under it. */
 export function Chooser({
@@ -49,8 +49,9 @@ export function Chooser({
   enabled: boolean
   open: Side | null
   onOpen(side: Side | null): void
-  /** Each item's float and pattern, given its place in the row (`className`). */
-  looks: Record<Side, ((className: string) => ReactNode) | null>
+  /** Each item's float and pattern (for a Vanilla knife, boxes saying it has none), given its
+   * place in the row (`className`). */
+  looks: Record<Side, (className: string) => ReactNode>
 }) {
   const button = (side: Side, place: string) => {
     const name = pickName(kindOf(side), pair[side])
@@ -79,13 +80,8 @@ export function Chooser({
   return (
     <div className="grid grid-cols-2 gap-2 mb-2 2xl:flex 2xl:items-center">
       {button('gloves', 'order-1 2xl:order-none 2xl:w-52 2xl:shrink-0')}
-      {looks.gloves?.('order-3 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')}
-      {looks.knife ? (
-        looks.knife('order-4 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')
-      ) : (
-        // A Vanilla knife keeps its share of the row, so the gloves' boxes keep their width.
-        <div data-look-spacer aria-hidden="true" className="hidden 2xl:block 2xl:flex-1" />
-      )}
+      {looks.gloves('order-3 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')}
+      {looks.knife('order-4 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')}
       {button('knife', 'order-2 2xl:order-none 2xl:w-52 2xl:shrink-0')}
     </div>
   )
