@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import catalog from '@/data/catalog.json'
 import items from '@/data/viewer-items.json'
+import seeds from '@/data/pattern-seeds.json'
 import { fieldsLoad, fieldsUrl, viewerCombo, viewerLoad, viewerUrl } from './params'
 import { START, pairKey, pairName } from './pair'
 import { pairViewerCombo } from './viewerItems'
@@ -15,6 +16,15 @@ describe('the viewer items', () => {
       expect(Object.keys(listed)).toEqual(catalog[kind].map((type) => type.id))
       for (const type of catalog[kind]) {
         expect(Object.keys(listed[type.id].finishes)).toEqual(type.finishes.map((finish) => finish.id))
+      }
+    }
+  })
+
+  it('have every knife finish and type the named seeds list', () => {
+    const knives = items.knives as Record<string, { finishes: Record<string, unknown> }>
+    for (const [finish, types] of Object.entries(seeds.knives)) {
+      for (const type of Object.keys(types)) {
+        expect(knives[type]?.finishes[finish], `${type} | ${finish}`).toBeDefined()
       }
     }
   })
