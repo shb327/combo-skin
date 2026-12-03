@@ -231,10 +231,10 @@ The file's order is the order the dashboard lists the groups in.
 ```bash
 uv run python -m combo_api.patterns import           # load groups.json into the database
 uv run python -m combo_api.patterns import --check   # check it against the catalog and the database, writing nothing
-uv run python -m combo_api.patterns export-website [--check]   # write (or check) the website's guide credits
+uv run python -m combo_api.patterns export-website [--check]   # write (or check) the website's guide credits and named seeds
 ```
 
-The website's Credits page lists every guide from the groups' `sources`. `export-website` writes them to `website/src/data/pattern-guides.json`, one entry per guide link with the names of the groups it informs; groups without sources add nothing. Run it whenever the sources change: CI fails on a stale copy.
+The website's Credits page lists every guide from the groups' `sources`. `export-website` writes them to `website/src/data/pattern-guides.json`, one entry per guide link with the names of the groups it informs; groups without sources add nothing. It also writes `website/src/data/pattern-seeds.json` for the home page's playground: for each knife finish with groups, each knife type's `[group name, example seed]`, in the file's order (glove groups are left out). Run it whenever the groups change: CI fails on a stale copy of either file.
 
 The import checks the file against the catalog (an active type of that kind must have the finish, and every seed's type must have it) and against the groups already imported, then writes it, all or nothing. It prints how many groups it inserted, updated and left unchanged; running it again changes nothing. In Compose, the one-shot `patterns` service runs it after `catalog`, before the API starts.
 
