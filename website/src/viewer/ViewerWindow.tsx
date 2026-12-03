@@ -329,7 +329,33 @@ interface Request {
 }
 
 const sameChoice = (a: Choice, b: Choice) => a.map === b.map && a.agent === b.agent
-const sameRequest = (a: Request, b: Request) => a.target.key === b.target.key && sameChoice(a.choice, b.choice)
+const FIELDS = ['knife', 'knife_paint', 'knife_float', 'knife_seed', 'gloves', 'gloves_paint', 'gloves_float', 'gloves_seed'] as const
+const changed = (a: ViewTarget, b: ViewTarget, names: readonly (typeof FIELDS)[number][]) =>
+  names.some((name) => a.fields[name] !== b.fields[name])
+// The playground changes a pair's float and seed under the same key.
+const sameTarget = (a: ViewTarget, b: ViewTarget) => a.key === b.key && !changed(a, b, FIELDS)
+const sameRequest = (a: Request, b: Request) => sameTarget(a.target, b.target) && sameChoice(a.choice, b.choice)
+
+const WEAR_TEXT = 'Loading the wear…'
+const PATTERN_TEXT = 'Loading the pattern…'
+
+/** What a change loads, said under its bar. */
+function changeText(next: Request, from: Request): string {
+  const [a, b] = [next.target, from.target]
+  if (a.key !== b.key || changed(a, b, ['gloves', 'gloves_paint', 'knife', 'knife_paint'])) {
+    return changed(a, b, ['gloves', 'gloves_paint']) ? 'Loading the gloves…' : 'Loading the knife…'
+  }
+  const floats = changed(a, b, ['gloves_float', 'knife_float'])
+  const seeds = changed(a, b, ['gloves_seed', 'knife_seed'])
+  // Both of one item ("Reset" in the playground).
+  if (floats && seeds) return changed(a, b, ['gloves_float', 'gloves_seed']) ? 'Loading the gloves…' : 'Loading the knife…'
+  if (floats) return WEAR_TEXT
+  if (seeds) return PATTERN_TEXT
+  return next.choice.agent !== from.choice.agent ? 'Loading the agent…' : 'Loading the map…'
+}
+
+/** A wear or pattern change: drawn in about 0.4 s, so its loader waits longer before showing. */
+const isLookText = (text: string) => text === WEAR_TEXT || text === PATTERN_TEXT
 
 /** The page's hold on an attempt: draw another target over the last frame (the playground). */
 export interface BodyHandle {
@@ -344,8 +370,9 @@ export interface BodyProps extends ShellProps {
   onDrawn?(target: ViewTarget): void
   /** Over the view: the playground's pickers. */
   overlay?: ReactNode
-  /** Above the controls: the playground's glove and knife choices, enabled when a choice can load. */
-  chooser?(enabled: boolean): ReactNode
+  /** Above the controls: the playground's glove and knife choices, enabled when a choice can load,
+   * and whether the change loading is only a float or seed. */
+  chooser?(enabled: boolean, lookLoading: boolean): ReactNode
   /** The text for items the viewer can't draw, instead of the combo's. */
   cannotDrawText?: string
   /** Under the page's own loader until the first frame (the playground's teaser): the first
@@ -428,6 +455,7 @@ export function WindowBody({
 
   const change = (next: Request) => {
     if (sameRequest(next, drawn) && pending === null) return
+    if (pending && sameRequest(next, pending)) return
     setNotice(null)
     setPending(next)
     setLeaving(null)
@@ -481,8 +509,11 @@ export function WindowBody({
       if (kept && phase === 'loaded') {
         requested.current = drawn
         setPending(null)
-        const what =
-          asked.target.key !== drawn.target.key ? 'pair' : asked.choice.agent !== drawn.choice.agent ? 'agent' : 'map'
+        const what = !sameTarget(asked.target, drawn.target)
+          ? 'pair'
+          : asked.choice.agent !== drawn.choice.agent
+            ? 'agent'
+            : 'map'
         return setNotice({ text: `That ${what} couldn't be loaded.`, retry: asked })
       }
       const failure = failureFor(code, retryable)
@@ -500,16 +531,7 @@ export function WindowBody({
     },
   }
 
-  const pendingText = !pending
-    ? ''
-    : pending.target.key !== drawn.target.key
-      ? pending.target.fields.gloves !== drawn.target.fields.gloves ||
-        pending.target.fields.gloves_paint !== drawn.target.fields.gloves_paint
-        ? 'Loading the gloves…'
-        : 'Loading the knife…'
-      : pending.choice.agent !== drawn.choice.agent
-        ? 'Loading the agent…'
-        : 'Loading the map…'
+  const pendingText = pending ? changeText(pending, drawn) : ''
   const announcement =
     phase === 'loading'
       ? 'Loading 3D view'
@@ -566,6 +588,7 @@ export function WindowBody({
             text={pending ? pendingText : leaving!.text}
             progress={pending ? changeProgress : leaving!.progress}
             leaving={!pending}
+            slow={isLookText(pending ? pendingText : leaving!.text)}
           />
         )}
         {phase === 'error' && active.failure && (
@@ -588,7 +611,7 @@ export function WindowBody({
         {overlay}
       </div>
       <div className={inline ? '' : 'px-3 pt-2 pb-3 roomy:p-0'}>
-        {chooser?.(enabled || phase === 'error')}
+        {chooser?.(enabled || phase === 'error', phase === 'loaded' && pending !== null && isLookText(pendingText))}
         <ViewerControls
           capabilities={capabilities}
           actions={actions}
@@ -608,23 +631,31 @@ export function WindowBody({
 }
 
 /** A change loading over the last frame: the frame darkened, not blurred (the 3D view is drawing
- * under it), and the centre of what is coming. It shows 250 ms after the change starts, fading in
- * over 150 ms (at once with reduced motion); once drawn it fades out over 200 ms. */
+ * under it), and the centre of what is coming. It shows 250 ms after the change starts (600 ms for
+ * a float or seed, `slow`), fading in over 150 ms (at once with reduced motion); once drawn it
+ * fades out over 200 ms. */
 function ChangeLoader({
   target,
   text,
   progress,
   leaving,
+  slow,
 }: {
   target: ViewTarget
   text: string
   progress: { loaded: number; total: number }
   leaving: boolean
+  slow: boolean
 }) {
+  // Whole class names, so the build keeps them.
   const [appear] = useState(() =>
     prefersReducedMotion()
-      ? '[animation:change-loader-in_0s_250ms_both]'
-      : '[animation:change-loader-in_150ms_ease-out_250ms_both]',
+      ? slow
+        ? '[animation:change-loader-in_0s_600ms_both]'
+        : '[animation:change-loader-in_0s_250ms_both]'
+      : slow
+        ? '[animation:change-loader-in_150ms_ease-out_600ms_both]'
+        : '[animation:change-loader-in_150ms_ease-out_250ms_both]',
   )
   return (
     <div
