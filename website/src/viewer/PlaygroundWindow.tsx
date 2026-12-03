@@ -4,16 +4,16 @@
  * page's "Try it in 3D", with the viewer's item indexes.
  *
  * Every pair starts at each finish's lowest float and seed 0, whether or not it is a combo in the
- * library (spec 032: the playground doesn't look). Each item's wear and pattern panel
- * (`LookPanel.tsx`) changes its float and seed; a new finish keeps the float, inside its range,
- * and goes back to seed 0. A change loads in the same iframe over the last frame; after a failure,
+ * library (spec 032: the playground doesn't look). Each item's float and pattern sit beside its
+ * choice (`LookControls.tsx`); a new finish keeps the float, inside its range, and goes back to
+ * seed 0. A change loads in the same iframe over the last frame; after a failure,
  * the next change starts a new attempt. */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
 import { TeaserImage } from '@/components/TeaserImage'
 import { useCloseViewer } from './open'
-import { LookPanel } from './LookPanel'
+import { LookControls } from './LookControls'
 import { PLAYGROUND, START, kindOf, lookUp, pairKey, pairName, type Pair, type Pick } from './pair'
 import { Chooser, Picker, type Side } from './Picker'
 import { useViewerState } from './state'
@@ -124,7 +124,6 @@ export default function PlaygroundWindow() {
   const [target, setTarget] = useState<PairTarget>(() => pairTarget(START, startLooks(START)))
   const [drawn, setDrawn] = useState<PairTarget | null>(null)
   const [picker, setPicker] = useState<Side | null>(null)
-  const [panel, setPanel] = useState<Side | null>(null)
   const [focusSearch] = useState(() => !touchFirst())
   const body = useRef<BodyHandle>(null)
   const active = state.active?.comboId === PLAYGROUND ? state.active : null
@@ -148,31 +147,31 @@ export default function PlaygroundWindow() {
     setPicker(null)
     const next = { ...pair, [side]: pick }
     if (samePair(next, pair) && latest.current.phase !== 'error') return
-    // A Vanilla knife has no wear or pattern.
-    if (!rangeOf(kindOf(side), pick) && panel === side) setPanel(null)
     load(next, { ...looks, [side]: swappedLook(kindOf(side), looks[side], pick) })
   }
 
   const changeLook = (side: Side, look: Look) => load(pair, { ...looks, [side]: look })
 
-  const openPicker = (side: Side | null) => {
-    setPicker(side)
-    if (side) setPanel(null)
-  }
-
-  const togglePanel = (side: Side) => {
-    setPicker(null)
-    setPanel(panel === side ? null : side)
-  }
-
-  const closePanel = () => {
-    const side = panel
-    setPanel(null)
-    if (side) document.querySelector<HTMLElement>(`[data-look-toggle="${side}"]`)?.focus({ preventScroll: true })
-  }
-
   const ranges = { gloves: rangeOf('gloves', pair.gloves), knife: rangeOf('knives', pair.knife) }
-  const panelRange = panel ? ranges[panel] : null
+
+  /** An item's float and pattern, usable when a choice can load or while its own change loads (a
+   * newer one supersedes it); none for a Vanilla knife. */
+  const looksOf = (side: Side, enabled: boolean) => {
+    const range = ranges[side]
+    if (!range) return null
+    return (className: string) => (
+      <LookControls
+        // A new finish starts them afresh, dropping a change not sent yet.
+        key={`${side}:${pairKey(pair)}`}
+        side={side}
+        range={range}
+        look={looks[side]}
+        enabled={enabled}
+        onChange={(look) => changeLook(side, look)}
+        className={className}
+      />
+    )
+  }
 
   const closePicker = () => {
     const side = picker
@@ -198,33 +197,13 @@ export default function PlaygroundWindow() {
         covered: drawn === null,
         onDrawn: (shown: ViewTarget) => setDrawn(shown as PairTarget),
         chooser: (enabled: boolean, lookLoading: boolean) => (
-          <>
-            <Chooser
-              pair={pair}
-              enabled={enabled}
-              open={picker}
-              onOpen={openPicker}
-              look={{
-                open: panel,
-                offered: { gloves: ranges.gloves !== null, knife: ranges.knife !== null },
-                onToggle: togglePanel,
-              }}
-            />
-            {panel && panelRange && (
-              <LookPanel
-                // A new finish starts the panel afresh, dropping a change not sent yet.
-                key={`${panel}:${pairKey(pair)}`}
-                side={panel}
-                pick={pair[panel]}
-                range={panelRange}
-                look={looks[panel]}
-                // Usable while its own change loads: a newer one supersedes it.
-                enabled={enabled || lookLoading}
-                onChange={(look) => changeLook(panel, look)}
-                onClose={closePanel}
-              />
-            )}
-          </>
+          <Chooser
+            pair={pair}
+            enabled={enabled}
+            open={picker}
+            onOpen={setPicker}
+            looks={{ gloves: looksOf('gloves', enabled || lookLoading), knife: looksOf('knife', enabled || lookLoading) }}
+          />
         ),
         overlay: picker && (
           <Picker

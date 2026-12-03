@@ -8,7 +8,6 @@ import { fieldsUrl } from '@/viewer/params'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { START, lookUp } from '@/viewer/pair'
 import { pairViewerCombo } from '@/viewer/viewerItems'
-import seeds from '@/data/pattern-seeds.json'
 
 const START_NAME = 'Sport Gloves | Hedge Maze with Karambit | Vanilla'
 const TOP_ID = '7ri1g73as5km'
@@ -580,12 +579,12 @@ type Load = { id: string; combo: Record<string, string>; map?: string }
 type Side = 'Gloves' | 'Knife'
 const loadsOf = (posts: ReturnType<typeof recordPosts>) =>
   posts.messages().filter((m) => m.type === 'cs3d:load') as unknown as Load[]
-const lookToggle = (side: Side) => inWindow().queryByRole('button', { name: `${side} wear and pattern` })
-const lookPanel = (side: Side) => inWindow().queryByRole('region', { name: `${side} wear and pattern` })
-const inPanel = (side: Side) => within(lookPanel(side)!)
-const slider = (side: Side) => inPanel(side).getByRole('slider', { name: `${side} float` })
-const seedField = (side: Side) => inPanel(side).getByRole('textbox', { name: `${side} pattern seed` })
+const looks = (side: Side) => inWindow().queryByRole('group', { name: `${side} float and pattern` })
+const inLooks = (side: Side) => within(looks(side)!)
+const slider = (side: Side) => inLooks(side).getByRole('slider', { name: `${side} float` })
+const seedField = (side: Side) => inLooks(side).getByRole('textbox', { name: `${side} pattern seed` })
 const changeLoader = () => windowElement().querySelector('[data-change-loader]') as HTMLElement | null
+const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 /** Drags the slider to a value and lets go. */
 function release(side: Side, ...values: string[]) {
@@ -594,10 +593,11 @@ function release(side: Side, ...values: string[]) {
   fireEvent.pointerUp(document)
 }
 
-function openLook(side: Side) {
-  act(() => {
-    fireEvent.click(lookToggle(side)!)
-  })
+/** Types a seed and presses Enter, or leaves the field. */
+function typeSeed(side: Side, text: string, how: 'Enter' | 'blur' = 'Enter') {
+  fireEvent.change(seedField(side), { target: { value: text } })
+  if (how === 'Enter') fireEvent.keyDown(seedField(side), { key: 'Enter' })
+  else fireEvent.blur(seedField(side))
 }
 
 /** The playground drawn, with the knife swapped to a Karambit finish and drawn. */
@@ -611,17 +611,22 @@ async function withKarambit(finish: string, posts: ReturnType<typeof recordPosts
 
 const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-describe('wear and pattern', () => {
-  it('has a button on each choice’s outer side, none for a Vanilla knife', async () => {
+describe('float and pattern', () => {
+  it('sit beside each choice, toward the middle, with only a slider and a seed field; none for a Vanilla knife', async () => {
     await drawnPlayground()
-    const gloves = lookToggle('Gloves')!
-    expect(gloves).toHaveClass('min-h-11', 'min-w-11')
-    expect(gloves.compareDocumentPosition(chooser('Gloves')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(lookToggle('Knife')).toBeNull()
+    expect(follows(chooser('Gloves'), looks('Gloves')!)).toBe(true)
+    expect(inLooks('Gloves').queryAllByRole('button')).toEqual([])
+    expect(inLooks('Gloves').getAllByRole('slider')).toHaveLength(1)
+    expect(inLooks('Gloves').getAllByRole('textbox')).toHaveLength(1)
+    expect(looks('Knife')).toBeNull()
     await withKarambit('Case Hardened', recordPosts())
-    const knife = lookToggle('Knife')!
-    expect(knife).toHaveClass('min-h-11', 'min-w-11')
-    expect(chooser('Knife').compareDocumentPosition(knife) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(follows(looks('Knife')!, chooser('Knife'))).toBe(true)
+    expect(follows(looks('Gloves')!, looks('Knife')!)).toBe(true)
+    // No panel, wear names, steps, random, named patterns or reset.
+    expect(inWindow().queryByRole('region', { name: /wear and pattern/ })).toBeNull()
+    for (const name of [/wear and pattern/, 'Factory New', 'Random pattern', 'Next pattern', 'Reset', /Blue Gem/]) {
+      expect(inWindow().queryByRole('button', { name })).toBeNull()
+    }
   })
 
   it('leaves the choices’ finish pictures out on a phone, so their names have room', async () => {
@@ -632,100 +637,38 @@ describe('wear and pattern', () => {
     }
   })
 
-  it('opens its panel under the choices, outside the view, and closes it with its button or Escape', async () => {
+  it('give the slider exactly the finish’s range', async () => {
     await drawnPlayground()
-    expect(lookToggle('Gloves')).toHaveAttribute('aria-expanded', 'false')
-    openLook('Gloves')
-    const panel = lookPanel('Gloves')!
-    expect(lookToggle('Gloves')).toHaveAttribute('aria-expanded', 'true')
-    expect(panel.closest('.viewer-window-view')).toBeNull()
-    expect(chooser('Gloves').compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    const inspect = inWindow().getByRole('button', { name: /^Inspect/ })
-    expect(panel.compareDocumentPosition(inspect) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    openLook('Gloves')
-    expect(lookPanel('Gloves')).toBeNull()
-    openLook('Gloves')
-    act(() => {
-      fireEvent.keyDown(slider('Gloves'), { key: 'Escape' })
-    })
-    expect(lookPanel('Gloves')).toBeNull()
-    expect(lookToggle('Gloves')).toHaveFocus()
-    expect(isOpen()).toBe(true)
-  })
-
-  it('never shows with a picker, and shows one side at a time', async () => {
-    await drawnPlayground()
-    await withKarambit('Case Hardened', recordPosts())
-    openLook('Gloves')
-    await userEvent.click(chooser('Knife'))
-    expect(lookPanel('Gloves')).toBeNull()
-    expect(picker('Choose a knife')).toBeInTheDocument()
-    openLook('Gloves')
-    expect(inWindow().queryByRole('region', { name: 'Choose a knife' })).toBeNull()
-    openLook('Knife')
-    expect(lookPanel('Gloves')).toBeNull()
-    expect(lookPanel('Knife')).toBeInTheDocument()
-  })
-
-  it('offers the wear names the range reaches, each set to the middle of its band', async () => {
-    await drawnPlayground()
-    const posts = recordPosts()
-    openLook('Gloves')
     expect(slider('Gloves')).toHaveAttribute('min', '0.06')
     expect(slider('Gloves')).toHaveAttribute('max', '0.8')
     expect(slider('Gloves')).toHaveAttribute('step', '0.001')
-    const wears = () =>
-      within(inPanel('Gloves').getByRole('group', { name: 'Wear' }))
-        .getAllByRole('button')
-        .map((b) => `${b.textContent} ${b.getAttribute('aria-label')}`)
-    expect(wears()).toEqual([
-      'FN Factory New',
-      'MW Minimal Wear',
-      'FT Field-Tested',
-      'WW Well-Worn',
-      'BS Battle-Scarred',
-    ])
-    expect(inPanel('Gloves').getByRole('button', { name: 'Factory New' })).toHaveAttribute('aria-pressed', 'true')
-    act(() => {
-      fireEvent.click(inPanel('Gloves').getByRole('button', { name: 'Battle-Scarred' }))
-    })
-    expect(loadsOf(posts)).toHaveLength(1)
-    expect(loadsOf(posts)[0].combo.gloves_float).toBe('0.625')
-    expect(inPanel('Gloves').getByRole('button', { name: 'Battle-Scarred' })).toHaveAttribute('aria-pressed', 'true')
-    viewer.loaded(loadsOf(posts)[0].id)
-    await withKarambit('Fade', posts)
-    openLook('Knife')
-    const knifeWears = within(inPanel('Knife').getByRole('group', { name: 'Wear' })).getAllByRole('button')
-    expect(knifeWears.map((b) => b.getAttribute('aria-label'))).toEqual(['Factory New', 'Minimal Wear'])
-    await withKarambit('Rust Coat', posts)
-    openLook('Knife')
-    const rustWears = within(inPanel('Knife').getByRole('group', { name: 'Wear' })).getAllByRole('button')
-    expect(rustWears.map((b) => b.getAttribute('aria-label'))).toEqual(['Well-Worn', 'Battle-Scarred'])
+    await withKarambit('Fade', recordPosts())
+    expect(slider('Knife')).toHaveAttribute('min', '0')
+    expect(slider('Knife')).toHaveAttribute('max', '0.08')
   })
 
-  it('shows the float with three decimals and its wear name', async () => {
+  it('show the float, with its wear name for screen readers only', async () => {
     await drawnPlayground()
-    openLook('Gloves')
-    expect(inPanel('Gloves').getByText('0.060 · Factory New')).toBeInTheDocument()
+    expect(looks('Gloves')).toHaveTextContent('0.060')
     release('Gloves', '0.15')
-    expect(inPanel('Gloves').getByText('0.150 · Field-Tested')).toBeInTheDocument()
+    expect(looks('Gloves')).toHaveTextContent('0.150')
+    expect(looks('Gloves')).not.toHaveTextContent('Field-Tested')
     expect(slider('Gloves')).toHaveAttribute('aria-valuetext', '0.150, Field-Tested')
   })
 
-  it('draws the slider’s float on release only, in the same iframe with the visitor’s agent', async () => {
+  it('draw the slider’s float on release only, in the same iframe with the visitor’s agent', async () => {
     await drawnPlayground()
     const iframe = frame()
     const posts = recordPosts()
     await userEvent.click(inWindow().getByRole('button', { name: /^Agent/ }))
     await userEvent.click(inWindow().getAllByRole('option', { name: /Bloody Darryl/ })[0])
     viewer.loaded((await nextLoad(posts)).id)
-    openLook('Gloves')
     fireEvent.pointerDown(slider('Gloves'))
     fireEvent.change(slider('Gloves'), { target: { value: '0.3' } })
     fireEvent.change(slider('Gloves'), { target: { value: '0.42' } })
     expect(loadsOf(posts)).toHaveLength(1)
-    // The readout follows the drag.
-    expect(inPanel('Gloves').getByText('0.420 · Well-Worn')).toBeInTheDocument()
+    // The number follows the drag.
+    expect(looks('Gloves')).toHaveTextContent('0.420')
     act(() => {
       fireEvent.pointerUp(document)
     })
@@ -736,10 +679,9 @@ describe('wear and pattern', () => {
     expect(loadsOf(posts)[1].combo).toEqual({ ...Object.fromEntries(fields), agent: '4613' })
   })
 
-  it('draws keyboard steps on the slider 400 ms after the last key', async () => {
+  it('draw keyboard steps on the slider 400 ms after the last key', async () => {
     await drawnPlayground()
     const posts = recordPosts()
-    openLook('Gloves')
     fakeTimers()
     for (const value of ['0.061', '0.062', '0.063']) fireEvent.change(slider('Gloves'), { target: { value } })
     act(() => {
@@ -753,14 +695,11 @@ describe('wear and pattern', () => {
     expect(loadsOf(posts)[0].combo.gloves_float).toBe('0.063')
   })
 
-  it('takes a typed seed from 0 to 1000, and never sends a seed of 0', async () => {
+  it('take a typed seed from 0 to 1000, and never send a seed of 0', async () => {
     await drawnPlayground()
     const posts = recordPosts()
-    openLook('Gloves')
     const type = (text: string, how: 'Enter' | 'blur') => {
-      fireEvent.change(seedField('Gloves'), { target: { value: text } })
-      if (how === 'Enter') fireEvent.keyDown(seedField('Gloves'), { key: 'Enter' })
-      else fireEvent.blur(seedField('Gloves'))
+      typeSeed('Gloves', text, how)
       const last = loadsOf(posts).at(-1)
       if (last) viewer.loaded(last.id)
     }
@@ -783,76 +722,14 @@ describe('wear and pattern', () => {
     expect(loadsOf(posts)).toHaveLength(3)
   })
 
-  it('steps the seed with − and +, drawn 300 ms after the last press', async () => {
+  it('say what loads, from 600 ms; swaps keep 250 ms', async () => {
     await drawnPlayground()
     const posts = recordPosts()
-    openLook('Gloves')
-    fakeTimers()
-    const plus = inPanel('Gloves').getByRole('button', { name: 'Next pattern' })
-    for (let i = 0; i < 3; i++) fireEvent.click(plus)
-    expect(seedField('Gloves')).toHaveValue('3')
-    act(() => {
-      vi.advanceTimersByTime(299)
-    })
-    expect(loadsOf(posts)).toHaveLength(0)
-    act(() => {
-      vi.advanceTimersByTime(1)
-    })
-    expect(loadsOf(posts)).toHaveLength(1)
-    expect(loadsOf(posts)[0].combo.gloves_seed).toBe('3')
-    viewer.loaded(loadsOf(posts)[0].id)
-    const minus = inPanel('Gloves').getByRole('button', { name: 'Previous pattern' })
-    for (let i = 0; i < 5; i++) fireEvent.click(minus)
-    act(() => {
-      vi.advanceTimersByTime(300)
-    })
-    expect(seedField('Gloves')).toHaveValue('0')
-    expect(loadsOf(posts).at(-1)!.combo).not.toHaveProperty('gloves_seed')
-  })
-
-  it('picks a random seed other than the current one, at once', async () => {
-    await drawnPlayground()
-    const posts = recordPosts()
-    openLook('Gloves')
-    vi.spyOn(Math, 'random').mockReturnValue(0.5)
-    act(() => {
-      fireEvent.click(inPanel('Gloves').getByRole('button', { name: 'Random pattern' }))
-    })
-    vi.mocked(Math.random).mockRestore()
-    expect(loadsOf(posts)).toHaveLength(1)
-    expect(loadsOf(posts)[0].combo.gloves_seed).toBe('501')
-    expect(seedField('Gloves')).toHaveValue('501')
-  })
-
-  it('offers the knife’s named patterns, and none for gloves', async () => {
-    await drawnPlayground()
-    const posts = recordPosts()
-    await withKarambit('Case Hardened', posts)
-    openLook('Knife')
-    const named = within(inPanel('Knife').getByRole('group', { name: 'Named patterns' })).getAllByRole('button')
-    expect(named.map((b) => b.textContent)).toEqual(
-      seeds.knives['case-hardened'].karambit.map(([name, seed]) => `${name} · ${seed}`),
-    )
-    act(() => {
-      fireEvent.click(inPanel('Knife').getByRole('button', { name: 'Blue Gem · 387' }))
-    })
-    expect(loadsOf(posts).at(-1)!.combo.knife_seed).toBe('387')
-    expect(inPanel('Knife').getByRole('button', { name: 'Blue Gem · 387' })).toHaveAttribute('aria-pressed', 'true')
-    openLook('Gloves')
-    expect(inPanel('Gloves').queryByRole('group', { name: 'Named patterns' })).toBeNull()
-  })
-
-  it('says what loads, from 600 ms; swaps keep 250 ms', async () => {
-    await drawnPlayground()
-    const posts = recordPosts()
-    openLook('Gloves')
     release('Gloves', '0.3')
     expect(within(changeLoader()!).getByText('Loading the wear…')).toBeInTheDocument()
     expect(changeLoader()).toHaveClass('[animation:change-loader-in_150ms_ease-out_600ms_both]')
     viewer.loaded(loadsOf(posts).at(-1)!.id)
-    act(() => {
-      fireEvent.click(inPanel('Gloves').getByRole('button', { name: 'Random pattern' }))
-    })
+    typeSeed('Gloves', '42')
     expect(within(changeLoader()!).getByText('Loading the pattern…')).toBeInTheDocument()
     expect(changeLoader()).toHaveClass('[animation:change-loader-in_150ms_ease-out_600ms_both]')
     viewer.loaded(loadsOf(posts).at(-1)!.id)
@@ -862,117 +739,81 @@ describe('wear and pattern', () => {
     expect(changeLoader()).toHaveClass('[animation:change-loader-in_150ms_ease-out_250ms_both]')
   })
 
-  it('stays usable while its own change loads, and waits during a swap', async () => {
+  it('stay usable while their own change loads, and wait during a swap', async () => {
     await drawnPlayground()
     const posts = recordPosts()
-    openLook('Gloves')
     release('Gloves', '0.3')
     expect(slider('Gloves')).toBeEnabled()
     expect(chooser('Gloves')).toBeDisabled()
-    act(() => {
-      fireEvent.click(inPanel('Gloves').getByRole('button', { name: 'Battle-Scarred' }))
-    })
+    release('Gloves', '0.6')
     expect(loadsOf(posts)).toHaveLength(2)
     // The first load's events change nothing: the newer one supersedes it.
     viewer.loaded(loadsOf(posts)[0].id)
-    expect(changeLoader()).toHaveAttribute('data-change-loader')
     expect(within(changeLoader()!).getByText('Loading the wear…')).toBeInTheDocument()
     viewer.loaded(loadsOf(posts)[1].id)
     expect(chooser('Gloves')).toBeEnabled()
     await choose('Knife', 'Karambit', 'Fade')
     await nextLoad(posts, 3)
-    openLook('Gloves')
     expect(slider('Gloves')).toBeDisabled()
     expect(seedField('Gloves')).toBeDisabled()
   })
 
-  it('resets an item to its lowest float and seed 0', async () => {
+  it('carry the float over a swap, clamped, and reset the seed', async () => {
     await drawnPlayground()
     const posts = recordPosts()
-    openLook('Gloves')
-    release('Gloves', '0.5')
-    viewer.loaded(loadsOf(posts).at(-1)!.id)
-    fireEvent.change(seedField('Gloves'), { target: { value: '77' } })
-    fireEvent.keyDown(seedField('Gloves'), { key: 'Enter' })
-    viewer.loaded(loadsOf(posts).at(-1)!.id)
-    act(() => {
-      fireEvent.click(inPanel('Gloves').getByRole('button', { name: 'Reset' }))
-    })
-    const reset = loadsOf(posts).at(-1)!.combo
-    expect(reset.gloves_float).toBe('0.06')
-    expect(reset).not.toHaveProperty('gloves_seed')
-    expect(within(changeLoader()!).getByText('Loading the gloves…')).toBeInTheDocument()
-  })
-
-  it('carries the float over a swap, clamped, and resets the seed', async () => {
-    await drawnPlayground()
-    const posts = recordPosts()
-    openLook('Gloves')
     release('Gloves', '0.7')
     viewer.loaded(loadsOf(posts).at(-1)!.id)
-    fireEvent.change(seedField('Gloves'), { target: { value: '5' } })
-    fireEvent.keyDown(seedField('Gloves'), { key: 'Enter' })
+    typeSeed('Gloves', '5')
     viewer.loaded(loadsOf(posts).at(-1)!.id)
     await choose('Gloves', 'Moto Gloves', 'Spearmint')
     const moto = await nextLoad(posts, 3)
     expect(moto.combo.gloves_float).toBe('0.7')
     expect(moto.combo).not.toHaveProperty('gloves_seed')
+    expect(seedField('Gloves')).toHaveValue('0')
     viewer.loaded(moto.id)
     await withKarambit('Case Hardened', posts)
-    openLook('Knife')
     release('Knife', '0.5')
     viewer.loaded(loadsOf(posts).at(-1)!.id)
     const fade = await withKarambit('Fade', posts)
     expect(fade.combo.knife_float).toBe('0.08')
     // Gloves keep theirs.
     expect(fade.combo.gloves_float).toBe('0.7')
-    openLook('Knife')
     const vanilla = await withKarambit('Vanilla', posts)
     expect(vanilla.combo).not.toHaveProperty('knife_float')
     expect(vanilla.combo).not.toHaveProperty('knife_seed')
-    expect(lookPanel('Knife')).toBeNull()
-    expect(lookToggle('Knife')).toBeNull()
+    expect(looks('Knife')).toBeNull()
   })
 
-  it('starts a new attempt with the visitor’s values after a failed change', async () => {
+  it('start a new attempt with the visitor’s values after a failed change', async () => {
     await drawnPlayground()
     const posts = recordPosts()
     const first = frame()
-    openLook('Gloves')
     release('Gloves', '0.3')
     viewer.error('assets-unavailable', true, 'From the viewer.', { id: loadsOf(posts)[0].id, kept: false })
     expect(inWindow().getByText('The 3D view could not be loaded.', VISIBLE)).toBeInTheDocument()
-    // The panel stays open, and its next change starts a new attempt.
-    expect(lookPanel('Gloves')).toBeInTheDocument()
-    act(() => {
-      fireEvent.click(inPanel('Gloves').getByRole('button', { name: 'Battle-Scarred' }))
-    })
+    expect(slider('Gloves')).toBeEnabled()
+    release('Gloves', '0.625')
     await waitFor(() => expect(frames()).toHaveLength(1))
     expect(frame()).not.toBe(first)
     expect(new URL(frame().src).searchParams.get('gloves_float')).toBe('0.625')
   })
 
-  it('keeps nothing in the address or the browser', async () => {
+  it('keep nothing in the address or the browser', async () => {
     const site = await drawnPlayground()
-    openLook('Gloves')
     release('Gloves', '0.3')
-    act(() => {
-      fireEvent.click(inPanel('Gloves').getByRole('button', { name: 'Random pattern' }))
-    })
+    typeSeed('Gloves', '77')
     expect(site.url()).toBe('/')
     expect(window.localStorage).toHaveLength(0)
     expect(window.sessionStorage).toHaveLength(0)
     expect(document.cookie).toBe('')
   })
 
-  it('gives every control 44 px on a phone and its hover look on focus, with no ring', async () => {
+  it('are 44 px tall on a phone, with their hover look on focus and no ring', async () => {
     await drawnPlayground()
     await withKarambit('Case Hardened', recordPosts())
-    openLook('Knife')
-    const controls = [lookToggle('Knife')!, ...inPanel('Knife').getAllByRole('button'), slider('Knife'), seedField('Knife')]
-    for (const control of controls) {
+    for (const control of [slider('Gloves'), seedField('Gloves'), slider('Knife'), seedField('Knife')]) {
       const classes = control.className.split(/\s+/)
-      expect(classes, control.getAttribute('aria-label') ?? control.textContent ?? '').toContain('min-h-11')
+      expect(classes).toContain('min-h-11')
       expect(classes.filter((c) => /(^|:)(outline|ring)/.test(c))).toEqual([])
       const hover = classes.filter((c) => c.startsWith('hover:')).map((c) => c.slice('hover:'.length))
       const focus = classes.filter((c) => c.startsWith('focus-visible:')).map((c) => c.slice('focus-visible:'.length))
