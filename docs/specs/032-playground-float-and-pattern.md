@@ -300,7 +300,7 @@ Website tests run with `npm test` in `website/`. `Playground.test.tsx` is `websi
 
 - **Chunks** (criterion 16), `npm run build`, gzipped as Vite reports it:
   - the main chunk: 138.83 kB on `main`, 138.80 kB here;
-  - the playground's chunk: 6.00 kB on `main`, 6.99 kB here (+0.99 kB, under 4 kB);
+  - the playground's chunk: 6.00 kB on `main`, 7.10 kB here (+1.10 kB, under 4 kB);
   - the window's shared chunk: 16.78 kB on `main`, 16.96 kB here.
 - **Change times** (criterion 18), on the dev server with the hosted viewer, in a headless desktop Chrome on a fast Mac, from the change to `cs3d:loaded`. These were measured with the panel; the controls send the same loads.
   - At 1440 × 900: gloves wear 0.18 and 0.26 s, gloves pattern 0.18 and 0.24 s; knife (Karambit \| Case Hardened) wear 0.35 s, pattern 0.39 and 0.40 s.
