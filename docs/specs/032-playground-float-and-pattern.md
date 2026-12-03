@@ -1,6 +1,6 @@
 # 032: Float and pattern in the playground
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website (with one export file from the API's pattern tooling)
@@ -269,7 +269,62 @@ None. On 3 December the owner accepted the draft's answers to Q1 to Q8, except Q
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+### Criteria and tests
+
+Website tests run with `npm test` in `website/`; `Playground.test.tsx` is `website/src/pages/Playground.test.tsx`, the others are in `website/src/viewer/`. API tests are `api/tests/patterns/test_export.py::<test>`, run with `uv run pytest`.
+
+| # | Covered by |
+| --- | --- |
+| 1 | `Playground.test.tsx:615` (outer side, 44 px, none for a Vanilla knife, the knife's after a swap), `:960` |
+| 2 | `Playground.test.tsx:627` (after the chooser row, before the controls, outside the view; its button and Escape close it, focus back on the button), `:648` (never with a picker, one side at a time) |
+| 3 | `Playground.test.tsx:662` (Sport Gloves: 0.06, 0.8, 0.001, five chips, BS sends 0.625; Fade: FN and MW; Rust Coat: WW and BS); `wear.test.ts:19` (every range of Context, with each chip's value), `:33` |
+| 4 | `Playground.test.tsx:698` |
+| 5 | `Playground.test.tsx:707` (nothing during the drag, one load on release, same iframe, other fields and the agent unchanged), `:731` (keys: one load 400 ms after the last) |
+| 6 | `Playground.test.tsx:748` (1500, −3, 12.6, empty, not a number; Enter and blur), `:778` ("−" and "+", one load 300 ms after the last press), `:805` (Random); `wear.test.ts:61`, `:70`, `:77` |
+| 7 | `Playground.test.tsx:819`; `pair.test.ts:109` |
+| 8 | `Playground.test.tsx:837` (see Deviations, 1) |
+| 9 | `Playground.test.tsx:857` |
+| 10 | `Playground.test.tsx:140`, `:188` (the starting pair's address), the existing swap and agent tests (`:256` to `:331`) unchanged in what they check; `:748` and `pair.test.ts:96` (a seed of 0 never sent) |
+| 11 | `Playground.test.tsx:178` (no counts or finish file from opening to several swaps), `:331` (a published pair at its lowest float, no seed, link or rating), `:140`, `:881` (Reset) |
+| 12 | `Playground.test.tsx:899`; `pair.test.ts:89` |
+| 13 | `Playground.test.tsx:929` |
+| 14 | `Playground.test.tsx:947`, `:202` |
+| 15 | `test_seeds_export_lists_each_knife_finish_and_type_with_its_groups`, `test_seeds_export_leaves_out_glove_groups`, `test_the_committed_seeds_file_has_every_knife_groups_seeds`, `test_check_fails_on_a_stale_or_missing_seeds_export`, `test_export_is_up_to_date`; `pair.test.ts:24` (the website's cross-check, seen failing on a made-up knife type) |
+| 16 | Builds of `main` (`cf8ccfb`) and this branch, below |
+| 17 | 538 tests pass. `git diff origin/main --stat` lists no test file of the card window, its controls or the combos pages. The playground's library tests changed as the criterion says, and `library.test.ts` is deleted with `library.ts` |
+| 18 | Manual, 3 December (below) |
+
+### Measurements
+
+- **Chunks** (criterion 16), `npm run build`, gzipped as Vite reports it: the main chunk 138.83 kB on `main`, 138.79 kB here (−0.04 kB). The playground's chunk is 6.00 kB on `main` and 8.75 kB here (+2.75 kB, under 4 kB), with `pattern-seeds.json` in it and nowhere else. The window's shared chunk grew from 16.78 to 16.96 kB.
+- **Change times** (criterion 18), on the dev server with the hosted viewer, in a headless desktop Chrome on a fast Mac, from the click to `cs3d:loaded`:
+  - at 1440 × 900: gloves wear 0.18 and 0.26 s, gloves pattern 0.18 and 0.24 s; knife (Karambit \| Case Hardened) wear 0.35 s, pattern 0.39 and 0.40 s;
+  - at 375 × 812 with phone emulation (same CPU): gloves 0.19 to 0.25 s, knife 0.34 to 0.42 s.
+
+  All of them are under the loader's 600 ms, so on this machine no loader shows for a wear or pattern change.
+- **Manual check** (criterion 18), 3 December, in the same headless Chrome:
+  - At 1440 × 900, the panel sits under its own side, 384 px wide, below the view without overlapping it, with no sideways scroll. A mouse drag on the slider sent one load, on release.
+  - At 375 × 812 with phone emulation and touch, the panel takes the row's width under the view. Every control in it, and the sliders button, is 44 px tall, and there's no sideways scroll. A touch drag sent one load, on release.
+  - No console errors.
+  - Not checked: a real phone, and the app's own browser window. The session's browser pane couldn't be shown, so the check ran in a separate headless Chrome with a throwaway profile.
+
+### Deviations
+
+1. **Criterion 8's check (3 December, needs the owner's agreement).** The criterion asks for the loader to be absent at 599 ms and present at 600 ms with fake timers. The delay is a CSS animation delay, as spec 031 built it for 250 ms, and jsdom runs no CSS. So the test checks the loader's animation class (`600ms` for wear and pattern, `250ms` for a swap), as spec 031's tests do. The 600 ms itself is checked by the build keeping the class, and by the manual check, where no wear or pattern change showed the loader.
+2. **Phone layout (3 December).** R3 lists the rows. On a 375 px phone, five wear chips and "Reset" didn't fit one row, and the pattern row ran past the panel's edge. So below 768 px wide:
+   - the wear chips share the row's width evenly, with "Reset" at its end;
+   - "Random" shows its icon only (its name stays "Random pattern").
+
+   The named patterns wrap rather than scroll at every width, so a long group name is never cut off. Nothing else changes.
+3. **"From 768 px wide"** uses the window's `roomy` variant (768 px wide and 500 px tall), like the rest of the window and the chooser. On a phone held sideways the panel takes the row's width.
+4. **Removed with the library check:** `library.ts` and its tests, and two pieces only it used: `Standby` (the view's picture while a pair was looked up) and the shell's `headerExtra` slot.
+5. **The map in criterion 5.** The viewer offers only Vertigo, so the test keeps the visitor's agent. The map goes through the same request as the agent.
+
+### Follow-ups
+
+- **Narrow choice buttons on a phone.** With the sliders button beside it, a choice button is 112 px wide at 375 px, picture included, so its text truncates to "Sport …" over "Hed…". The spec estimated about 130 px for the name. Hiding the finish picture in the choice buttons below 768 px would give the name about 50 px more. That is the owner's call.
+- The API's database-backed tests (`tests/patterns/test_data.py`'s import checks and the other suites) were not run locally. CI runs the full API suite.
+- A check on a real phone.
 
 ## Audit
 
