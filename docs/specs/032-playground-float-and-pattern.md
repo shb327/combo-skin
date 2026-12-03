@@ -1,6 +1,6 @@
 # 032: Float and pattern in the playground
 
-**Status:** Draft
+**Status:** Approved
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website (with one export file from the API's pattern tooling)
