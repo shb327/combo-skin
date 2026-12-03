@@ -277,23 +277,23 @@ Website tests run with `npm test` in `website/`. `Playground.test.tsx` is `websi
 
 | # | Covered by |
 | --- | --- |
-| 1 | Replaced by Deviations, 7: `Playground.test.tsx:615` (each item's float box and pattern box beside its choice, toward the middle, each a box in the choices' look; none for a Vanilla knife; no sliders button), `:848` (44 px), `:643` (no pictures in the choices on a phone, Deviations, 6) |
+| 1 | Replaced by Deviations, 7: `Playground.test.tsx:615` (each item's float box and pattern box beside its choice, toward the middle, each a box in the choices' look; none for a Vanilla knife; no sliders button), `:860` (44 px), `:655` (no pictures in the choices on a phone, Deviations, 6), `:643` (a Vanilla knife keeps its share of the row) |
 | 2 | Replaced by Deviations, 7: there is no panel to open; `:615` checks that none exists |
-| 3 | `Playground.test.tsx:651` (Sport Gloves: 0.06, 0.8, 0.001; Fade: 0 and 0.08). Wear chips dropped (Deviations, 7) |
-| 4 | `Playground.test.tsx:661`: the float shows under "Float" ("0.150"); its wear name is only in `aria-valuetext` ("0.150, Field-Tested"), not shown (Deviations, 7); `wear.test.ts:5`, `:25` |
-| 5 | `Playground.test.tsx:670` (nothing during the drag, one load on release, same iframe, the other fields and the agent unchanged), `:693` (keys: one load 400 ms after the last) |
-| 6 | `Playground.test.tsx:709` (1500, −3, 12.6, empty, not a number; Enter and blur), `:736` ("−" and "+", one load 300 ms after the last press); `wear.test.ts:33`, `:42`. "Random" dropped |
+| 3 | `Playground.test.tsx:663` (Sport Gloves: 0.06, 0.8, 0.001; Fade: 0 and 0.08). Wear chips dropped (Deviations, 7) |
+| 4 | `Playground.test.tsx:673`: the float shows under "Float" ("0.150"); its wear name is only in `aria-valuetext` ("0.150, Field-Tested"), not shown (Deviations, 7); `wear.test.ts:5`, `:25` |
+| 5 | `Playground.test.tsx:682` (nothing during the drag, one load on release, same iframe, the other fields and the agent unchanged), `:705` (keys: one load 400 ms after the last) |
+| 6 | `Playground.test.tsx:721` (1500, −3, 12.6, empty, not a number; Enter and blur), `:748` ("−" and "+", one load 300 ms after the last press); `wear.test.ts:33`, `:42`. "Random" dropped |
 | 7 | Dropped with the named patterns (Deviations, 7); `:615` checks that none shows |
-| 8 | `Playground.test.tsx:762` (see Deviations, 1) |
-| 9 | `Playground.test.tsx:779` |
-| 10 | `Playground.test.tsx:139`, `:187` (the starting pair's address), the existing swap and agent tests (`:255` to `:330`) unchanged in what they check; `:709` and `pair.test.ts:85` (a seed of 0 never sent) |
+| 8 | `Playground.test.tsx:774` (see Deviations, 1) |
+| 9 | `Playground.test.tsx:791` |
+| 10 | `Playground.test.tsx:139`, `:187` (the starting pair's address), the existing swap and agent tests (`:255` to `:330`) unchanged in what they check; `:721` and `pair.test.ts:85` (a seed of 0 never sent) |
 | 11 | `Playground.test.tsx:177` (no counts or finish file from opening to several swaps), `:330` (a published pair at its lowest float, no seed, link or rating), `:139`. "Reset" dropped |
-| 12 | `Playground.test.tsx:798`; `pair.test.ts:78` |
-| 13 | `Playground.test.tsx:824` |
-| 14 | `Playground.test.tsx:838`, `:201` |
+| 12 | `Playground.test.tsx:810`; `pair.test.ts:78` |
+| 13 | `Playground.test.tsx:836` |
+| 14 | `Playground.test.tsx:850`, `:201` |
 | 15 | Dropped with the named patterns: `git diff origin/main -- api` is empty, and `website/src/data/pattern-seeds.json` doesn't exist |
 | 16 | Builds of `main` (`cf8ccfb`) and this branch, below |
-| 17 | 521 tests pass. `git diff origin/main --stat` lists no test file of the card window, its controls or the combos pages. The playground's library tests changed as the criterion says, and `library.test.ts` is deleted with `library.ts` |
+| 17 | 522 tests pass. `git diff origin/main --stat` lists no test file of the card window, its controls or the combos pages. The playground's library tests changed as the criterion says, and `library.test.ts` is deleted with `library.ts` |
 | 18 | Manual, 3 December (below) |
 
 ### Measurements
@@ -328,7 +328,7 @@ Website tests run with `npm test` in `website/`. `Playground.test.tsx` is `websi
    - a float box: a slider over the finish's range, with "Float" over the value;
    - a pattern box: "−", the seed field with "Pattern" over it, and "+".
 
-   A Vanilla knife has none. The choices and boxes fill the width under the view:
+   A Vanilla knife has none, and keeps its share of the one-row layout empty, so the gloves' boxes keep their width instead of stretching across it (owner's request, the same day). The choices and boxes fill the width under the view:
    - from 1536 px wide, in one row: Gloves, its boxes, the knife's boxes, Knife. The float boxes stretch, and the choice buttons are 208 px;
    - below that, each choice takes half the row, with its boxes under it, side by side where they fit and stacked on a phone.
 

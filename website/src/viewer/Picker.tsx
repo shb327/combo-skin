@@ -80,8 +80,13 @@ export function Chooser({
     <div className="grid grid-cols-2 gap-2 mb-2 2xl:flex 2xl:items-center">
       {button('gloves', 'order-1 2xl:order-none 2xl:w-52 2xl:shrink-0')}
       {looks.gloves?.('order-3 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')}
-      {looks.knife?.('order-4 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')}
-      {button('knife', `order-2 2xl:order-none 2xl:w-52 2xl:shrink-0 ${looks.knife ? '' : '2xl:ml-auto'}`)}
+      {looks.knife ? (
+        looks.knife('order-4 2xl:order-none 2xl:flex-1 2xl:flex-nowrap')
+      ) : (
+        // A Vanilla knife keeps its share of the row, so the gloves' boxes keep their width.
+        <div data-look-spacer aria-hidden="true" className="hidden 2xl:block 2xl:flex-1" />
+      )}
+      {button('knife', 'order-2 2xl:order-none 2xl:w-52 2xl:shrink-0')}
     </div>
   )
 }

@@ -640,6 +640,18 @@ describe('float and pattern', () => {
     }
   })
 
+  it('keep a Vanilla knife’s place in the row, so the gloves’ boxes don’t stretch across it', async () => {
+    await drawnPlayground()
+    const spacer = () => windowElement().querySelector('[data-look-spacer]')
+    // In the one-row layout the spacer takes the knife's share; below it, it isn't drawn.
+    expect(spacer()).toHaveClass('hidden', '2xl:block', '2xl:flex-1')
+    expect(spacer()).toHaveAttribute('aria-hidden', 'true')
+    expect(follows(looks('Gloves')!, spacer()!)).toBe(true)
+    expect(follows(spacer()!, chooser('Knife'))).toBe(true)
+    await withKarambit('Case Hardened', recordPosts())
+    expect(spacer()).toBeNull()
+  })
+
   it('leaves the choices’ finish pictures out on a phone, so their names have room', async () => {
     await drawnPlayground()
     for (const side of ['Gloves', 'Knife'] as const) {
