@@ -92,8 +92,9 @@ export function LookControls({
     timer.current = setTimeout(() => commit(next), ms)
   }
 
+  // From the latest shown look, not this render's: several events may come before React renders.
   const onSlide = (value: number) => {
-    const next = { ...shown, float: clampFloat(value, range) }
+    const next = { ...latest.current.shown, float: clampFloat(value, range) }
     // A drag is sent when let go (live: drawn as it moves); keys once they pause (live: each one).
     if (dragging.current) {
       show(next)
@@ -103,7 +104,8 @@ export function LookControls({
   }
 
   const step = (by: number) => {
-    const next = { ...shown, seed: stepSeed(shown.seed, by) }
+    const current = latest.current.shown
+    const next = { ...current, seed: stepSeed(current.seed, by) }
     if (live) commit(next)
     else later(next, STEPS_MS)
   }

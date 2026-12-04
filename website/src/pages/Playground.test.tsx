@@ -973,6 +973,18 @@ describe('live float and pattern', () => {
     expect(loadsOf(posts)).toHaveLength(0)
   })
 
+  it('counts every press of + even when they come before the page draws again', async () => {
+    await livePlayground()
+    const posts = recordPosts()
+    const plus = inLooks('Gloves').getByRole('button', { name: 'Next pattern' })
+    act(() => {
+      for (let i = 0; i < 3; i++) plus.click()
+    })
+    viewer.lookDrawn(lastLook(posts).id)
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '3' })
+    expect(seedField('Gloves')).toHaveValue('3')
+  })
+
   it('disables nothing while a change is in flight, and later loads carry the looks', async () => {
     await livePlayground()
     const posts = recordPosts()
