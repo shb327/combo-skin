@@ -305,6 +305,8 @@ Also: `features.test.ts:41` (`look` read from `cs3d:ready`), `messages.test.ts:6
 5. **Fixed while building:** three "+" presses handled before React drew again each counted from the same seed (seen in the manual check with three clicks in one task). The steps now count from the latest value (`Playground.test.tsx:976`).
 6. **Long press on "−" and "+" (R20, criterion 18), added at the owner's request on 4 December** after trying the build. Without `look`, held steps only update the boxes and one load follows 300 ms after letting go, so a hold never loads part-way (the 300 ms wait would otherwise end before the first repeat at 400 ms).
 
+7. **The teaser's dark fade reaches further down on wide screens (owner's request, 4 December)**, outside this spec's subject but on its branch: from 1536 px wide the dark top of the home section's picture runs to just under half of it (`2xl:pb-48`, the middle stop at 55%), where it used to fade out a little below the button. Narrower, the picture is shorter and the fade stays as it was, so it never darkens the gloves. Checked by `Playground.test.tsx` ("darkens the picture further down") and in the browser at 1920 × 1080 and 1440 × 900.
+
 ### Follow-ups
 
 - Deploy the viewer's branch, then repeat criterion 15 against the hosted viewer and on a real phone, with how a gloves drag feels written down.
