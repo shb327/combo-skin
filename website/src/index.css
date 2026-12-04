@@ -8,6 +8,25 @@
 @custom-variant roomy (@media (min-width: 768px) and (min-height: 500px));
 @custom-variant short (@media (max-height: 499px));
 
+/* The playground teaser's dark top: held dark behind the heading, then eased out to nothing
+   (smoothstep), so no line shows where a fade with a middle stop would bend. */
+@utility teaser-fade {
+  background-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.95) 0%,
+    rgb(0 0 0 / 0.95) 10%,
+    rgb(0 0 0 / 0.941) 20%,
+    rgb(0 0 0 / 0.872) 30%,
+    rgb(0 0 0 / 0.752) 40%,
+    rgb(0 0 0 / 0.599) 50%,
+    rgb(0 0 0 / 0.433) 60%,
+    rgb(0 0 0 / 0.271) 70%,
+    rgb(0 0 0 / 0.133) 80%,
+    rgb(0 0 0 / 0.036) 90%,
+    rgb(0 0 0 / 0) 100%
+  );
+}
+
 @theme {
   --color-background: #0A0A0C;
   --color-accent: #00DE12;

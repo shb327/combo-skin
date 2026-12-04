@@ -428,13 +428,15 @@ describe('the teaser until the first frame', () => {
     })
   }
 
-  it('darkens the picture further down on wide screens, where it is tall enough', () => {
+  it('darkens the picture with a smooth fade, further down on wide screens', () => {
     stubWebGL2()
     home()
     const fade = tryIt().parentElement!
-    expect(fade).toHaveClass('md:bg-gradient-to-b', 'md:from-black/95', 'md:via-black/75', 'md:to-transparent')
+    // An eased fade (index.css), with no middle stop to show as a line.
+    expect(fade).toHaveClass('md:teaser-fade')
+    expect(fade.className).not.toMatch(/(^|\s)(md:|2xl:)?(via|from|to)-/)
     // Down to under half of a 16:9 picture from 1536 px wide; as before below that.
-    expect(fade).toHaveClass('md:pb-28', '2xl:pb-48', '2xl:via-55%')
+    expect(fade).toHaveClass('md:pb-28', '2xl:pb-48')
   })
 
   it('sits the button lower than before', () => {
