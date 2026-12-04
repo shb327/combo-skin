@@ -239,18 +239,18 @@ export function LookControls({
 /** A Vanilla knife's place beside its choice: the same two boxes, dimmed, saying it has no wear
  * or pattern, so the row keeps its shape. */
 export function NoLook({ className = '' }: { className?: string }) {
-  const value = 'text-sm text-white/50'
+  const value = 'text-sm text-white/60'
   return (
     <div data-look-none className={`flex flex-wrap gap-2 min-w-0 ${className}`}>
-      <div data-look-box className="flex flex-1 min-w-36 items-center justify-end h-11 px-3 rounded-lg bg-white/5">
+      <div data-look-box className="flex flex-1 min-w-36 items-center justify-end h-11 px-3 rounded-lg bg-white/8">
         <span className="flex flex-col items-end leading-tight">
-          <span className="text-xs text-white/40">Float</span>
+          <span className="text-xs text-white/50">Float</span>
           <span className={value}>No wear on Vanilla</span>
         </span>
       </div>
-      <div data-look-box className="flex flex-1 roomy:flex-none roomy:w-36 items-center justify-center h-11 rounded-lg bg-white/5">
+      <div data-look-box className="flex flex-1 roomy:flex-none roomy:w-36 items-center justify-center h-11 rounded-lg bg-white/8">
         <span className="flex flex-col items-center leading-tight">
-          <span className="text-xs text-white/40">Pattern</span>
+          <span className="text-xs text-white/50">Pattern</span>
           <span className={value}>None</span>
         </span>
       </div>

@@ -663,6 +663,10 @@ describe('float and pattern', () => {
     const boxes = none()!.querySelectorAll('[data-look-box]')
     expect(boxes).toHaveLength(2)
     for (const box of boxes) expect(box).toHaveClass('rounded-lg', 'h-11')
+    // A lighter gray than the page, a step under the boxes that can change.
+    for (const box of boxes) expect(box).toHaveClass('bg-white/8')
+    expect(within(none()!).getAllByText(/^(Float|Pattern)$/).every((label) => label.classList.contains('text-white/50'))).toBe(true)
+    expect(within(none()!).getByText('No wear on Vanilla')).toHaveClass('text-white/60')
     expect(boxes[0]).toHaveTextContent('Float')
     expect(boxes[0]).toHaveTextContent('No wear on Vanilla')
     expect(boxes[1]).toHaveTextContent('Pattern')

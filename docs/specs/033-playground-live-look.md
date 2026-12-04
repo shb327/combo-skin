@@ -307,6 +307,8 @@ Also: `features.test.ts:41` (`look` read from `cs3d:ready`), `messages.test.ts:6
 
 7. **The teaser's dark fade (owner's requests, 4 December)**, outside this spec's subject but on its branch. The dark top of the home section's picture was a three-stop fade (95% black, 75% at the middle, then clear), whose bend at the middle showed as a line. It is now one eased fade, `teaser-fade` in `index.css`: held dark behind the heading, then a smoothstep out to nothing, with no corner. From 1536 px wide it also runs further down, to about half of the picture (`2xl:pb-60`); narrower, the picture is shorter and the fade keeps its old length, so it never darkens the gloves. Checked by `Playground.test.tsx` ("darkens the picture with a smooth fade") and in the browser at 1920 × 1080.
 
+8. **A Vanilla knife's boxes a little brighter (owner's request, 4 December):** 8% white instead of 5%, their labels 50% instead of 40% and their values 60% instead of 50%; still a step under the boxes that can change (10%). `Playground.test.tsx` ("show a Vanilla knife's boxes").
+
 ### Follow-ups
 
 - Deploy the viewer's branch, then repeat criterion 15 against the hosted viewer and on a real phone, with how a gloves drag feels written down.
