@@ -70,7 +70,7 @@ export function PlaygroundSection() {
           <div data-teaser className="relative bg-background">
             <div className="bg-white/5">
               <TeaserImage className={PICTURE} />
-              <div className="p-4 md:absolute md:inset-x-0 md:top-0 md:px-10 md:pt-10 md:pb-28 md:text-center md:bg-gradient-to-b md:from-black/95 md:via-black/75 md:to-transparent">
+              <div className="p-4 md:absolute md:inset-x-0 md:top-0 md:px-10 md:pt-10 md:pb-28 2xl:pb-48 md:text-center md:bg-gradient-to-b md:from-black/95 md:via-black/75 2xl:via-55% md:to-transparent">
                 {heading}
                 <p className="text-white/80 text-base md:text-lg mt-4 md:max-w-xl md:mx-auto">{PLAYGROUND_LINE}</p>
                 {active ? (
