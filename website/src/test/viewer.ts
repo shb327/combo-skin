@@ -84,6 +84,8 @@ export function send(
 }
 
 export const ALL_FEATURES = ['attack', 'map', 'agents', 'input', 'keys', 'first-frame']
+/** A viewer that also draws float and pattern changes live (`cs3d:setLook`). */
+export const LIVE_FEATURES = [...ALL_FEATURES, 'look']
 export const VERTIGO = { id: 'de_vertigo', name: 'Vertigo' }
 /** Every agent of the website's list: the viewer has built them all. */
 export const BUILT_AGENTS = agentList.agents.map((agent) => agent.def_index)
@@ -118,6 +120,9 @@ export const viewer = {
     { id = null, kept }: { id?: string | null; kept?: boolean } = {},
   ) => send({ type: 'cs3d:error', id, code, message, retryable, ...(kept === undefined ? {} : { kept }) }),
   recovering: (id: string | null = null) => send({ type: 'cs3d:recovering', id, reason: 'context-lost', attempt: 1 }),
+  /** The answer to a `cs3d:setLook`: a frame with the look is drawn. */
+  lookDrawn: (id: string, fields: Record<string, unknown> = {}) =>
+    send({ type: 'cs3d:lookDrawn', id, combo: {}, ms: 16, ...fields }),
   key: (key = 'Escape', options?: Parameters<typeof send>[1]) => send({ type: 'cs3d:key', id: null, key }, options),
 }
 

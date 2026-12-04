@@ -11,10 +11,19 @@
  *
  * Time limits: `cs3d:ready` within 15 s of opening; then, while a load runs (the first, a
  * change of map or agent, or a reload after a lost GPU context), an event at least every 60 s;
- * none while a combo is drawn. */
+ * none while a combo is drawn.
+ *
+ * A live float or seed (`cs3d:setLook`, spec 033) goes one at a time: until the viewer answers
+ * (`cs3d:lookDrawn` or an error with its id), the next values wait, the latest of each field
+ * kept, so the viewer is never sent more than it draws. Any load's `cs3d:loaded` or error also
+ * frees the way, and a rebuild after a lost context takes what is waiting with it. A refusal,
+ * or no answer within 2 s, goes to `onLookFailed`. */
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import type { Capabilities } from './features'
 import { READY_MS, STALL_MS, VIEWER_ORIGIN, newId, readEvent, type Action } from './messages'
+
+/** How long a live float or seed may wait for its answer. */
+export const LOOK_MS = 2_000
 
 export interface LoadedEvent {
   ms: number | null
@@ -32,12 +41,16 @@ export interface ViewerHandlers {
    * it means; until the iframe goes, later events are still read. */
   onError(code: string, retryable: boolean, kept: boolean): void
   onKey(key: string): void
+  /** A live float or seed was refused, or never answered. */
+  onLookFailed?(): void
 }
 
 export interface ViewerCommands {
   /** Draws the same combo again with these fields (another map or agent). */
   load(fields: { combo: Record<string, string>; map?: string }): void
   play(action: Action): void
+  /** Draws these floats and seeds of the combo shown, live (`cs3d:setLook`). */
+  setLook(look: Record<string, string>): void
 }
 
 export function ComboViewer({
@@ -65,6 +78,7 @@ export function ComboViewer({
     () => ({
       load: (fields) => commands.current?.load(fields),
       play: (action) => commands.current?.play(action),
+      setLook: (look) => commands.current?.setLook(look),
     }),
     [],
   )
@@ -80,6 +94,10 @@ export function ComboViewer({
     let loading = true
     let drawn = false
     let stallTimer: ReturnType<typeof setTimeout> | undefined
+    /** The live look in flight, the values waiting for it to be answered, and its time limit. */
+    let lookId: string | null = null
+    let lookNext: Record<string, string> | null = null
+    let lookTimer: ReturnType<typeof setTimeout> | undefined
 
     const post = (message: Record<string, unknown>) => frame.contentWindow?.postMessage(message, VIEWER_ORIGIN)
     const timeout = () => {
@@ -87,7 +105,27 @@ export function ComboViewer({
       stopped = true
       clearTimeout(readyTimer)
       clearTimeout(stallTimer)
+      clearTimeout(lookTimer)
       latest.current.onError('timeout', true, false)
+    }
+    const sendLook = () => {
+      if (stopped || lookId || !lookNext) return
+      lookId = newId()
+      post({ type: 'cs3d:setLook', id: lookId, look: lookNext })
+      lookNext = null
+      lookTimer = setTimeout(() => lookFailed(), LOOK_MS)
+    }
+    /** The look in flight is answered, or a load took over: the next one may go. */
+    const lookDone = () => {
+      clearTimeout(lookTimer)
+      lookId = null
+      sendLook()
+    }
+    const lookFailed = () => {
+      clearTimeout(lookTimer)
+      lookId = null
+      lookNext = null
+      if (!stopped) latest.current.onLookFailed?.()
     }
     const readyTimer = setTimeout(timeout, READY_MS)
     // Restarts the 60 s limit, only once the viewer has answered and while a load runs.
@@ -100,6 +138,10 @@ export function ComboViewer({
     commands.current = {
       load(fields) {
         if (stopped) return
+        // The load carries the looks: nothing live is waited for any more.
+        clearTimeout(lookTimer)
+        lookId = null
+        lookNext = null
         load = newId()
         loading = true
         alive()
@@ -112,6 +154,11 @@ export function ComboViewer({
             ? { type: 'cs3d:inspect', id: newId() }
             : { type: 'cs3d:attack', id: newId(), attack: action },
         )
+      },
+      setLook(look) {
+        if (stopped) return
+        lookNext = { ...lookNext, ...look }
+        sendLook()
       },
     }
 
@@ -130,6 +177,11 @@ export function ComboViewer({
         if (message.id === null) latest.current.onKey(message.key)
         return
       }
+      if (lookId !== null && message.id === lookId) {
+        if (message.type === 'cs3d:lookDrawn') lookDone()
+        else if (message.type === 'cs3d:error') lookFailed()
+        return
+      }
       if (message.id !== load && message.id !== handshake) return
       switch (message.type) {
         case 'cs3d:state':
@@ -140,17 +192,26 @@ export function ComboViewer({
         case 'cs3d:recovering':
           loading = true
           alive()
+          // The viewer draws a look sent during its rebuild with it, and answers none: what is
+          // waiting goes now, and nothing is waited for.
+          clearTimeout(lookTimer)
+          lookId = null
+          if (lookNext) post({ type: 'cs3d:setLook', id: newId(), look: lookNext })
+          lookNext = null
           return latest.current.onRecovering()
         case 'cs3d:loaded':
           // Drawn: the viewer reports its own later failures; no time limit while it shows.
           loading = false
           clearTimeout(stallTimer)
+          if (lookId) lookDone()
           latest.current.onLoaded({ ms: message.ms, first: !drawn, actions: message.actions })
           drawn = true
           return
         case 'cs3d:error':
           loading = false
           clearTimeout(stallTimer)
+          clearTimeout(lookTimer)
+          lookId = null
           return latest.current.onError(message.code, message.retryable, message.kept)
       }
     }
@@ -167,6 +228,7 @@ export function ComboViewer({
       commands.current = null
       clearTimeout(readyTimer)
       clearTimeout(stallTimer)
+      clearTimeout(lookTimer)
       window.removeEventListener('message', onMessage)
       frame.removeEventListener('load', onLoad)
       frame.src = 'about:blank'

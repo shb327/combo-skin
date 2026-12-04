@@ -5,7 +5,9 @@
  *
  * A change is sent to the window once the visitor settles on it: the slider when let go (keys
  * 400 ms after the last), "−" and "+" 300 ms after the last press, the seed on Enter or on leaving
- * the field. */
+ * the field. With a viewer that draws them live (`live`, spec 033), a drag goes to `onLive` as it
+ * moves and to `onChange` when let go, and each key, "−" and "+" is sent at once; the seed field
+ * still waits for Enter or blur. */
 import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import type { Look } from './viewerItems'
@@ -33,7 +35,9 @@ export function LookControls({
   range,
   look,
   enabled,
+  live = false,
   onChange,
+  onLive,
   className = '',
 }: {
   side: Side
@@ -42,7 +46,11 @@ export function LookControls({
   look: Look
   /** False while a swap or a map or agent change loads. */
   enabled: boolean
+  /** The viewer draws floats and seeds live. */
+  live?: boolean
   onChange(look: Look): void
+  /** The look while dragging, with `live`: only the window hears it, not the playground's state. */
+  onLive?(look: Look): void
   className?: string
 }) {
   const label = LABELS[side]
@@ -55,9 +63,9 @@ export function LookControls({
     setShown(look)
     setSeedText(String(look.seed))
   }
-  const latest = useRef({ look, shown, onChange })
+  const latest = useRef({ look, shown, onChange, onLive })
   useEffect(() => {
-    latest.current = { look, shown, onChange }
+    latest.current = { look, shown, onChange, onLive }
   })
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const dragging = useRef(false)
@@ -86,12 +94,19 @@ export function LookControls({
 
   const onSlide = (value: number) => {
     const next = { ...shown, float: clampFloat(value, range) }
-    // A drag is sent when let go; keys once they pause.
-    if (dragging.current) show(next)
+    // A drag is sent when let go (live: drawn as it moves); keys once they pause (live: each one).
+    if (dragging.current) {
+      show(next)
+      if (live) latest.current.onLive?.(next)
+    } else if (live) commit(next)
     else later(next, KEYS_MS)
   }
 
-  const step = (by: number) => later({ ...shown, seed: stepSeed(shown.seed, by) }, STEPS_MS)
+  const step = (by: number) => {
+    const next = { ...shown, seed: stepSeed(shown.seed, by) }
+    if (live) commit(next)
+    else later(next, STEPS_MS)
+  }
 
   const onGrab = () => {
     dragging.current = true

@@ -3,9 +3,10 @@
  * a list, means none. Map names are the only text from the viewer the page shows, so they are
  * checked before they are offered. */
 
-export type Feature = 'attack' | 'map' | 'agents' | 'input' | 'keys' | 'first-frame'
+/** `look`: the float and seed of the combo shown change live, with `cs3d:setLook` (spec 033). */
+export type Feature = 'attack' | 'map' | 'agents' | 'input' | 'keys' | 'first-frame' | 'look'
 
-const FEATURES: readonly Feature[] = ['attack', 'map', 'agents', 'input', 'keys', 'first-frame']
+const FEATURES: readonly Feature[] = ['attack', 'map', 'agents', 'input', 'keys', 'first-frame', 'look']
 
 export interface MapChoice {
   id: string

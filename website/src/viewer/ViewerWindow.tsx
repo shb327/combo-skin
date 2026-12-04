@@ -336,6 +336,26 @@ const changed = (a: ViewTarget, b: ViewTarget, names: readonly (typeof FIELDS)[n
 const sameTarget = (a: ViewTarget, b: ViewTarget) => a.key === b.key && !changed(a, b, FIELDS)
 const sameRequest = (a: Request, b: Request) => sameTarget(a.target, b.target) && sameChoice(a.choice, b.choice)
 
+/** The fields a live change may change: each item's float and seed (spec 033). */
+const LOOK_FIELDS = ['knife_float', 'knife_seed', 'gloves_float', 'gloves_seed'] as const
+/** The same items, map and agent: only floats and seeds may differ (a Vanilla knife has neither). */
+const onlyLook = (a: Request, b: Request) =>
+  a.target.key === b.target.key &&
+  sameChoice(a.choice, b.choice) &&
+  !changed(a.target, b.target, ['knife', 'knife_paint', 'gloves', 'gloves_paint'])
+/** The floats and seeds of `next` that differ from `from`'s. A seed left out (0) is sent as 0, so
+ * the viewer doesn't keep the one before. */
+function lookFields(next: ViewTarget, from: ViewTarget): Record<string, string> {
+  const value = (target: ViewTarget, name: (typeof LOOK_FIELDS)[number]) =>
+    target.fields[name] ?? (name.endsWith('_seed') ? '0' : undefined)
+  const look: Record<string, string> = {}
+  for (const name of LOOK_FIELDS) {
+    const v = value(next, name)
+    if (v !== undefined && v !== value(from, name)) look[name] = v
+  }
+  return look
+}
+
 const WEAR_TEXT = 'Loading the wear…'
 const PATTERN_TEXT = 'Loading the pattern…'
 
@@ -351,7 +371,10 @@ function changeText(next: Request, from: Request): string {
   if (floats && seeds) return changed(a, b, ['gloves_float', 'gloves_seed']) ? 'Loading the gloves…' : 'Loading the knife…'
   if (floats) return WEAR_TEXT
   if (seeds) return PATTERN_TEXT
-  return next.choice.agent !== from.choice.agent ? 'Loading the agent…' : 'Loading the map…'
+  if (next.choice.agent !== from.choice.agent) return 'Loading the agent…'
+  if (next.choice.map !== from.choice.map) return 'Loading the map…'
+  // The same request again: a live float or seed the viewer didn't draw, loaded instead.
+  return 'Loading 3D view…'
 }
 
 /** A wear or pattern change: drawn in about 0.4 s, so its loader waits longer before showing. */
@@ -360,6 +383,9 @@ const isLookText = (text: string) => text === WEAR_TEXT || text === PATTERN_TEXT
 /** The page's hold on an attempt: draw another target over the last frame (the playground). */
 export interface BodyHandle {
   show(target: ViewTarget): void
+  /** A float or seed while the visitor drags: drawn live when the viewer can, else nothing (the
+   * change comes through `show` when the drag ends). */
+  preview(target: ViewTarget): void
 }
 
 export interface BodyProps extends ShellProps {
@@ -371,8 +397,9 @@ export interface BodyProps extends ShellProps {
   /** Over the view: the playground's pickers. */
   overlay?: ReactNode
   /** Above the controls: the playground's glove and knife choices, enabled when a choice can load,
-   * and whether the change loading is only a float or seed. */
-  chooser?(enabled: boolean, lookLoading: boolean): ReactNode
+   * whether the change loading is only a float or seed, and whether floats and seeds are drawn
+   * live (the viewer lists `look`). */
+  chooser?(enabled: boolean, lookLoading: boolean, live: boolean): ReactNode
   /** The text for items the viewer can't draw, instead of the combo's. */
   cannotDrawText?: string
   /** Under the page's own loader until the first frame (the playground's teaser): the first
@@ -424,6 +451,7 @@ export function WindowBody({
 
   const { comboId, attempt, phase } = active
   const viewing = phase === 'loading' || phase === 'loaded'
+  const live = capabilities?.features.has('look') ?? false
   const enabled = phase === 'loaded' && pending === null
   const at = { comboId, attempt }
   const shown = pending ?? drawn
@@ -453,9 +481,8 @@ export function WindowBody({
     viewer.current?.load(fieldsLoad(next.target.fields, next.choice))
   }
 
-  const change = (next: Request) => {
-    if (sameRequest(next, drawn) && pending === null) return
-    if (pending && sameRequest(next, pending)) return
+  /** A load over the last frame, with its loader. */
+  const begin = (next: Request) => {
     setNotice(null)
     setPending(next)
     setLeaving(null)
@@ -464,8 +491,35 @@ export function WindowBody({
     load(next)
   }
 
+  const change = (next: Request) => {
+    // What the viewer was asked for last: the drawn request, or the latest live float or seed.
+    if (pending === null && sameRequest(next, requested.current)) return
+    if (pending && sameRequest(next, pending)) return
+    begin(next)
+  }
+
+  /** Whether a request is drawn live: only floats or seeds differ from the one asked for, with the
+   * combo drawn and nothing loading, and a viewer that can. */
+  const asLook = (next: Request) => live && phase === 'loaded' && pending === null && onlyLook(next, requested.current)
+
+  /** Sends the floats and seeds that differ from what the viewer was asked for last. */
+  const sendLook = (next: Request) => {
+    const look = lookFields(next.target, requested.current.target)
+    requested.current = next
+    if (Object.keys(look).length > 0) viewer.current?.setLook(look)
+  }
+
   useImperativeHandle(ref, () => ({
-    show: (next) => change({ target: next, choice: drawn.choice }),
+    show: (target) => {
+      const next = { target, choice: requested.current.choice }
+      if (!asLook(next)) return change({ target, choice: drawn.choice })
+      sendLook(next)
+      setDrawn(next)
+    },
+    preview: (target) => {
+      const next = { target, choice: requested.current.choice }
+      if (asLook(next)) sendLook(next)
+    },
   }))
 
   const handlers: ViewerHandlers = {
@@ -523,6 +577,10 @@ export function WindowBody({
         failure: cannotDrawText && failure.kind === 'cannot-draw' ? { ...failure, text: cannotDrawText } : failure,
         drawKey: asked.target.key,
       })
+    },
+    // A live float or seed the viewer refused or didn't answer: load the looks asked for instead.
+    onLookFailed: () => {
+      if (phase === 'loaded' && pending === null) begin(requested.current)
     },
     onKey: (key) => {
       // In full screen the browser takes Escape first; a forwarded one does not close, nor does
@@ -611,7 +669,7 @@ export function WindowBody({
         {overlay}
       </div>
       <div className={inline ? '' : 'px-3 pt-2 pb-3 roomy:p-0'}>
-        {chooser?.(enabled || phase === 'error', phase === 'loaded' && pending !== null && isLookText(pendingText))}
+        {chooser?.(enabled || phase === 'error', phase === 'loaded' && pending !== null && isLookText(pendingText), live)}
         <ViewerControls
           capabilities={capabilities}
           actions={actions}

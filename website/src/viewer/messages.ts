@@ -36,6 +36,8 @@ export type ViewerEvent =
   | { type: 'cs3d:recovering'; id: string | null }
   | { type: 'cs3d:state'; id: string | null }
   | { type: 'cs3d:key'; id: string | null; key: string }
+  /** A `cs3d:setLook` is drawn. */
+  | { type: 'cs3d:lookDrawn'; id: string | null }
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
@@ -73,6 +75,7 @@ export function readEvent(data: unknown): ViewerEvent | null {
       return typeof m.key === 'string' ? { type: m.type, id, key: m.key } : null
     case 'cs3d:recovering':
     case 'cs3d:state':
+    case 'cs3d:lookDrawn':
       return { type: m.type, id }
     default:
       return null
