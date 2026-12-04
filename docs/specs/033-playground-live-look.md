@@ -1,6 +1,6 @@
 # 033: Live float and pattern in the playground
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website, with a part in the viewer's repository ([cs2-combo-viewer](https://github.com/shb327/cs2-combo-viewer))
@@ -248,7 +248,62 @@ None. On 4 December the owner approved the draft's proposals for every owner's c
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+Built on 4 December: the viewer's part on `live-look` in the viewer's repository (4 commits), the website's on this branch. Nothing is pushed; the viewer isn't deployed yet.
+
+### Criteria and checks
+
+Website tests run with `npm test` in `website/`; `Playground.test.tsx` is `website/src/pages/Playground.test.tsx`. Viewer tests run with `npm test` in `viewer/` of the viewer's repository. The browser checks (3 to 7) ran from a script kept out of both repositories, on a production build of `live-look` with the hosted assets; their list is in the viewer's `docs/roadmap.md` ("Live look").
+
+| # | Covered by |
+| --- | --- |
+| 1 | `viewer/test/embed-look.test.mjs:10` to `:64` (`mergeLook`, `checkLook`, `lookChanges`, `sameFinishes`). The range checks on the merged combo are in the browser check (5), see Deviations, 1 |
+| 2 | `embed-look.test.mjs:72`, `:78`; the test host shows "features: …, look" |
+| 3 | Browser check: one `cs3d:lookDrawn` with the new float, no `progress`, `loaded` or frozen frame; a knife change draws the knife's composite once and no glove composite, a gloves change both hands once and no knife composite |
+| 4 | Browser check: ten looks in one task drawn once, only the last answered; a `cs3d:load` right after a look supersedes it |
+| 5 | Browser check: every case of R3 refused with `bad-params` (`kept: true`; `kept: false` with nothing asked) and the state unchanged; a float 0.00005 past the range drawn at its end |
+| 6 | Browser check: state with the look and the last load's `loadId`; a lost context rebuilt with the look (one sent during the rebuild included); a `setView` round trip; an unknown agent after looks kept, with the look on screen |
+| 7 | `capture=1` on `main` and on `live-look`, the four phase 6 combos: byte-identical PNGs (and on a second run); `cs3d:setLook` refused there |
+| 8 | `npm run typecheck`, `npm test` (67 tests) and `npm run build` pass in `viewer/`; `docs/embed.md` ("Live look") |
+| 9 | The `float and pattern` tests, `Playground.test.tsx:614` to `:882`, unchanged: their fake viewer doesn't list `look` |
+| 10 | `Playground.test.tsx:900` |
+| 11 | `Playground.test.tsx:939`, `:976` |
+| 12 | `Playground.test.tsx:988` |
+| 13 | `Playground.test.tsx:1014`; `:1035` (a rebuild after a lost context is waited for, not loaded again) |
+| 14 | `Playground.test.tsx:1057`, `:857`; `git diff origin/main --stat` lists no test file of the card window or the combos pages |
+| 15 | Manual, below, against the local build of `live-look` (Deviations, 2) |
+| 16 | Builds, below |
+| 17 | 531 tests pass; no existing test changed (the fake viewer and the features and messages tests only gained cases) |
+
+Also: `features.test.ts:41` (`look` read from `cs3d:ready`), `messages.test.ts:69` (`cs3d:lookDrawn`).
+
+### Measurements
+
+- **Chunks** (criterion 16), `npm run build`, gzipped: the main chunk 138.80 kB on `main` and here (+0); the playground's 7.10 kB → 7.17 kB; the window's 16.96 kB → 17.42 kB. Together +0.53 kB, under 2 KB.
+- **Manual check** (criterion 15), on the dev server framing a production build of `live-look` (hosted assets), in a headless Chrome on the Mac. Gloves Sport Gloves | Hedge Maze, knife Karambit | Case Hardened; 30 slider moves 16 ms apart, three rounds each:
+
+  | | 1440 × 900 | 375 × 812, touch, 6× CPU (page and viewer) |
+  | --- | --- | --- |
+  | Frames drawn during a gloves drag | 23 to 24 of 30 moves | 8 to 9 |
+  | Frames drawn during a knife drag | 29 of 30 | 8 to 10 |
+  | Letting go to the last frame drawn | 21 to 71 ms | 98 to 194 ms |
+  | The page's script per move | about 1 ms | 4.3 to 4.9 ms |
+  | `cs3d:load`, change loader | none | none |
+
+  Today's path on the same machine took 0.40 to 0.51 s and 1.06 to 1.46 s after letting go (Context). "+" three times in one task drew seed 3 with two commands. A gloves swap after a drag kept the dragged float. No sideways scroll and no page errors at either size.
+- Not checked: a real phone, and the hosted viewer, which doesn't list `look` until the viewer is deployed.
+
+### Deviations
+
+1. **Criterion 1's range checks (4 December, needs the owner's agreement).** The criterion asks for `resolveCombo`'s range checks on a merged look in `node --test`. `combo.ts` imports modules that need the browser (`@/` paths, `import.meta.env`), so it can't be imported by the viewer's Node tests without new tooling. The look's own checks went into `look.ts`, which has only type imports and is tested in Node; the ranges, which `cs3d:setLook` checks with the same `resolveCombo` as `cs3d:load`, are checked in the browser (criterion 5).
+2. **Criterion 15 against the branch's build (4 December, needs the owner's agreement).** The hosted viewer doesn't list `look` until the viewer's branch is merged and deployed, so the manual check framed a local production build of `live-look` with the hosted assets. To repeat once deployed, against the hosted viewer, with a real phone if one is at hand.
+3. **After a failed load** there is no combo shown either, so `cs3d:setLook` is refused with `kept: false` then, as with nothing asked (R3 names only the second). Written in `docs/embed.md`.
+4. **The fallback load's caption** (R15): a load of the same request again had no caption of its own (it would have said "Loading the map…"); it says "Loading 3D view…", from 250 ms.
+5. **Fixed while building:** three "+" presses handled before React drew again each counted from the same seed (seen in the manual check with three clicks in one task). The steps now count from the latest value (`Playground.test.tsx:976`).
+
+### Follow-ups
+
+- Deploy the viewer's branch, then repeat criterion 15 against the hosted viewer and on a real phone, with how a gloves drag feels written down.
+- `website/README.md`'s file table still names `library.ts`, removed in spec 032.
 
 ## Audit
 
