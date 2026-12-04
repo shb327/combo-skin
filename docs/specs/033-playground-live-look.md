@@ -282,7 +282,7 @@ Also: `features.test.ts:41` (`look` read from `cs3d:ready`), `messages.test.ts:6
 
 ### Measurements
 
-- **Chunks** (criterion 16), `npm run build`, gzipped: the main chunk 138.80 kB on `main` and here (+0), its styles 9.38 kB → 9.42 kB (the long press's utilities); the playground's 7.10 kB → 7.42 kB; the window's 16.96 kB → 17.42 kB. Together +0.78 kB, under 2 KB.
+- **Chunks** (criterion 16), `npm run build`, gzipped: the main chunk 138.80 kB on `main` and here (+0), its styles 9.38 kB → 9.36 kB (the long press's utilities added, the teaser's gradient utilities gone); the main chunk's script 138.80 kB → 138.77 kB; the playground's 7.10 kB → 7.42 kB; the window's 16.96 kB → 17.42 kB. Together +0.78 kB, under 2 KB.
 - **Manual check** (criterion 15), on the dev server framing a production build of `live-look` (hosted assets), in a headless Chrome on the Mac. Gloves Sport Gloves | Hedge Maze, knife Karambit | Case Hardened; 30 slider moves 16 ms apart, three rounds each:
 
   | | 1440 × 900 | 375 × 812, touch, 6× CPU (page and viewer) |
