@@ -1,6 +1,6 @@
 # Home hero: Studio pair
 
-The home page's hero. It's one big studio shot of a gloves + knife pair from the library, with the heading and the two ways in (gloves, knives) beside it. Mockups and the framing sheet are on the design canvas: https://claude.ai/artifact/T8WHsypULgUXsHhAHVaWBR (boards "Studio pair" and "Render framing").
+The home page's hero. It's one big studio shot of a gloves + knife pair from the library, the gloves holding the knife, with the heading and the two ways in (gloves, knives) beside it. The pairs change on their own every 5 s. Mockups and the framing sheet are on the design canvas: https://claude.ai/artifact/T8WHsypULgUXsHhAHVaWBR (boards "Studio pair" and "Render framing").
 
 ## Render spec
 
@@ -11,45 +11,48 @@ The home page's hero. It's one big studio shot of a gloves + knife pair from the
   - 12 different knife types.
   - No finish appears twice.
   - Order them so neighbouring pairs differ in colour.
-- **Per pair:** 1 gloves render and 1 knife render, made separately. The page lays one over the other, so a pair is never a single picture. That's 24 renders in all.
-- **Door thumbnails:** 1 gloves render and 1 knife render, reused from the set. Suggested: a Sport Gloves finish and a Karambit finish, picked to differ from pair 1.
+- **Per pair, 3 renders:**
+  - 1 held render for the picture: the gloves holding the knife, one picture.
+  - 1 gloves render and 1 knife render for the two Browse buttons, which show the pair on screen.
 - **Launch:** you can ship with 6 pairs and add the rest later. Nothing in the layout depends on the count.
 
-### Angle and framing
+### Held render
 
-Both are 4:3 frames, centred, at one fixed camera setup per item kind. Every gloves render then shares the same pose and size, and so does every knife render.
+The reference is `held-01-pandoras-box-karambit-black-pearl` (2026-12-04), tilted further.
 
-| | Gloves | Knife |
-|---|---|---|
-| Pose | Both hands, backs up, fingers pointing right (toward the knife) | Side view, the finish's showcase side to camera, edge down, tip to the upper left on a 35–40° axis. Butterfly and Navaja open |
-| Camera | 30° left of front, 15° above, long lens (about 20° field of view) | Square to the blade, long lens |
-| Fill | Wider side fills the frame minus a 5% inset | Tip to pommel fills the frame minus a 4% inset |
-| Master | 1600 × 1200 PNG with alpha | 1200 × 900 PNG with alpha |
+| | |
+|---|---|
+| Pose | One gloved hand gripping the knife. Fist upper right, blade running down to the lower left, toward the page's text and buttons |
+| Camera | held-01's camera (`yaw=-150 pitch=-25 roll=-12 dist=2.8 fov=28`), tilted about 14° further so the blade tip drops. Set the tilt in the camera's roll: the page doesn't rotate the picture |
+| Frame | 4:3, 2400 × 1800 master PNG with alpha. Everything inside a 5% inset on every side |
+| Light | Studio: a soft key light from the upper left and a white rim light from behind on the right, the same for every pair. The rim has to be strong enough that black handles and dark glove parts stand off a dark page (held-01's `rim 1.4` works). Nothing coloured, so finishes keep their true colours |
+| Float | Matches the wear tag the page shows: FN under 0.07, MW 0.07–0.15, FT 0.15–0.38, WW 0.38–0.45, BS above 0.45 |
+| Background | Transparent, no baked shadow or floor: the picture sits straight on the panel |
 
-- **Light:** studio light, the same for every item.
-  - A soft key light from the upper left.
-  - A white rim light from behind on the right.
-  - Nothing coloured, so finishes keep their true colours.
-- **Background:** cut-out, required. The gloves and knife overlap each other and sit on the page's own floor glow, so a background would show as a box.
-- **No baked shadow or floor:** the page draws the glow in CSS.
+### Door renders
+
+The two Browse buttons show the pair on screen, so each pair also needs:
+
+- **Gloves:** both hands, backs up, as `gloves-pandoras-box` (`yaw=-25 pitch=15 palm=down`).
+- **Knife:** side view, level, tip left, edge down, as `knife-karambit-black-pearl`.
+
+Both have a transparent background and are cropped tight; the page fits them into a 72 × 54 box.
 
 ### Files
 
-| File | Size | Used for |
-|---|---|---|
-| `gloves-600.webp` | 600 × 450 | phones, tablets |
-| `gloves-1200.webp` | 1200 × 900 | desktop, 3× phones |
-| `knife-450.webp` | 450 × 338 | phones, tablets |
-| `knife-900.webp` | 900 × 675 | desktop, 3× phones |
-| `door-gloves-216.webp`, `door-knife-216.webp` | 216 × 162 | the door buttons (72 × 54 on screen) |
+| File | Size | Budget | Used for |
+|---|---|---|---|
+| `held-800.webp` | 800 × 600 | ≤ 60 KB | phones, tablets |
+| `held-1600.webp` | 1600 × 1200 | ≤ 160 KB | desktop, 3× phones |
+| `door-gloves-216.webp` | 216 wide | ≤ 10 KB | Browse by gloves |
+| `door-knife-216.webp` | 216 wide | ≤ 10 KB | Browse by knives |
 
 - **Format:** WebP with alpha, quality about 80.
-- **Budget:** about 45 KB for `gloves-600` and 110 KB for `gloves-1200`; about 20 KB for `knife-450` and 50 KB for `knife-900`. That keeps the first pair on a phone under about 80 KB.
-- **Naming:** one folder per pair, `hero/pairs/01/gloves-600.webp` and so on. The pair's names and links live in `heroPairs.ts` (below), not in the file names.
+- **Naming:** one folder per pair, `hero/pairs/01/held-800.webp` and so on. Names, wear and patterns live in `heroPairs.ts` (below), not in the file names.
 
 ### Still or loop
 
-Stills only. A loop would need a cut-out video. That means WebM with alpha for Chrome and Firefox plus HEVC with alpha for Safari: two encodes per item, several hundred KB each. That cost hits the first screen, which has to load fast. The motion comes from the page swapping pairs instead.
+Stills only. A loop would need a cut-out video. That means WebM with alpha for Chrome and Firefox plus HEVC with alpha for Safari: two encodes per pair, several hundred KB each. That cost hits the first screen, which has to load fast. The page makes the motion instead (below).
 
 ## Build notes
 
@@ -57,17 +60,29 @@ Stills only. A loop would need a cut-out video. That means WebM with alpha for C
 
 - `website/src/components/Hero.tsx`: rewritten. It no longer uses Swiper (Swiper stays for the search pages' `LINK_CAROUSEL`).
 - `website/src/components/heroPairs.ts`: the 12 pairs. Shape:
-  `{ gloves: { name, finish, srcSet }, knife: { name, finish, srcSet } }`
+  ```ts
+  {
+    caption: { gloves: 'Sport Gloves', knife: 'Karambit' },
+    gloves: { name: "Sport Gloves | Pandora's Box", wear: 'FT', pattern: null },
+    knife: { name: 'Karambit | Doppler (Black Pearl)', wear: 'FN', pattern: null },
+    held: { src800, src1600 },
+    door: { gloves, knife },
+  }
+  ```
+  `pattern` is `null` for no special pattern, or the combo card's wording, e.g. `'Blue Gem · 387'` (as `patternSeeds` in `comboText.ts`).
 - `website/src/components/heroText.ts`: the heading, line and label. The prerendered HTML uses them too, as `playgroundText.ts` does.
 - `website/src/assets/hero/`: the old 18 icons go; the renders replace them.
 
 ### Words
 
 - **Label:** "CS2 glove + knife library" (mono)
-- **Heading:** "Find your perfect **combo**"
+- **Heading:** "Find your perfect **combo**", on two lines at every width: "Find your" / "perfect combo".
 - **Line:** "Gloves and knives that look good together. Pick a side to start."
-- **Doors:** "Browse by gloves" and "Browse by knives", at medium weight (500), lighter than the heading. On phones the label wraps to two lines.
-- **Pair caption:** the two names, e.g. "Sport Gloves + Skeleton Knife". It's plain text, not a link: the hero's only links are the two doors.
+- **Doors:** "Browse by gloves" and "Browse by knives", at medium weight (500). On phones the label wraps to two lines.
+- **Caption** (bottom of the picture): the two types only, "Sport Gloves **+** Karambit", at regular weight with a green "+". Plain text, not a link: the hero's only links are the two doors.
+- **Details** (top-right corner of the picture, ≥ 1280 px only): one right-aligned column, per item:
+  - the full name with the wear tag in green: "SPORT GLOVES | PANDORA'S BOX **FT**"
+  - under it, smaller and dimmer: "No special pattern", or the pattern, e.g. "Blue Gem · 387"
 
 ### Layout
 
@@ -76,7 +91,7 @@ There are three layouts. The two-column panel needs 1280 px: below that, the sit
 | Width | Layout |
 |---|---|
 | < 768 | Stacked: label and heading, then the picture (6:5), then the two doors side by side |
-| 768–1279 | Stacked, bigger: the picture at 16:9, doors 72 px tall with thumbnails |
+| 768–1279 | Stacked, bigger: the picture at 16:9, doors 72 px tall with pictures |
 | ≥ 1280 | One panel, 600 px tall: text and doors on the left (560 px), the picture on the right |
 
 The DOM order is text, doors, picture, so keyboard and screen-reader order reaches the doors before the picture's controls. Phones show the picture before the doors with `order-*`.
@@ -92,7 +107,6 @@ The DOM order is text, doors, picture, so keyboard and screen-reader order reach
       <p className="font-mono text-[11px] md:text-xs uppercase tracking-[0.08em] text-white/55">…label</p>
       <h1 className="mt-2.5 xl:mt-5 text-4xl leading-[46px] md:text-5xl md:leading-[58px]
                      xl:text-[56px] xl:leading-[68px] xl:tracking-[-0.01em] font-semibold text-white">
-        {/* two lines at every width: "Find your" / "perfect combo" */}
         Find your <br /> perfect{' '}
         <span className="text-accent font-bold border-r-4 border-accent bg-accent/10 px-2.5 xl:px-3.5 py-0.5">combo</span>
       </h1>
@@ -104,7 +118,7 @@ The DOM order is text, doors, picture, so keyboard and screen-reader order reach
                 xl:grid-cols-1 xl:w-[360px] xl:col-start-1 xl:row-start-2 xl:pl-14 xl:pb-14 xl:box-content">
       <Link to="/gloves" className="group flex items-center gap-3.5 h-16 md:h-[72px] pl-3.5 md:pl-2 pr-2.5 md:pr-3.5
                      rounded-lg bg-white/[0.06] hover:bg-white/10 focus-visible:bg-white/10 transition-colors">
-        <img src={doorGloves} alt="" className="hidden md:block w-[72px] h-[54px] object-contain" />
+        <img src={pair.door.gloves} alt="" className="hidden md:block w-[72px] h-[54px] object-contain" />
         <span className="flex-1 text-[15px] leading-5 md:text-[17px] md:leading-[22px] font-medium text-white">
           Browse by gloves
         </span>
@@ -112,73 +126,116 @@ The DOM order is text, doors, picture, so keyboard and screen-reader order reach
                      transition-transform group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px]
                      motion-reduce:transition-none">{/* arrow icon */}</span>
       </Link>
-      {/* /knives: the same */}
+      {/* /knives: the same, with pair.door.knife */}
     </nav>
 
     {/* 3. Picture */}
-    <div className="order-2 xl:order-none mt-5 xl:mt-0 relative overflow-hidden rounded-lg bg-white/5
-                    xl:bg-transparent xl:rounded-none aspect-[6/5] md:aspect-video xl:aspect-auto
-                    xl:col-start-2 xl:row-span-2 xl:flex xl:items-center">
-      <div className="relative mx-auto h-full aspect-[27/25] xl:h-auto xl:w-full">
-        <div aria-hidden className="absolute inset-x-[6%] top-[66%] h-[20%] rounded-[50%]
-                                    bg-radial from-white/10 to-transparent to-70%" />
-        {/* each pair is a layer; see Motion */}
-        <img className="absolute left-0 top-[6%] w-[86%] h-auto" width={1200} height={900} … />
-        <img className="absolute left-[36%] top-[25%] w-[65%] h-auto" width={900} height={675} … />
-      </div>
-      {/* caption and controls, below */}
+    <div className="order-2 xl:order-none mt-5 xl:mt-0 relative overflow-hidden xl:overflow-visible
+                    rounded-lg bg-white/5 xl:bg-transparent xl:rounded-none
+                    aspect-[6/5] md:aspect-video xl:aspect-auto xl:col-start-2 xl:row-span-2">
+      {/* the held render; one layer per pair while they change, see Motion */}
+      <img className="absolute h-auto left-[2%] top-[6%] w-[96%]
+                      md:left-1/2 md:top-[4%] md:h-[92%] md:w-auto md:-translate-x-1/2
+                      xl:-left-[60px] xl:top-10 xl:h-auto xl:w-[calc(100%+72px)] xl:translate-x-0"
+           width={1600} height={1200}
+           sizes="(min-width: 1280px) 600px, (min-width: 768px) 440px, 96vw" … />
+      {/* details, caption and controls, below */}
     </div>
   </div>
 </section>
 ```
 
-- **Composition box:** 27:25. It holds the gloves and the knife at the same percentages at every width. In the panel it takes the picture column's width and is centred in the 600 px height: 528 × 489 at 1440 px, 368 × 341 at 1280 px. In the 6:5 and 16:9 picture areas it takes the full height and is centred.
-- **Image `sizes`:**
-  - Gloves: `(min-width: 1280px) 454px, (min-width: 768px) 360px, 72vw`
-  - Knife: `(min-width: 1280px) 343px, (min-width: 768px) 270px, 54vw`
+- **The picture at ≥ 1280 px** is 72 px wider than its column and starts 60 px to the left of it, so the blade reaches into the empty space beside the text. At 1440 px it's 600 × 450.
+- **Below 1280 px** the picture box clips it: 96% wide on phones, 92% tall and centred on tablets.
 
-#### Caption and controls
+#### Details, caption and controls
+
+**Details (≥ 1280 px):** `absolute top-14 right-8 flex flex-col gap-2.5 text-right font-mono`, drawn above the picture so it can overlap the render.
+- Name: `text-[10px] leading-[14px] tracking-[0.06em] uppercase text-white/75`, with the wear tag in `ml-1 text-accent`.
+- Pattern: `mt-0.5 text-[9px] leading-3 tracking-[0.04em] text-white/50`.
 
 **≥ 768 px:**
-- One row along the bottom (`absolute inset-x-8 bottom-6 flex items-center justify-between`), lined up with the controls.
-- Left: the pair's names in mono, `text-xs uppercase tracking-[0.06em] text-white/55`, with a green "+".
+- One row along the bottom (`absolute inset-x-8 bottom-6 flex items-center justify-between`).
+- Left: the caption, `text-base font-normal text-white/85`, the "+" in `text-accent font-medium`.
 - Right: Previous, the counter "02 / 12" (`font-mono text-xs text-white/55 min-w-16 text-center`), Next, then Pause with `ml-2`. Each button: `size-11 rounded-lg bg-white/[0.06] text-white/80 hover:bg-white/12 hover:text-white focus-visible:bg-white/12 focus-visible:text-white`.
 
 **< 768 px:**
 - Top row: Previous, the counter and Next on the left (`absolute left-1 top-1`), with Pause on the right. The buttons are `size-11` with no background.
-- Bottom: the names (`absolute inset-x-3.5 bottom-3.5`, mono `text-[10px]`).
+- Bottom: the caption (`absolute inset-x-3.5 bottom-3 text-sm`).
+- No details label: the corner holds Pause, and four small lines would crowd the render.
 
 **Progress:** 12 segments, 2 px tall, `absolute inset-x-3.5 md:inset-x-8 bottom-0 grid grid-cols-12 gap-[3px] md:gap-1`.
 - Seen: `bg-white/25`. To come: `bg-white/[0.08]`.
-- Current: fills green from left to right over 5 s.
+- Current: fills green from left to right while the pair is on screen.
 
 ### Motion
 
-- **Autoplay:** a new pair every 5 s. It runs only while all of these hold:
-  - motion isn't reduced
-  - the visitor hasn't pressed Pause
-  - the pointer isn't over the picture and nothing in the hero has keyboard focus
-  - the tab is visible
-- **Swap:** the outgoing pair fades out (opacity, 250 ms). The incoming gloves come in from `-translate-x-6` and the knife from `translate-x-6`, both from opacity 0, over 500 ms `ease-out`, the knife 80 ms later. Use `transition-[opacity,translate]` on the two `img`s, driven by a `data-state` attribute.
-- **Preload:** the next pair loads about 1 s before its turn (`new Image()` with the same `srcset` and `sizes`, then `decode()`). The swap waits for the decode, so a slow phone holds the current pair rather than showing a half-loaded one.
-- **Progress fill:** the current segment fills with a 5 s linear `scaleX` animation. It pauses with the autoplay (`animation-play-state: paused`).
-- **Reduced motion** (`motion-reduce:` and `matchMedia('(prefers-reduced-motion: reduce)')`):
-  - No autoplay and no Pause button.
-  - Previous and Next swap the pair at once, without sliding or fading.
-  - The current segment shows solid green.
-- **Phones:** a horizontal swipe on the picture (over 40 px) steps the pair too. The buttons stay for anyone who can't swipe.
-- **Screen readers:** the caption is `aria-live="off"` while the pairs play on their own, and `"polite"` after Previous or Next. The Pause button's label switches between "Pause" and "Play".
+#### Timing
+
+- **First pair:** it shows at once with the page, with no entrance: it's the page's largest picture, and animating it in would delay it.
+  - Its 5 s start when its picture has painted (`img.decode()` has resolved), not when the page started loading.
+  - Pair 2 starts loading right after that, so at 5 s it's ready and the change starts on time.
+  - At 5 s the change starts at once. There is no extra hold on the first pair.
+- **Every pair after:** 5 s from the moment its entrance ends.
+- **A slow phone:** if the next pair hasn't decoded at 5 s, the current one stays until it has, with its progress segment full. No spinner.
+
+#### The change
+
+About 1.2 s from start to finish, all of it on `transform`, `opacity` and one mask position, so it stays smooth on phones. Times are from the moment the change starts.
+
+| When | What | How |
+|---|---|---|
+| 0–280 ms | The current render leaves | Turns 6° further (to −20°), drifts 24 px up and to the right, fades out. `ease-in`, `cubic-bezier(0.4, 0, 1, 1)` |
+| 0 ms | Progress | The current segment turns "seen" grey |
+| 120–760 ms | The next render lands | Starts 8° less tilted, 32 px down and to the left, at 96% size and transparent, and settles into place: as if it swings in along the blade. `cubic-bezier(0.16, 1, 0.3, 1)`, a soft settle with no bounce |
+| 160–480 ms | Caption | The old words slide 8 px up and fade, the new ones come up from 8 px below. The green "+" stays put |
+| 200–440 ms | Door pictures | Cross-fade to the new pair's gloves and knife, so the Browse buttons always show the pair on screen |
+| 200–680 ms | Details label | Each line resolves left to right through random mono letters (a short "decode"), lines 60 ms apart, the green wear tag last |
+| 640–1240 ms | Glint | A narrow band of light crosses the new render once, from the knife tip to the fist, masked by the render's own shape so only the items catch it |
+| 760 ms | Progress | The next segment starts filling: 5 s from here to the next change |
+
+- **Previous button:** the same change, mirrored: the next render comes from the upper right, the current one leaves to the lower left.
+- **Phones:** the same change, with the distances halved (12–16 px).
+- **Desktop with a mouse (optional):** while the pointer is over the picture, the render leans up to 3° toward it (`perspective: 1000px` on a wrapper, eased over 200 ms). Autoplay is paused then anyway, so the lean never fights a change.
+
+#### How to build it
+
+- **Layers:** two stacked layers, current and next, each a wrapper holding the `img` and its glint. Run the timeline with the Web Animations API (`element.animate`), so one `change(direction)` function returns a promise, and pausing and reduced motion stay simple. Set `will-change: transform, opacity` on the two layers only while a change runs.
+- **Glint:** a `div` over the render with `mask-image: url(<the same held file>)` and `mask-size: 100% 100%`, background `linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.18) 50%, transparent 60%)` at `background-size: 250% 100%`. Animate `background-position` from 100% to 0%. The mask reuses the file already loaded, so nothing extra downloads.
+- **Decode text:** the label is mono, so every letter has the same width and nothing shifts. The visible label is `aria-hidden`, and an `sr-only` copy holds the real text. Scramble from `A–Z 0–9 | /`.
+
+#### Pausing
+
+Autoplay runs only while all of these hold:
+- motion isn't reduced
+- the visitor hasn't pressed Pause
+- the pointer isn't over the picture and nothing in the hero has keyboard focus
+- the tab is visible
+
+Pausing stops the progress fill where it is; resuming finishes the remaining time instead of starting the 5 s again. A change already running always finishes.
+
+#### Reduced motion
+
+`motion-reduce:` and `matchMedia('(prefers-reduced-motion: reduce)')`:
+- No autoplay and no Pause button.
+- Previous and Next swap the pair at once: no movement, no glint, no decode text. The words change directly.
+- The current progress segment shows solid green.
+
+#### Phones and screen readers
+
+- **Swipe:** a horizontal swipe on the picture (over 40 px) steps the pair too. The buttons stay for anyone who can't swipe.
+- **Screen readers:** the caption and the `sr-only` details are `aria-live="off"` while the pairs play on their own, and `"polite"` after Previous or Next. The Pause button's label switches between "Pause" and "Play".
 
 ### Interaction rules, as built
 
-- **Hover:** Tailwind v4's `hover:` applies only on devices that can hover, so the rule "hover only with a mouse" holds already.
+- **Hover:** Tailwind v4's `hover:` applies only on devices that can hover, so the rule "hover only with a mouse" holds already. The optional lean uses `@media (hover: hover)` too.
 - **Focus:** every `hover:` has a matching `focus-visible:` (or `group-focus-visible:`), and there are no focus rings, as on the rest of the site.
-- **Tap targets:** every control is at least 44 px: the doors are 64 px tall, the buttons `size-11`, and the links `min-h-11`.
+- **Tap targets:** every control is at least 44 px: the doors are 64 px tall and the buttons `size-11`.
 
 ### Loading
 
 - **First pair:**
-  - Both images are `loading="eager"` with `fetchPriority="high"`.
-  - The prerendered HTML has a `<link rel="preload" as="image" imagesrcset imagesizes>` for each of them: they are the page's largest paint.
-- **Door thumbnails:** eager, about 10 KB together.
-- **Pairs 2–12:** loaded only by the preload above, never in the first load.
+  - The held render is `loading="eager"` with `fetchPriority="high"`.
+  - The prerendered HTML has a `<link rel="preload" as="image" imagesrcset imagesizes>` for it: it's the page's largest paint.
+  - The two door pictures are eager too, about 20 KB together.
+- **Every pair after:** loaded during the pair before it (`new Image()` with the same `srcset` and `sizes`, then `decode()`), never in the first load.
