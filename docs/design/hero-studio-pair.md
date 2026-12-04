@@ -6,15 +6,26 @@ The home page's hero. It's one big studio shot of a gloves + knife pair from the
 
 ### Items
 
-- **12 featured pairs**, taken from the library's combos, so the hero only shows pairs the site has.
-  - Every glove type appears at least once (8 types, 12 slots).
-  - 12 different knife types.
-  - No finish appears twice.
-  - Order them so neighbouring pairs differ in colour.
+**10 featured pairs**, in this order. Each is a combo in the library, so the hero only shows pairs the site has.
+
+| # | Gloves | Knife | Special pattern |
+|---|---|---|---|
+| 1 | Sport Gloves \| Pandora's Box | Karambit \| Doppler (Black Pearl) | none |
+| 2 | Sport Gloves \| Hedge Maze | M9 Bayonet (Vanilla) | none |
+| 3 | Specialist Gloves \| Crimson Kimono | Stiletto Knife \| Doppler (Ruby) | gloves, seed 560 |
+| 4 | Driver Gloves \| King Snake | Talon Knife (Vanilla) | none |
+| 5 | Sport Gloves \| Vice | Butterfly Knife \| Fade | knife, seed 763 |
+| 6 | Moto Gloves \| Spearmint | Karambit \| Gamma Doppler (Phase 2) | knife, seed 350 |
+| 7 | Driver Gloves \| Hand Sweaters | M9 Bayonet \| Gamma Doppler (Emerald) | none |
+| 8 | Hand Wraps \| Cobalt Skulls | Huntsman Knife \| Doppler (Sapphire) | none |
+| 9 | Sport Gloves \| Superconductor | Karambit \| Gamma Doppler (Phase 1) | knife, seed 547 |
+| 10 | Moto Gloves \| POW! | Talon Knife \| Doppler (Ruby) | none |
+
+- **Seeds:** a pair with a special pattern is rendered at that seed, so the picture shows the pattern the label names. The others render at seed 0.
 - **Per pair, 3 renders:**
   - 1 held render for the picture: the gloves holding the knife, one picture.
   - 1 gloves render and 1 knife render for the two Browse buttons, which show the pair on screen.
-- **Launch:** you can ship with 6 pairs and add the rest later. Nothing in the layout depends on the count.
+- **Launch:** you can ship with fewer pairs and add the rest later. Nothing in the layout depends on the count.
 
 ### Held render
 
@@ -24,9 +35,10 @@ The reference is `held-01-pandoras-box-karambit-black-pearl` (2026-12-04), tilte
 |---|---|
 | Pose | One gloved hand gripping the knife. Fist upper right, blade running down to the lower left, toward the page's text and buttons |
 | Camera | held-01's camera (`yaw=-150 pitch=-25 roll=-12 dist=2.8 fov=28`), tilted about 14° further so the blade tip drops. Set the tilt in the camera's roll: the page doesn't rotate the picture |
-| Frame | 4:3, 2400 × 1800 master PNG with alpha. Everything inside a 5% inset on every side |
+| Same pose for all | Every pair uses the same pose and camera, so the blade sits on the same line from pair to pair: the change between pairs is built for that. Today the two test renders differ: `held-01` is a horizontal fist with the blade to the left, `held-02-hedge-maze-m9-vanilla` is upright with the blade up. **Open: pick one pose before rendering the other eight.** |
+| Frame | 4:3, 2400 × 1800 master PNG with alpha. Everything inside a 5% inset on every side, the glove's cuff included: a cuff cut by the frame's edge shows as a hard line in the panel (`held-02` is cut at the bottom; the canvas fades it out to hide that, but the build shouldn't need to) |
 | Light | Studio: a soft key light from the upper left and a white rim light from behind on the right, the same for every pair. The rim has to be strong enough that black handles and dark glove parts stand off a dark page (held-01's `rim 1.4` works). Nothing coloured, so finishes keep their true colours |
-| Float | Matches the wear tag the page shows: FN under 0.07, MW 0.07–0.15, FT 0.15–0.38, WW 0.38–0.45, BS above 0.45 |
+| Float | Matches the wear tag the page shows: FN under 0.07, MW 0.07–0.15, FT 0.15–0.38, WW 0.38–0.45, BS above 0.45. Vanilla knives have no float and no wear tag. Both test renders use gloves at 0.07, which is MW: pair 1 is meant to show FT, so it needs a float of 0.15 or more |
 | Background | Transparent, no baked shadow or floor: the picture sits straight on the panel |
 
 ### Door renders
@@ -59,7 +71,7 @@ Stills only. A loop would need a cut-out video. That means WebM with alpha for C
 ### Files
 
 - `website/src/components/Hero.tsx`: rewritten. It no longer uses Swiper (Swiper stays for the search pages' `LINK_CAROUSEL`).
-- `website/src/components/heroPairs.ts`: the 12 pairs. Shape:
+- `website/src/components/heroPairs.ts`: the 10 pairs, in the order above. Shape:
   ```ts
   {
     caption: { gloves: 'Sport Gloves', knife: 'Karambit' },
@@ -69,7 +81,8 @@ Stills only. A loop would need a cut-out video. That means WebM with alpha for C
     door: { gloves, knife },
   }
   ```
-  `pattern` is `null` for no special pattern, or the combo card's wording, e.g. `'Blue Gem · 387'` (as `patternSeeds` in `comboText.ts`).
+  - `pattern` is `null` for no special pattern, or the combo card's wording (as `patternSeeds` in `comboText.ts`): `'560'` for a seed, `'Blue Gem · 387'` for a pattern group.
+  - A Vanilla knife has `wear: null` and `pattern: null`, and its name is the type alone: `{ name: 'M9 Bayonet | Vanilla', wear: null, pattern: null }`.
 - `website/src/components/heroText.ts`: the heading, line and label. The prerendered HTML uses them too, as `playgroundText.ts` does.
 - `website/src/assets/hero/`: the old 18 icons go; the renders replace them.
 
@@ -82,7 +95,8 @@ Stills only. A loop would need a cut-out video. That means WebM with alpha for C
 - **Caption** (bottom of the picture): the two types only, "Sport Gloves **+** Karambit", at regular weight with a green "+". Plain text, not a link: the hero's only links are the two doors.
 - **Details** (top-right corner of the picture, ≥ 1280 px only): one right-aligned column, per item:
   - the full name with the wear tag in green: "SPORT GLOVES | PANDORA'S BOX **FT**"
-  - under it, smaller and dimmer: "No special pattern", or the pattern, e.g. "Blue Gem · 387"
+  - under it, smaller and dimmer: "No special pattern", or the pattern, e.g. "Pattern 560"
+  - a Vanilla knife: "M9 BAYONET | VANILLA" with no wear tag, and "No finish" under it
 
 ### Layout
 
@@ -157,14 +171,14 @@ The DOM order is text, doors, picture, so keyboard and screen-reader order reach
 **≥ 768 px:**
 - One row along the bottom (`absolute inset-x-8 bottom-6 flex items-center justify-between`).
 - Left: the caption, `text-base font-normal text-white/85`, the "+" in `text-accent font-medium`.
-- Right: Previous, the counter "02 / 12" (`font-mono text-xs text-white/55 min-w-16 text-center`), Next, then Pause with `ml-2`. Each button: `size-11 rounded-lg bg-white/[0.06] text-white/80 hover:bg-white/12 hover:text-white focus-visible:bg-white/12 focus-visible:text-white`.
+- Right: Previous, the counter "01 / 10" (`font-mono text-xs text-white/55 min-w-16 text-center`), Next, then Pause with `ml-2`. Each button: `size-11 rounded-lg bg-white/[0.06] text-white/80 hover:bg-white/12 hover:text-white focus-visible:bg-white/12 focus-visible:text-white`.
 
 **< 768 px:**
 - Top row: Previous, the counter and Next on the left (`absolute left-1 top-1`), with Pause on the right. The buttons are `size-11` with no background.
 - Bottom: the caption (`absolute inset-x-3.5 bottom-3 text-sm`).
 - No details label: the corner holds Pause, and four small lines would crowd the render.
 
-**Progress:** 12 segments, 2 px tall, `absolute inset-x-3.5 md:inset-x-8 bottom-0 grid grid-cols-12 gap-[3px] md:gap-1`.
+**Progress:** one segment per pair (10), 2 px tall, `absolute inset-x-3.5 md:inset-x-8 bottom-0 grid grid-cols-10 gap-[3px] md:gap-1`.
 - Seen: `bg-white/25`. To come: `bg-white/[0.08]`.
 - Current: fills green from left to right while the pair is on screen.
 
