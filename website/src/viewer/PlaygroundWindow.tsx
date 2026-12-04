@@ -97,7 +97,7 @@ function PlaygroundBody({
   target: PairTarget
   bodyRef: RefObject<BodyHandle | null>
   overlay: ReactNode
-  chooser(enabled: boolean, lookLoading: boolean): ReactNode
+  chooser(enabled: boolean, lookLoading: boolean, live: boolean): ReactNode
   onDrawn(target: ViewTarget): void
   covered: boolean
 }) {
@@ -156,7 +156,7 @@ export default function PlaygroundWindow() {
 
   /** An item's float and pattern, usable when a choice can load or while its own change loads (a
    * newer one supersedes it); for a Vanilla knife, boxes saying it has none. */
-  const looksOf = (side: Side, enabled: boolean) => {
+  const looksOf = (side: Side, enabled: boolean, live: boolean) => {
     const range = ranges[side]
     if (!range) return (className: string) => <NoLook className={className} />
     return (className: string) => (
@@ -167,7 +167,10 @@ export default function PlaygroundWindow() {
         range={range}
         look={looks[side]}
         enabled={enabled}
+        live={live}
         onChange={(look) => changeLook(side, look)}
+        // While dragging, straight to the view: the playground's looks follow when it's let go.
+        onLive={(look) => body.current?.preview(pairTarget(pair, { ...looks, [side]: look }))}
         className={className}
       />
     )
@@ -196,13 +199,16 @@ export default function PlaygroundWindow() {
         // The section's teaser holds the first load; the view shows from its first frame.
         covered: drawn === null,
         onDrawn: (shown: ViewTarget) => setDrawn(shown as PairTarget),
-        chooser: (enabled: boolean, lookLoading: boolean) => (
+        chooser: (enabled: boolean, lookLoading: boolean, live: boolean) => (
           <Chooser
             pair={pair}
             enabled={enabled}
             open={picker}
             onOpen={setPicker}
-            looks={{ gloves: looksOf('gloves', enabled || lookLoading), knife: looksOf('knife', enabled || lookLoading) }}
+            looks={{
+              gloves: looksOf('gloves', enabled || lookLoading, live),
+              knife: looksOf('knife', enabled || lookLoading, live),
+            }}
           />
         ),
         overlay: picker && (

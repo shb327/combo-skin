@@ -66,6 +66,14 @@ describe('readEvent', () => {
     expect(readEvent({ type: 'cs3d:key', id: null, key: 'Escape' })).toEqual({ type: 'cs3d:key', id: null, key: 'Escape' })
   })
 
+  it('reads lookDrawn, the answer to a live float or pattern', () => {
+    expect(readEvent({ type: 'cs3d:lookDrawn', id: 'k1', combo: { knife_float: 0.2 }, ms: 18 })).toEqual({
+      type: 'cs3d:lookDrawn',
+      id: 'k1',
+    })
+    expect(readEvent({ type: 'cs3d:lookDrawn', id: 4 })).toBeNull()
+  })
+
   it.each([
     ['a string', 'cs3d:ready'],
     ['null', null],

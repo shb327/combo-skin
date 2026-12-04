@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { combo, fakeApi, item, screenshotOf } from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
-import { VIEWER_ORIGIN, frame, frames, recordPosts, stubMatchMedia, stubWebGL2, viewer } from '@/test/viewer'
+import { LIVE_FEATURES, VIEWER_ORIGIN, frame, frames, recordPosts, stubMatchMedia, stubWebGL2, viewer } from '@/test/viewer'
 import { fieldsUrl } from '@/viewer/params'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { START, lookUp } from '@/viewer/pair'
@@ -428,6 +428,17 @@ describe('the teaser until the first frame', () => {
     })
   }
 
+  it('darkens the picture with a smooth fade, further down on wide screens', () => {
+    stubWebGL2()
+    home()
+    const fade = tryIt().parentElement!
+    // An eased fade (index.css), with no middle stop to show as a line.
+    expect(fade).toHaveClass('md:teaser-fade')
+    expect(fade.className).not.toMatch(/(^|\s)(md:|2xl:)?(via|from|to)-/)
+    // Down to about half of a 16:9 picture from 1536 px wide; as before below that.
+    expect(fade).toHaveClass('md:pb-28', '2xl:pb-60')
+  })
+
   it('sits the button lower than before', () => {
     stubWebGL2()
     home()
@@ -610,6 +621,10 @@ async function withKarambit(finish: string, posts: ReturnType<typeof recordPosts
 }
 
 const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+const advance = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
 
 describe('float and pattern', () => {
   it('sit beside each choice, toward the middle, in a wear box and a pattern box; none for a Vanilla knife', async () => {
@@ -648,6 +663,10 @@ describe('float and pattern', () => {
     const boxes = none()!.querySelectorAll('[data-look-box]')
     expect(boxes).toHaveLength(2)
     for (const box of boxes) expect(box).toHaveClass('rounded-lg', 'h-11')
+    // A lighter gray than the page, a step under the boxes that can change.
+    for (const box of boxes) expect(box).toHaveClass('bg-white/8')
+    expect(within(none()!).getAllByText(/^(Float|Pattern)$/).every((label) => label.classList.contains('text-white/50'))).toBe(true)
+    expect(within(none()!).getByText('No wear on Vanilla')).toHaveClass('text-white/60')
     expect(boxes[0]).toHaveTextContent('Float')
     expect(boxes[0]).toHaveTextContent('No wear on Vanilla')
     expect(boxes[1]).toHaveTextContent('Pattern')
@@ -864,6 +883,29 @@ describe('float and pattern', () => {
     expect(document.cookie).toBe('')
   })
 
+  it('step the seed while − or + is held, and load once after letting go', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    fakeTimers()
+    const plus = inLooks('Gloves').getByRole('button', { name: 'Next pattern' })
+    fireEvent.pointerDown(plus, { button: 0 })
+    expect(seedField('Gloves')).toHaveValue('1')
+    advance(399)
+    expect(seedField('Gloves')).toHaveValue('1')
+    advance(1)
+    expect(seedField('Gloves')).toHaveValue('2')
+    advance(240)
+    expect(seedField('Gloves')).toHaveValue('5')
+    expect(loadsOf(posts)).toHaveLength(0)
+    fireEvent.pointerUp(document)
+    // The click that ends the press adds nothing.
+    fireEvent.click(plus, { detail: 1 })
+    advance(1000)
+    expect(seedField('Gloves')).toHaveValue('5')
+    expect(loadsOf(posts)).toHaveLength(1)
+    expect(loadsOf(posts)[0].combo.gloves_seed).toBe('5')
+  })
+
   it('are 44 px tall, with their hover look on focus and no ring', async () => {
     await drawnPlayground()
     await withKarambit('Case Hardened', recordPosts())
@@ -878,5 +920,254 @@ describe('float and pattern', () => {
       const focus = classes.filter((c) => c.startsWith('focus-visible:')).map((c) => c.slice('focus-visible:'.length))
       expect(focus).toEqual(hover)
     }
+  })
+})
+
+describe('live float and pattern', () => {
+  type Look = { id: string; look: Record<string, string> }
+  const setLooks = (posts: ReturnType<typeof recordPosts>) =>
+    posts.messages().filter((m) => m.type === 'cs3d:setLook') as unknown as Look[]
+  const lastLook = (posts: ReturnType<typeof recordPosts>) => setLooks(posts).at(-1)!
+
+  /** The playground drawn by a viewer that lists `look`. */
+  async function livePlayground() {
+    stubWebGL2()
+    const site = home()
+    await openPlayground()
+    viewer.ready2({ features: LIVE_FEATURES })
+    viewer.loaded()
+    return site
+  }
+
+  it('draws a drag as it moves, one change at a time, the latest next, and never loads', async () => {
+    await livePlayground()
+    const iframe = frame()
+    const posts = recordPosts()
+    fireEvent.pointerDown(slider('Gloves'))
+    fireEvent.change(slider('Gloves'), { target: { value: '0.1' } })
+    expect(setLooks(posts)).toHaveLength(1)
+    expect(lastLook(posts).look).toEqual({ gloves_float: '0.1' })
+    // The first is in flight: the next moves wait, and only the latest is kept.
+    for (const value of ['0.2', '0.3', '0.4', '0.5']) fireEvent.change(slider('Gloves'), { target: { value } })
+    expect(setLooks(posts)).toHaveLength(1)
+    expect(looks('Gloves')).toHaveTextContent('0.500')
+    viewer.lookDrawn(setLooks(posts)[0].id)
+    expect(setLooks(posts)).toHaveLength(2)
+    expect(lastLook(posts).look).toEqual({ gloves_float: '0.5' })
+    act(() => {
+      fireEvent.pointerUp(document)
+    })
+    viewer.lookDrawn(lastLook(posts).id)
+    expect(setLooks(posts)).toHaveLength(2)
+    // Let go before the answer: the final value still goes.
+    fireEvent.pointerDown(slider('Gloves'))
+    fireEvent.change(slider('Gloves'), { target: { value: '0.6' } })
+    fireEvent.change(slider('Gloves'), { target: { value: '0.65' } })
+    act(() => {
+      fireEvent.pointerUp(document)
+    })
+    expect(lastLook(posts).look).toEqual({ gloves_float: '0.6' })
+    viewer.lookDrawn(lastLook(posts).id)
+    expect(lastLook(posts).look).toEqual({ gloves_float: '0.65' })
+    viewer.lookDrawn(lastLook(posts).id)
+    expect(setLooks(posts)).toHaveLength(4)
+    expect(loadsOf(posts)).toHaveLength(0)
+    expect(changeLoader()).toBeNull()
+    expect(inWindow().queryByText(/Loading the/)).toBeNull()
+    expect(frame()).toBe(iframe)
+    expect(posts.targets().every((target) => target === VIEWER_ORIGIN)).toBe(true)
+  })
+
+  it('draws each key and each − or + at once, and a typed seed on Enter or blur only', async () => {
+    await livePlayground()
+    const posts = recordPosts()
+    for (const value of ['0.061', '0.062', '0.063']) {
+      fireEvent.change(slider('Gloves'), { target: { value } })
+      viewer.lookDrawn(lastLook(posts).id)
+    }
+    expect(setLooks(posts).map((m) => m.look.gloves_float)).toEqual(['0.061', '0.062', '0.063'])
+    const plus = inLooks('Gloves').getByRole('button', { name: 'Next pattern' })
+    for (let i = 0; i < 3; i++) fireEvent.click(plus)
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '1' })
+    viewer.lookDrawn(lastLook(posts).id)
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '3' })
+    viewer.lookDrawn(lastLook(posts).id)
+    // Back to 0: sent as 0, as the viewer would otherwise keep 3.
+    fireEvent.click(inLooks('Gloves').getByRole('button', { name: 'Previous pattern' }))
+    viewer.lookDrawn(lastLook(posts).id)
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(inLooks('Gloves').getByRole('button', { name: 'Previous pattern' }))
+      viewer.lookDrawn(lastLook(posts).id)
+    }
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '0' })
+    const count = setLooks(posts).length
+    fireEvent.change(seedField('Gloves'), { target: { value: '387' } })
+    expect(setLooks(posts)).toHaveLength(count)
+    fireEvent.keyDown(seedField('Gloves'), { key: 'Enter' })
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '387' })
+    viewer.lookDrawn(lastLook(posts).id)
+    typeSeed('Gloves', '42', 'blur')
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '42' })
+    viewer.lookDrawn(lastLook(posts).id)
+    // The same value again sends nothing.
+    typeSeed('Gloves', '42')
+    expect(setLooks(posts)).toHaveLength(count + 2)
+    expect(loadsOf(posts)).toHaveLength(0)
+  })
+
+  it('counts every press of + even when they come before the page draws again', async () => {
+    await livePlayground()
+    const posts = recordPosts()
+    const plus = inLooks('Gloves').getByRole('button', { name: 'Next pattern' })
+    act(() => {
+      for (let i = 0; i < 3; i++) plus.click()
+    })
+    viewer.lookDrawn(lastLook(posts).id)
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '3' })
+    expect(seedField('Gloves')).toHaveValue('3')
+  })
+
+  it('keeps stepping live while − or + is held, and stops at the ends and on letting go', async () => {
+    await livePlayground()
+    const posts = recordPosts()
+    fakeTimers()
+    const plus = inLooks('Gloves').getByRole('button', { name: 'Next pattern' })
+    const minus = inLooks('Gloves').getByRole('button', { name: 'Previous pattern' })
+    const answer = () => viewer.lookDrawn(lastLook(posts).id)
+    fireEvent.pointerDown(plus, { button: 0 })
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '1' })
+    answer()
+    advance(400 + 80 * 2)
+    expect(seedField('Gloves')).toHaveValue('4')
+    answer()
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '4' })
+    answer()
+    fireEvent.pointerCancel(document)
+    advance(1000)
+    expect(seedField('Gloves')).toHaveValue('4')
+    // A short press, and a click from the keyboard: one step each.
+    fireEvent.pointerDown(plus, { button: 0 })
+    fireEvent.pointerUp(document)
+    fireEvent.click(plus, { detail: 1 })
+    fireEvent.click(plus)
+    advance(1000)
+    expect(seedField('Gloves')).toHaveValue('6')
+    answer()
+    answer()
+    // Held at the top, it stops at 1000.
+    typeSeed('Gloves', '998')
+    answer()
+    fireEvent.pointerDown(plus, { button: 0 })
+    // The viewer answers as the steps come.
+    for (let i = 0; i < 20; i++) {
+      advance(80)
+      answer()
+    }
+    expect(seedField('Gloves')).toHaveValue('1000')
+    fireEvent.pointerUp(document)
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '1000' })
+    // And at 0 going down; only the main button holds.
+    typeSeed('Gloves', '2')
+    answer()
+    fireEvent.pointerDown(minus, { button: 2 })
+    advance(1000)
+    expect(seedField('Gloves')).toHaveValue('2')
+    fireEvent.pointerDown(minus, { button: 0 })
+    for (let i = 0; i < 20; i++) {
+      advance(80)
+      answer()
+    }
+    expect(seedField('Gloves')).toHaveValue('0')
+    fireEvent.pointerUp(document)
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '0' })
+    expect(loadsOf(posts)).toHaveLength(0)
+  })
+
+  it('opens no menu and selects nothing on a long press of − or +', async () => {
+    await livePlayground()
+    for (const name of ['Previous pattern', 'Next pattern']) {
+      const button = inLooks('Gloves').getByRole('button', { name })
+      expect(fireEvent.contextMenu(button)).toBe(false)
+      expect(button).toHaveClass('select-none', 'touch-manipulation')
+    }
+  })
+
+  it('disables nothing while a change is in flight, and later loads carry the looks', async () => {
+    await livePlayground()
+    const posts = recordPosts()
+    release('Gloves', '0.7')
+    typeSeed('Gloves', '5')
+    expect(chooser('Gloves')).toBeEnabled()
+    expect(chooser('Knife')).toBeEnabled()
+    expect(slider('Gloves')).toBeEnabled()
+    expect(seedField('Gloves')).toBeEnabled()
+    expect(inWindow().getByRole('button', { name: /^Agent/ })).toBeEnabled()
+    expect(changeLoader()).toBeNull()
+    viewer.lookDrawn(lastLook(posts).id)
+    viewer.lookDrawn(lastLook(posts).id)
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '5' })
+    await userEvent.click(inWindow().getByRole('button', { name: /^Agent/ }))
+    await userEvent.click(inWindow().getAllByRole('option', { name: /Bloody Darryl/ })[0])
+    const agent = await nextLoad(posts)
+    expect(agent.combo).toMatchObject({ gloves_float: '0.7', gloves_seed: '5', agent: '4613' })
+    viewer.loaded(agent.id)
+    const knife = await withKarambit('Case Hardened', posts)
+    expect(knife.combo).toMatchObject({ gloves_float: '0.7', gloves_seed: '5', agent: '4613' })
+    // The knife's own look goes live too, with only its fields.
+    release('Knife', '0.25')
+    expect(lastLook(posts).look).toEqual({ knife_float: '0.25' })
+  })
+
+  it('loads the current looks once when a change is refused or not answered in 2 s', async () => {
+    await livePlayground()
+    const posts = recordPosts()
+    release('Gloves', '0.3')
+    viewer.error('bad-params', false, 'From the viewer.', { id: lastLook(posts).id, kept: true })
+    expect(loadsOf(posts)).toHaveLength(1)
+    expect(loadsOf(posts)[0].combo.gloves_float).toBe('0.3')
+    viewer.loaded(loadsOf(posts)[0].id)
+    fakeTimers()
+    typeSeed('Gloves', '9')
+    act(() => {
+      vi.advanceTimersByTime(1999)
+    })
+    expect(loadsOf(posts)).toHaveLength(1)
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(loadsOf(posts)).toHaveLength(2)
+    expect(loadsOf(posts)[1].combo).toMatchObject({ gloves_float: '0.3', gloves_seed: '9' })
+  })
+
+  it('waits for the rebuild after a lost context instead of loading again', async () => {
+    await livePlayground()
+    const posts = recordPosts()
+    fakeTimers()
+    fireEvent.pointerDown(slider('Gloves'))
+    fireEvent.change(slider('Gloves'), { target: { value: '0.2' } })
+    fireEvent.change(slider('Gloves'), { target: { value: '0.25' } })
+    viewer.recovering()
+    // What was waiting goes now; the rebuild draws it.
+    expect(lastLook(posts).look).toEqual({ gloves_float: '0.25' })
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(loadsOf(posts)).toHaveLength(0)
+    viewer.loaded()
+    act(() => {
+      fireEvent.pointerUp(document)
+    })
+    expect(loadsOf(posts)).toHaveLength(0)
+    expect(slider('Gloves')).toBeEnabled()
+  })
+
+  it('keeps nothing in the address or the browser', async () => {
+    const site = await livePlayground()
+    release('Gloves', '0.3')
+    typeSeed('Gloves', '77')
+    expect(site.url()).toBe('/')
+    expect(window.localStorage).toHaveLength(0)
+    expect(window.sessionStorage).toHaveLength(0)
+    expect(document.cookie).toBe('')
   })
 })

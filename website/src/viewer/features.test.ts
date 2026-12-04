@@ -38,6 +38,11 @@ describe('readCapabilities', () => {
     expect(readCapabilities(ready(fields))).toEqual(VERSION_1)
   })
 
+  it('reads look, the live float and pattern', () => {
+    expect(readCapabilities(ready({ features: [...ALL, 'look'] })).features.has('look')).toBe(true)
+    expect(readCapabilities(ready()).features.has('look')).toBe(false)
+  })
+
   it('uses a later version as its features say, and ignores unknown features', () => {
     const caps = readCapabilities(ready({ version: 3, features: ['attack', 'teleport', 7] }))
     expect([...caps.features]).toEqual(['attack'])
