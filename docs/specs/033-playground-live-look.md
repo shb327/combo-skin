@@ -126,6 +126,7 @@ The site's own work per slider input during a drag (spec 032's controls, which r
 - R17. While a rebuild after a lost context loads, the boxes are disabled as today (the view is loading), and the rebuilt view shows the looks last shown (R7).
 - R18. The address, storage and everything sent elsewhere are unchanged: no float or seed in the address, nothing stored (spec 032, R16). The card's window and the combos pages never send `cs3d:setLook`.
 - R19. The main chunk grows by at most 0.1 KB gzipped and the playground's and window's chunks by at most 2 KB together. Nothing new is requested from the network.
+- R20. Holding "−" or "+" down (a mouse button, a finger or a pen) keeps stepping the seed: one step on press, then, after 400 ms, one step every 80 ms until it is let go, the pointer is cancelled, or the seed reaches 0 or 1000. A short press is still one step, and a click from the keyboard is one step. Each step is sent as R12 says with `look` (live, one at a time), and as spec 032 says without it (one load 300 ms after the last step). A long press on a phone opens no menu and selects no text. (Added at the owner's request, 4 December, after trying the build.)
 
 ## Design
 
@@ -220,6 +221,7 @@ No API, data file or schema changes. The embed contract gains (viewer's `docs/em
 15. Manual, on the dev server framing the hosted viewer once it lists `look`, at 1440 × 900 and at 375 × 812 with phone emulation: a knife and a gloves drag redraw while dragging, with no loader; the page's script per drag input, read from Chrome's performance metrics, is under 2 ms, and under 8 ms with 6× CPU throttling; a swap after a drag shows the dragged float. On a real phone if one is at hand, with how a gloves drag feels written down; otherwise noted as not checked.
 16. `npm run build` on this branch and on `main`: the main chunk grows by at most 0.1 KB gzipped, the playground's and window's chunks by at most 2 KB together, recorded in Implementation notes.
 17. Every existing website test passes, apart from the playground tests this spec changes, which are named in Implementation notes.
+18. Holding "+" steps the seed once at once, again at 400 ms, then every 80 ms, and stops on release, on cancel and at 1000; holding "−" stops at 0. A short press and a keyboard click are one step each, with no extra step from the click that ends a press. With `look` the steps go live; without it one `cs3d:load` follows 300 ms after the last. The buttons cancel the context menu and can't be selected (Vitest, fake timers).
 
 ## Test plan
 
@@ -233,6 +235,7 @@ No API, data file or schema changes. The embed contract gains (viewer's `docs/em
 | 15 | Manual, as written |
 | 16 | `npm run build` on both, Vite's gzipped sizes |
 | 17 | The whole Vitest suite |
+| 18 | Vitest in `website/` (`src/pages/Playground.test.tsx`), fake timers; by hand in the running playground |
 
 Commands:
 
@@ -272,13 +275,14 @@ Website tests run with `npm test` in `website/`; `Playground.test.tsx` is `websi
 | 14 | `Playground.test.tsx:1057`, `:857`; `git diff origin/main --stat` lists no test file of the card window or the combos pages |
 | 15 | Manual, below, against the local build of `live-look` (Deviations, 2) |
 | 16 | Builds, below |
-| 17 | 531 tests pass; no existing test changed (the fake viewer and the features and messages tests only gained cases) |
+| 17 | 534 tests pass; no existing test changed (the fake viewer and the features and messages tests only gained cases) |
+| 18 | `Playground.test.tsx:871` (held without `look`: one load after letting go), `:1015` (held live: the repeats, cancel, a short press and a keyboard click, the ends, only the main button), `:1071` (no menu, no selection); by hand below |
 
 Also: `features.test.ts:41` (`look` read from `cs3d:ready`), `messages.test.ts:69` (`cs3d:lookDrawn`).
 
 ### Measurements
 
-- **Chunks** (criterion 16), `npm run build`, gzipped: the main chunk 138.80 kB on `main` and here (+0); the playground's 7.10 kB → 7.17 kB; the window's 16.96 kB → 17.42 kB. Together +0.53 kB, under 2 KB.
+- **Chunks** (criterion 16), `npm run build`, gzipped: the main chunk 138.80 kB on `main` and here (+0), its styles 9.38 kB → 9.42 kB (the long press's utilities); the playground's 7.10 kB → 7.42 kB; the window's 16.96 kB → 17.42 kB. Together +0.78 kB, under 2 KB.
 - **Manual check** (criterion 15), on the dev server framing a production build of `live-look` (hosted assets), in a headless Chrome on the Mac. Gloves Sport Gloves | Hedge Maze, knife Karambit | Case Hardened; 30 slider moves 16 ms apart, three rounds each:
 
   | | 1440 × 900 | 375 × 812, touch, 6× CPU (page and viewer) |
@@ -289,7 +293,7 @@ Also: `features.test.ts:41` (`look` read from `cs3d:ready`), `messages.test.ts:6
   | The page's script per move | about 1 ms | 4.3 to 4.9 ms |
   | `cs3d:load`, change loader | none | none |
 
-  Today's path on the same machine took 0.40 to 0.51 s and 1.06 to 1.46 s after letting go (Context). "+" three times in one task drew seed 3 with two commands. A gloves swap after a drag kept the dragged float. No sideways scroll and no page errors at either size.
+  Today's path on the same machine took 0.40 to 0.51 s and 1.06 to 1.46 s after letting go (Context). "+" three times in one task drew seed 3 with two commands. Holding the gloves' "+" by touch for 1.2 s stepped the seed from 0 to 11, live, and it stopped on letting go, with no load or loader (R20). A gloves swap after a drag kept the dragged float. No sideways scroll and no page errors at either size.
 - Not checked: a real phone, and the hosted viewer, which doesn't list `look` until the viewer is deployed.
 
 ### Deviations
@@ -299,6 +303,7 @@ Also: `features.test.ts:41` (`look` read from `cs3d:ready`), `messages.test.ts:6
 3. **After a failed load** there is no combo shown either, so `cs3d:setLook` is refused with `kept: false` then, as with nothing asked (R3 names only the second). Written in `docs/embed.md`.
 4. **The fallback load's caption** (R15): a load of the same request again had no caption of its own (it would have said "Loading the map…"); it says "Loading 3D view…", from 250 ms.
 5. **Fixed while building:** three "+" presses handled before React drew again each counted from the same seed (seen in the manual check with three clicks in one task). The steps now count from the latest value (`Playground.test.tsx:976`).
+6. **Long press on "−" and "+" (R20, criterion 18), added at the owner's request on 4 December** after trying the build. Without `look`, held steps only update the boxes and one load follows 300 ms after letting go, so a hold never loads part-way (the 300 ms wait would otherwise end before the first repeat at 400 ms).
 
 ### Follow-ups
 
