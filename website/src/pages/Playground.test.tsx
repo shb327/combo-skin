@@ -610,6 +610,10 @@ async function withKarambit(finish: string, posts: ReturnType<typeof recordPosts
 }
 
 const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+const advance = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
 
 describe('float and pattern', () => {
   it('sit beside each choice, toward the middle, in a wear box and a pattern box; none for a Vanilla knife', async () => {
@@ -864,6 +868,29 @@ describe('float and pattern', () => {
     expect(document.cookie).toBe('')
   })
 
+  it('step the seed while − or + is held, and load once after letting go', async () => {
+    await drawnPlayground()
+    const posts = recordPosts()
+    fakeTimers()
+    const plus = inLooks('Gloves').getByRole('button', { name: 'Next pattern' })
+    fireEvent.pointerDown(plus, { button: 0 })
+    expect(seedField('Gloves')).toHaveValue('1')
+    advance(399)
+    expect(seedField('Gloves')).toHaveValue('1')
+    advance(1)
+    expect(seedField('Gloves')).toHaveValue('2')
+    advance(240)
+    expect(seedField('Gloves')).toHaveValue('5')
+    expect(loadsOf(posts)).toHaveLength(0)
+    fireEvent.pointerUp(document)
+    // The click that ends the press adds nothing.
+    fireEvent.click(plus, { detail: 1 })
+    advance(1000)
+    expect(seedField('Gloves')).toHaveValue('5')
+    expect(loadsOf(posts)).toHaveLength(1)
+    expect(loadsOf(posts)[0].combo.gloves_seed).toBe('5')
+  })
+
   it('are 44 px tall, with their hover look on focus and no ring', async () => {
     await drawnPlayground()
     await withKarambit('Case Hardened', recordPosts())
@@ -983,6 +1010,71 @@ describe('live float and pattern', () => {
     viewer.lookDrawn(lastLook(posts).id)
     expect(lastLook(posts).look).toEqual({ gloves_seed: '3' })
     expect(seedField('Gloves')).toHaveValue('3')
+  })
+
+  it('keeps stepping live while − or + is held, and stops at the ends and on letting go', async () => {
+    await livePlayground()
+    const posts = recordPosts()
+    fakeTimers()
+    const plus = inLooks('Gloves').getByRole('button', { name: 'Next pattern' })
+    const minus = inLooks('Gloves').getByRole('button', { name: 'Previous pattern' })
+    const answer = () => viewer.lookDrawn(lastLook(posts).id)
+    fireEvent.pointerDown(plus, { button: 0 })
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '1' })
+    answer()
+    advance(400 + 80 * 2)
+    expect(seedField('Gloves')).toHaveValue('4')
+    answer()
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '4' })
+    answer()
+    fireEvent.pointerCancel(document)
+    advance(1000)
+    expect(seedField('Gloves')).toHaveValue('4')
+    // A short press, and a click from the keyboard: one step each.
+    fireEvent.pointerDown(plus, { button: 0 })
+    fireEvent.pointerUp(document)
+    fireEvent.click(plus, { detail: 1 })
+    fireEvent.click(plus)
+    advance(1000)
+    expect(seedField('Gloves')).toHaveValue('6')
+    answer()
+    answer()
+    // Held at the top, it stops at 1000.
+    typeSeed('Gloves', '998')
+    answer()
+    fireEvent.pointerDown(plus, { button: 0 })
+    // The viewer answers as the steps come.
+    for (let i = 0; i < 20; i++) {
+      advance(80)
+      answer()
+    }
+    expect(seedField('Gloves')).toHaveValue('1000')
+    fireEvent.pointerUp(document)
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '1000' })
+    // And at 0 going down; only the main button holds.
+    typeSeed('Gloves', '2')
+    answer()
+    fireEvent.pointerDown(minus, { button: 2 })
+    advance(1000)
+    expect(seedField('Gloves')).toHaveValue('2')
+    fireEvent.pointerDown(minus, { button: 0 })
+    for (let i = 0; i < 20; i++) {
+      advance(80)
+      answer()
+    }
+    expect(seedField('Gloves')).toHaveValue('0')
+    fireEvent.pointerUp(document)
+    expect(lastLook(posts).look).toEqual({ gloves_seed: '0' })
+    expect(loadsOf(posts)).toHaveLength(0)
+  })
+
+  it('opens no menu and selects nothing on a long press of − or +', async () => {
+    await livePlayground()
+    for (const name of ['Previous pattern', 'Next pattern']) {
+      const button = inLooks('Gloves').getByRole('button', { name })
+      expect(fireEvent.contextMenu(button)).toBe(false)
+      expect(button).toHaveClass('select-none', 'touch-manipulation')
+    }
   })
 
   it('disables nothing while a change is in flight, and later loads carry the looks', async () => {

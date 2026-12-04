@@ -7,8 +7,9 @@
  * 400 ms after the last), "−" and "+" 300 ms after the last press, the seed on Enter or on leaving
  * the field. With a viewer that draws them live (`live`, spec 033), a drag goes to `onLive` as it
  * moves and to `onChange` when let go, and each key, "−" and "+" is sent at once; the seed field
- * still waits for Enter or blur. */
-import { useEffect, useRef, useState } from 'react'
+ * still waits for Enter or blur. Holding "−" or "+" keeps stepping (live: each step sent; else one
+ * change once let go). */
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import type { Look } from './viewerItems'
 import type { Side } from './Picker'
@@ -18,13 +19,18 @@ const LABELS: Record<Side, string> = { gloves: 'Gloves', knife: 'Knife' }
 
 const KEYS_MS = 400
 const STEPS_MS = 300
+/** Holding "−" or "+": the first repeat, then one step each. */
+const HOLD_MS = 400
+const REPEAT_MS = 80
 
 /** A box in the choice buttons' look. */
 const BOX = 'flex items-center h-11 rounded-lg bg-white/10'
 
 // Focus shows as the hover's look, as on every button of the site (index.css).
+// A long press steps the seed: no text selection, double-tap zoom or callout on a phone.
 const STEP =
   'flex items-center justify-center shrink-0 min-h-11 w-11 rounded-lg text-white/70 ' +
+  'select-none touch-manipulation [-webkit-touch-callout:none] ' +
   'hover:text-white hover:bg-white/10 focus-visible:text-white focus-visible:bg-white/10 ' +
   'disabled:opacity-40 disabled:cursor-default cursor-pointer transition-colors'
 
@@ -69,7 +75,17 @@ export function LookControls({
   })
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const dragging = useRef(false)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** Ends a hold of "−" or "+" (null: none). */
+  const endHold = useRef<(() => void) | null>(null)
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+      clearTimeout(holdTimer.current)
+      endHold.current?.()
+    },
+    [],
+  )
 
   const show = (next: Look) => {
     setShown(next)
@@ -103,12 +119,52 @@ export function LookControls({
     else later(next, KEYS_MS)
   }
 
-  const step = (by: number) => {
+  /** One step of the seed; false at 0 or 1000. Live, each is sent; else held steps wait for the
+   * hold to end, and others are sent 300 ms after the last. */
+  const step = (by: number): boolean => {
     const current = latest.current.shown
     const next = { ...current, seed: stepSeed(current.seed, by) }
+    if (next.seed === current.seed) return false
     if (live) commit(next)
-    else later(next, STEPS_MS)
+    else if (endHold.current) {
+      clearTimeout(timer.current)
+      show(next)
+    } else later(next, STEPS_MS)
+    return true
   }
+
+  /** "−" or "+" held with the main button, a finger or a pen: a step now, then repeats. */
+  const hold = (by: number, button: number) => {
+    if (button !== 0) return
+    endHold.current?.()
+    const letGo = () => {
+      window.removeEventListener('pointerup', letGo)
+      window.removeEventListener('pointercancel', letGo)
+      clearTimeout(holdTimer.current)
+      endHold.current = null
+      if (!live) later(latest.current.shown, STEPS_MS)
+    }
+    endHold.current = letGo
+    window.addEventListener('pointerup', letGo)
+    window.addEventListener('pointercancel', letGo)
+    const repeat = (ms: number) => {
+      holdTimer.current = setTimeout(() => {
+        if (endHold.current === letGo && step(by)) repeat(REPEAT_MS)
+      }, ms)
+    }
+    step(by)
+    repeat(HOLD_MS)
+  }
+
+  /** The button's own buttons: a press is handled on pointer down, so only a keyboard's click
+   * (detail 0) steps on click. */
+  const stepper = (by: number) => ({
+    onPointerDown: (event: PointerEvent) => hold(by, event.button),
+    onClick: (event: MouseEvent) => {
+      if (event.detail === 0) step(by)
+    },
+    onContextMenu: (event: MouseEvent) => event.preventDefault(),
+  })
 
   const onGrab = () => {
     dragging.current = true
@@ -149,7 +205,7 @@ export function LookControls({
         </span>
       </div>
       <div data-look-box className={`${BOX} flex-1 roomy:flex-none justify-between`}>
-        <button type="button" aria-label="Previous pattern" disabled={!enabled} onClick={() => step(-1)} className={STEP}>
+        <button type="button" aria-label="Previous pattern" disabled={!enabled} {...stepper(-1)} className={STEP}>
           <Minus aria-hidden className="w-4 h-4" />
         </button>
         <label className="flex flex-col items-center justify-center min-w-0 leading-tight cursor-text">
@@ -172,7 +228,7 @@ export function LookControls({
             className="w-14 p-0 bg-transparent text-white text-sm text-center tabular-nums disabled:opacity-40"
           />
         </label>
-        <button type="button" aria-label="Next pattern" disabled={!enabled} onClick={() => step(1)} className={STEP}>
+        <button type="button" aria-label="Next pattern" disabled={!enabled} {...stepper(1)} className={STEP}>
           <Plus aria-hidden className="w-4 h-4" />
         </button>
       </div>
