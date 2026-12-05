@@ -1,6 +1,6 @@
 # 034: Home hero, Studio pair
 
-**Status:** Draft
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -138,7 +138,38 @@ type HeroPair = {
 
 ## Implementation notes
 
-_Filled in during implementation._
+**2026-12-05.** Built straight from this Draft, at the owner's request (away, and asked not to wait for approval); the spec was never set to Approved. The open questions stay open for the owner; the renders are committed, as recommended.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `website/src/components/Hero.test.tsx:61` (heading, links); `website/src/pages/ImageClicks.test.tsx:30` (a press on each navigates); `website/src/meta/prerender.test.ts:358` (the static home page's link text) |
+| 2 | `Hero.test.tsx:68` |
+| 3 | `Hero.test.tsx:77`, and `:89` with motion |
+| 4 | `Hero.test.tsx:98` (5 s after the load, then 5 s after the entrance), `:116` (Pause, Play, time left), `:131` (mouse over the picture) |
+| 5 | `Hero.test.tsx:161` |
+| 6 | `Hero.test.tsx:171` |
+| 7 | `Hero.test.tsx:205` (10 pairs, 40 distinct files); `npm run build` bundles 40 `held-*`/`door-*` WebP files; in the browser every render and door picture loaded with no error |
+| 8 | `git ls-files website/src/assets/hero/*.png` is empty; `grep -r "assets/hero/glove-" website/src` finds nothing |
+| 9 | `website/src/index.css`: the last `prefers-reduced-motion: reduce` block hides the leaving layers and the glint and stops every other `hero-*` animation |
+| 10 | `npm run lint`: no problems; `npm test`: 547 passed; `npm run build`: built |
+| 11 | `vite preview` of the build, screenshots at 1440 × 900 and 375 × 812 against the canvas (also checked at 1280 × 800 and 768 × 1024, and a change frozen mid-way with the page's animations paused) |
+
+Decisions and deviations, for the owner to confirm:
+
+- **Data model.** `held` also has `ratio`, the render's width over its height, so its box has its shape before the file loads.
+- **1280 to 1439 px.** A 560 px text column leaves the picture 368 px wide at 1280 px. Until 1440 px the panel is two equal columns and the heading 44 px; from 1440 px (a named `wide` breakpoint, 90rem, so it sorts after `md`, `lg` and `xl`) the text column is 560 px and the heading 56 px, as designed. In the narrower column a long caption wraps to two lines.
+- **Desktop stage.** As wide as the picture's column up to 528 px, kept at 528:600 and centred, so the composition holds at every width (at 1440 px it is the column).
+- **Tablet doors.** From 768 px to 1279 px the doors are stacked, full width: two 276 px columns are too narrow for a picture, the label and the arrow.
+- **Pair 4.** The canvas crops its render in the browser (`object-view-box`, Chrome only). The file itself is cropped instead (12.09% off the left, 11.54% off the bottom, both empty), and its phone place converted to match.
+- **Play with the keyboard.** Keyboard focus in the hero stops autoplay (R10), but Play pressed while the focus is there plays on until the focus leaves, as in the WAI-ARIA carousel pattern.
+- **Stepping before the next render is ready.** Only autoplay waits for the next render (R9); Previous, Next and a swipe change at once.
+- **Glint.** Its mask is the render file the preloader decoded, so it costs no extra download.
+
+Follow-ups:
+
+- Wear tags for pairs 4 to 10 (MW placeholders in `heroPairs.ts`), and any pair swaps or size changes.
+- `docs/design/hero-studio-pair.md` still lists the old pairs 7 and 8 (pull request 51 updates the list).
+- Reduced motion was checked by the tests and by reading the CSS, not in a browser with it emulated.
 
 ## Audit
 
