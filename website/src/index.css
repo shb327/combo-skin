@@ -30,6 +30,8 @@
 @theme {
   --color-background: #0A0A0C;
   --color-accent: #00DE12;
+  /* 1440 px: the home hero's full-size panel. A named breakpoint, so it sorts after md, lg and xl. */
+  --breakpoint-wide: 90rem;
 }
 
 :root {

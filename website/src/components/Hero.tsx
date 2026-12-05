@@ -214,22 +214,22 @@ export function Hero() {
       onFocus={onFocus}
       onBlur={onBlur}
     >
-      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-[600px] xl:max-w-none xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] min-[1440px]:grid-cols-[560px_minmax(0,1fr)]">
-        <div className="[grid-area:text] xl:pt-14 xl:pl-12 min-[1440px]:pl-14">
+      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-[600px] xl:max-w-none xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[560px_minmax(0,1fr)]">
+        <div className="[grid-area:text] xl:pt-14 xl:pl-12 wide:pl-14">
           <p className="font-mono text-[11px] tracking-[0.08em] text-white/55 uppercase md:text-xs">
             CS2 glove + knife library
           </p>
           <h1
             id={headingId}
-            className="mt-2.5 text-4xl leading-[46px] font-semibold tracking-[-0.01em] text-white md:mt-4 md:text-[44px] md:leading-[54px] min-[1440px]:mt-5 min-[1440px]:text-[56px] min-[1440px]:leading-[68px]"
+            className="mt-2.5 text-4xl leading-[46px] font-semibold tracking-[-0.01em] text-white md:mt-4 md:text-[44px] md:leading-[54px] wide:mt-5 wide:text-[56px] wide:leading-[68px]"
           >
             Find your <br />
             perfect{' '}
-            <span className="border-r-4 border-accent bg-accent/10 px-2.5 py-0.5 font-bold text-accent min-[1440px]:px-3.5">
+            <span className="border-r-4 border-accent bg-accent/10 px-2.5 py-0.5 font-bold text-accent wide:px-3.5">
               combo
             </span>
           </h1>
-          <p className="mt-3 text-base leading-6 text-white/60 md:mt-4 md:max-w-[420px] md:text-lg md:leading-7 min-[1440px]:mt-5">
+          <p className="mt-3 text-base leading-6 text-white/60 md:mt-4 md:max-w-[420px] md:text-lg md:leading-7 wide:mt-5">
             Gloves and knives that look good together. Pick a side to start.
           </p>
         </div>
@@ -373,7 +373,7 @@ export function Hero() {
           </p>
         </div>
 
-        <div className="mt-2 [grid-area:doors] xl:mt-0 xl:self-end xl:pb-14 xl:pl-12 min-[1440px]:pl-14">
+        <div className="mt-2 [grid-area:doors] xl:mt-0 xl:self-end xl:pb-14 xl:pl-12 wide:pl-14">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-1 xl:w-[360px]">
             <Door to="/gloves" label="Browse by gloves" src={pair.door.gloves} old={leaving?.door.gloves} run={run} />
             <Door to="/knives" label="Browse by knives" src={pair.door.knife} old={leaving?.door.knife} run={run} />
