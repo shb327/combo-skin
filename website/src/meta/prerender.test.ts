@@ -355,6 +355,7 @@ describe('prerender: one page per route (criterion 1)', () => {
     expect(home.textContent).toContain('3 combos')
     expect(home.querySelector('a[href="/gloves"]')).not.toBeNull()
     expect(home.querySelector('a[href="/knives"]')).not.toBeNull()
+    expect(home.querySelector('a[href="/gloves"]')?.textContent).toBe('Browse by gloves')
     // The playground's teaser, as the home page shows it.
     expect(home.querySelector('h2')?.textContent).toBe('Make your own combo')
     expect(home.textContent).toContain('Any gloves, any knife, in 3D. Start from our top pair and change one at a time.')
