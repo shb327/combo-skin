@@ -244,7 +244,7 @@ body {
   animation: hero-fade-in 320ms ease-out 120ms both;
 }
 
-/* The progress bar's current segment fills over the pair's 5 s; paused, it stops where it is. */
+/* The playback line's current segment fills over the pair's 5 s; paused, it stops where it is. */
 @keyframes hero-fill {
   from {
     transform: scaleX(0);

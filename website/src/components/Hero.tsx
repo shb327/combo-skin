@@ -311,19 +311,19 @@ export function Hero() {
             data-hero-caption
             aria-hidden="true"
             style={dirStyle}
-            className="absolute right-3.5 bottom-3 left-3.5 text-sm leading-5 text-white/85 md:right-[248px] md:bottom-6 md:left-8 wide:bottom-[calc(var(--u)*24)] wide:left-[calc(var(--u)*32)] md:flex md:min-h-11 md:flex-wrap md:items-center md:gap-x-[0.3em] md:text-base md:leading-6"
+            className="absolute right-3.5 bottom-3 left-3.5 text-sm leading-5 text-white/85 md:right-[248px] md:bottom-6 md:left-8 wide:right-[calc(var(--u)*248)] wide:bottom-[calc(var(--u)*24)] wide:left-[calc(var(--u)*32)] md:flex md:min-h-11 md:flex-wrap md:items-center md:gap-x-[0.3em] md:text-base md:leading-6"
           >
             <Word text={pair.caption.gloves} old={leaving?.caption.gloves} run={run} />{' '}
             <span className="font-medium text-accent">+</span>{' '}
             <Word text={pair.caption.knife} old={leaving?.caption.knife} run={run} late />
           </p>
 
-          <div className="absolute top-1 right-1.5 left-1 flex items-center justify-between md:top-auto md:right-8 md:bottom-6 md:left-auto wide:right-[calc(var(--u)*32)] wide:bottom-[calc(var(--u)*24)] md:justify-end md:gap-2">
-            <div className="flex items-center md:gap-1">
+          <div className="absolute top-1 right-1.5 left-1 flex items-center justify-between md:top-auto md:right-8 md:bottom-6 md:left-auto wide:right-[calc(var(--u)*32)] wide:bottom-[calc(var(--u)*24)] md:justify-end md:gap-2 wide:gap-[calc(var(--u)*8)]">
+            <div className="flex items-center md:gap-1 wide:gap-[calc(var(--u)*4)]">
               <Control label="Previous pair" onClick={() => step(-1)}>
                 <path d="M15 6l-6 6 6 6" />
               </Control>
-              <span className="font-mono text-[11px] text-white/55 md:min-w-16 md:text-center md:text-xs">
+              <span className="font-mono text-[11px] text-white/55 md:min-w-16 md:text-center md:text-xs wide:min-w-[calc(var(--u)*64)] wide:text-[calc(var(--u)*12)]">
                 {String(show.index + 1).padStart(2, '0')} / {COUNT}
               </span>
               <Control label="Next pair" onClick={() => step(1)}>
@@ -353,7 +353,8 @@ export function Hero() {
 
           <div
             aria-hidden="true"
-            className="absolute right-3.5 bottom-0 left-3.5 grid h-0.5 grid-cols-10 gap-[3px] md:right-8 md:left-8 md:gap-1 wide:right-[calc(var(--u)*32)] wide:left-[calc(var(--u)*32)]"
+            data-playback-line
+            className="absolute right-3.5 bottom-0 left-3.5 grid h-0.5 grid-cols-10 gap-[3px] md:right-8 md:left-8 md:gap-1 wide:h-[calc(var(--u)*2)] wide:gap-[calc(var(--u)*4)] wide:right-[calc(var(--u)*32)] wide:left-[calc(var(--u)*32)]"
           >
             {HERO_PAIRS.map((_, i) => (
               <div key={i} className={`relative overflow-hidden ${i < show.index ? 'bg-white/25' : 'bg-white/8'}`}>
@@ -379,7 +380,7 @@ export function Hero() {
         </div>
 
         <div className="mt-2 [grid-area:doors] xl:mt-0 xl:self-end xl:pb-14 xl:pl-12 wide:pb-[calc(var(--u)*56)] wide:pl-[calc(var(--u)*56)]">
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-1 xl:w-[360px]">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-1 xl:w-[360px] wide:w-[calc(var(--u)*360)] wide:gap-[calc(var(--u)*8)]">
             <Door to="/gloves" label="Browse by gloves" src={pair.door.gloves} old={leaving?.door.gloves} run={run} />
             <Door to="/knives" label="Browse by knives" src={pair.door.knife} old={leaving?.door.knife} run={run} />
           </div>
@@ -425,12 +426,12 @@ function Control({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-lg text-white/70 transition-colors duration-200 hover:bg-white/12 hover:text-white focus-visible:bg-white/12 focus-visible:text-white md:bg-white/6 md:text-white/80"
+      className="flex size-11 wide:size-[calc(var(--u)*44)] items-center justify-center rounded-lg text-white/70 transition-colors duration-200 hover:bg-white/12 hover:text-white focus-visible:bg-white/12 focus-visible:text-white md:bg-white/6 md:text-white/80"
     >
       <svg
         viewBox="0 0 24 24"
         aria-hidden="true"
-        className={filled ? 'size-3.5 md:size-4' : 'size-4 md:size-[18px]'}
+        className={filled ? 'size-3.5 md:size-4 wide:size-[calc(var(--u)*16)]' : 'size-4 md:size-[18px] wide:size-[calc(var(--u)*18)]'}
         fill={filled ? 'currentColor' : 'none'}
         stroke={filled ? 'none' : 'currentColor'}
         strokeWidth={2.25}
@@ -552,9 +553,9 @@ function Door({
   return (
     <Link
       to={to}
-      className="group flex h-16 items-center justify-between gap-2 rounded-lg bg-white/6 pr-2.5 pl-3.5 transition-colors duration-200 hover:bg-white/10 focus-visible:bg-white/10 md:h-[72px] md:justify-start md:gap-3.5 md:pr-3.5 md:pl-2"
+      className="group flex h-16 items-center justify-between gap-2 rounded-lg bg-white/6 pr-2.5 pl-3.5 transition-colors duration-200 hover:bg-white/10 focus-visible:bg-white/10 md:h-[72px] md:justify-start md:gap-3.5 md:pr-3.5 md:pl-2 wide:h-[calc(var(--u)*72)] wide:gap-[calc(var(--u)*14)] wide:pr-[calc(var(--u)*14)] wide:pl-[calc(var(--u)*8)]"
     >
-      <span className="relative hidden h-[54px] w-[72px] shrink-0 md:block">
+      <span className="relative hidden h-[54px] w-[72px] shrink-0 md:block wide:h-[calc(var(--u)*54)] wide:w-[calc(var(--u)*72)]">
         {changes && (
           <CatalogImage
             key={`out-${run}`}
@@ -575,14 +576,14 @@ function Door({
           draggable={false}
         />
       </span>
-      <span className="text-[15px] leading-5 font-medium text-white md:flex-1 md:text-[17px] md:leading-[22px]">{label}</span>
+      <span className="text-[15px] leading-5 font-medium text-white md:flex-1 md:text-[17px] md:leading-[22px] wide:text-[calc(var(--u)*17)] wide:leading-[calc(var(--u)*22)]">{label}</span>
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-black transition-transform duration-200 group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px] md:size-11"
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-black transition-transform duration-200 group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px] md:size-11 wide:size-[calc(var(--u)*44)]"
       >
         <svg
           viewBox="0 0 24 24"
-          className="size-[18px] md:size-5"
+          className="size-[18px] md:size-5 wide:size-[calc(var(--u)*20)]"
           fill="none"
           stroke="currentColor"
           strokeWidth={2.25}
