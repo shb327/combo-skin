@@ -128,8 +128,8 @@ export const HERO_PAIRS: HeroPair[] = [
     { name: 'Driver Gloves | Hand Sweaters', wear: 'MW', pattern: null },
     { name: 'Flip Knife | Gamma Doppler (Emerald)', wear: 'FN', pattern: null },
     1,
-    { x: -9.47, y: 0, w: 111.55, tilt: 0 },
-    { x: 10.2, y: 11.81, w: 72.89, tilt: 0 },
+    { x: -2.3, y: 1.3, w: 108.5, tilt: 0 },
+    { x: 13.6, y: 14, w: 72.7, tilt: 0 },
   ),
   pair(
     '08',
