@@ -1,7 +1,8 @@
 /** The home hero's featured pairs: each one a render of the gloves holding the knife, made with
  * our own viewer, in the order the hero shows them. */
 
-import { gloveTypes, knifeTypes } from '@/data'
+import { copyUrl, pictureUrl } from '@/api/images'
+import { gloveTypes, knifeTypes, type GloveType, type KnifeType } from '@/data'
 
 export type HeroItem = { name: string; wear: string | null; pattern: string | null; vanilla?: boolean }
 
@@ -15,8 +16,8 @@ export type HeroPair = {
   knife: HeroItem
   /** `ratio` is the render's width over its height. */
   held: { src800: string; src1600: string; ratio: number }
-  /** The doors' pictures: the Browse pages' first picture of the gloves' and the knife's type. */
-  door: { gloves: string; knife: string }
+  /** The doors' pictures: the catalog's pictures of these very gloves and knife. */
+  door: { gloves: ItemPicture; knife: ItemPicture }
   /** On the desktop stage, 528:600 (the picture's column at 1440 px wide). */
   desktop: Place
   /** On the phone and tablet stage, 343:288 (the picture's panel at 375 px wide). */
@@ -30,25 +31,21 @@ const files = import.meta.glob<string>('../assets/hero/pairs/*/*.webp', {
   import: 'default',
 })
 
-/** Each type's first picture on the Browse pages: `gloves/sport/1.png`, `knives/karambit/1.png`. */
-const typePictures = import.meta.glob<string>(['../assets/gloves/*/1.png', '../assets/knives/*/1.png'], {
-  eager: true,
-  query: '?url',
-  import: 'default',
-})
-
-function typePicture(kind: 'gloves' | 'knives', type: string) {
-  const types: { id: string; name: string }[] = kind === 'gloves' ? gloveTypes : knifeTypes
-  const id = types.find((entry) => entry.name === type)?.id
-  const url = id && typePictures[`../assets/${kind}/${id}/1.png`]
-  if (!url) throw new Error(`Missing Browse picture for ${type}`)
-  return url
-}
-
 function picture(folder: string, name: string) {
   const url = files[`../assets/hero/pairs/${folder}/${name}.webp`]
   if (!url) throw new Error(`Missing hero picture ${folder}/${name}.webp`)
   return url
+}
+
+/** An item's catalog picture, as the Browse pages show it: our copy, and the game's as fallback. */
+export type ItemPicture = { src: string | null; fallback: string | null }
+
+function itemPicture(kind: 'gloves' | 'knives', name: string): ItemPicture {
+  const [type, finishName] = name.split(' | ')
+  const types: GloveType[] | KnifeType[] = kind === 'gloves' ? gloveTypes : knifeTypes
+  const finish = types.find((entry) => entry.name === type)?.finishes.find((entry) => entry.name === finishName)
+  if (!finish) throw new Error(`No catalog picture for ${name}`)
+  return { src: copyUrl(finish.image_key), fallback: pictureUrl(finish.image) }
 }
 
 /** The type: the part of a name before " | ". */
@@ -62,13 +59,12 @@ function pair(
   desktop: Place,
   phone: Place,
 ): HeroPair {
-  const caption = { gloves: typeOf(gloves.name), knife: typeOf(knife.name) }
   return {
-    caption,
+    caption: { gloves: typeOf(gloves.name), knife: typeOf(knife.name) },
     gloves,
     knife,
     held: { src800: picture(folder, 'held-800'), src1600: picture(folder, 'held-1600'), ratio },
-    door: { gloves: typePicture('gloves', caption.gloves), knife: typePicture('knives', caption.knife) },
+    door: { gloves: itemPicture('gloves', gloves.name), knife: itemPicture('knives', knife.name) },
     desktop,
     phone,
   }

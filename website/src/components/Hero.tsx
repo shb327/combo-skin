@@ -11,7 +11,8 @@ import {
   type ReactNode,
 } from 'react'
 import { Link } from 'react-router-dom'
-import { HERO_PAIRS, heldAlt, patternLine, type HeroItem, type HeroPair } from './heroPairs'
+import { CatalogImage } from './CatalogImage'
+import { HERO_PAIRS, heldAlt, patternLine, type HeroItem, type HeroPair, type ItemPicture } from './heroPairs'
 
 /** How long a pair shows before the next, from the end of its entrance. */
 const SHOW_MS = 5000
@@ -79,7 +80,11 @@ const tabVisible = () => document.visibilityState !== 'hidden'
 /** Fetches and decodes a pair's render, in the size this screen would pick, and its door pictures.
  * Resolves with the render's file, also when it fails: the page then loads it as usual. */
 function preload(pair: HeroPair): Promise<string> {
-  for (const src of [pair.door.gloves, pair.door.knife]) new Image().src = src
+  for (const picture of [pair.door.gloves, pair.door.knife]) {
+    const door = new Image()
+    door.referrerPolicy = 'no-referrer'
+    door.src = picture.src ?? picture.fallback ?? ''
+  }
   const image = new Image()
   image.sizes = SIZES
   image.srcset = srcSet(pair)
@@ -214,14 +219,14 @@ export function Hero() {
       onFocus={onFocus}
       onBlur={onBlur}
     >
-      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-(--hero-h) xl:max-w-none xl:[--hero-h:600px] wide:w-[calc(var(--u)*1088)] wide:[--hero-h:calc(var(--u)*600)] wide:[--spacing:calc(var(--u)*4)] wide:[--u:max(1px,min(100cqw/1088,(100svh_-_200px)/600))] xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[calc(var(--u)*560)_minmax(0,1fr)]">
-        <div className="[grid-area:text] xl:pt-14 xl:pl-12 wide:pl-14">
-          <p className="font-mono text-[11px] tracking-[0.08em] text-white/55 uppercase md:text-xs wide:text-[calc(var(--u)*12)]">
+      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-(--hero-h) xl:max-w-none xl:[--hero-h:600px] wide:w-[calc(var(--u)*1088)] wide:[--hero-h:calc(var(--u)*600)] wide:[--u:max(1px,min(100cqw/1088,(100svh_-_200px)/600))] xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[calc(var(--u)*560)_minmax(0,1fr)]">
+        <div className="[grid-area:text] xl:pt-14 xl:pl-12 wide:pt-[calc(var(--u)*56)] wide:pl-[calc(var(--u)*56)]">
+          <p className="font-mono text-[11px] tracking-[0.08em] text-white/55 uppercase md:text-xs">
             CS2 glove + knife library
           </p>
           <h1
             id={headingId}
-            className="mt-2.5 text-4xl leading-[46px] font-semibold tracking-[-0.01em] text-white md:mt-4 md:text-[44px] md:leading-[54px] wide:mt-5 wide:text-[calc(var(--u)*56)] wide:leading-[calc(var(--u)*68)]"
+            className="mt-2.5 text-4xl leading-[46px] font-semibold tracking-[-0.01em] text-white md:mt-4 md:text-[44px] md:leading-[54px] wide:mt-5 wide:text-[48px] wide:leading-[58px]"
           >
             Find your <br />
             perfect{' '}
@@ -229,7 +234,7 @@ export function Hero() {
               combo
             </span>
           </h1>
-          <p className="mt-3 text-base leading-6 text-white/60 md:mt-4 md:max-w-[420px] md:text-lg md:leading-7 wide:mt-5 wide:max-w-[calc(var(--u)*420)] wide:text-[calc(var(--u)*18)]">
+          <p className="mt-3 text-base leading-6 text-white/60 md:mt-4 md:max-w-[420px] md:text-lg md:leading-7 wide:mt-5">
             Gloves and knives that look good together. Pick a side to start.
           </p>
         </div>
@@ -296,7 +301,7 @@ export function Hero() {
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-14 right-8 hidden flex-col gap-2.5 text-right font-mono [text-shadow:0_1px_2px_rgb(0_0_0/0.9),0_0_8px_rgb(0_0_0/0.85),0_0_16px_rgb(0_0_0/0.6)] xl:flex"
+            className="pointer-events-none absolute top-14 right-8 wide:top-[calc(var(--u)*56)] wide:right-[calc(var(--u)*32)] hidden flex-col gap-2.5 text-right font-mono [text-shadow:0_1px_2px_rgb(0_0_0/0.9),0_0_8px_rgb(0_0_0/0.85),0_0_16px_rgb(0_0_0/0.6)] xl:flex"
           >
             <Details item={pair.gloves} run={run} delay={280} />
             <Details item={pair.knife} run={run} delay={360} />
@@ -306,19 +311,19 @@ export function Hero() {
             data-hero-caption
             aria-hidden="true"
             style={dirStyle}
-            className="absolute right-3.5 bottom-3 left-3.5 text-sm leading-5 text-white/85 md:right-[248px] md:bottom-6 md:left-8 md:flex md:min-h-11 md:flex-wrap md:items-center md:gap-x-[0.3em] md:text-base md:leading-6 wide:right-[calc(var(--u)*248)] wide:text-[calc(var(--u)*16)]"
+            className="absolute right-3.5 bottom-3 left-3.5 text-sm leading-5 text-white/85 md:right-[248px] md:bottom-6 md:left-8 wide:bottom-[calc(var(--u)*24)] wide:left-[calc(var(--u)*32)] md:flex md:min-h-11 md:flex-wrap md:items-center md:gap-x-[0.3em] md:text-base md:leading-6"
           >
             <Word text={pair.caption.gloves} old={leaving?.caption.gloves} run={run} />{' '}
             <span className="font-medium text-accent">+</span>{' '}
             <Word text={pair.caption.knife} old={leaving?.caption.knife} run={run} late />
           </p>
 
-          <div className="absolute top-1 right-1.5 left-1 flex items-center justify-between md:top-auto md:right-8 md:bottom-6 md:left-auto md:justify-end md:gap-2">
+          <div className="absolute top-1 right-1.5 left-1 flex items-center justify-between md:top-auto md:right-8 md:bottom-6 md:left-auto wide:right-[calc(var(--u)*32)] wide:bottom-[calc(var(--u)*24)] md:justify-end md:gap-2">
             <div className="flex items-center md:gap-1">
               <Control label="Previous pair" onClick={() => step(-1)}>
                 <path d="M15 6l-6 6 6 6" />
               </Control>
-              <span className="font-mono text-[11px] text-white/55 md:min-w-16 md:text-center md:text-xs wide:text-[calc(var(--u)*12)]">
+              <span className="font-mono text-[11px] text-white/55 md:min-w-16 md:text-center md:text-xs">
                 {String(show.index + 1).padStart(2, '0')} / {COUNT}
               </span>
               <Control label="Next pair" onClick={() => step(1)}>
@@ -348,7 +353,7 @@ export function Hero() {
 
           <div
             aria-hidden="true"
-            className="absolute right-3.5 bottom-0 left-3.5 grid h-0.5 grid-cols-10 gap-[3px] md:right-8 md:left-8 md:gap-1"
+            className="absolute right-3.5 bottom-0 left-3.5 grid h-0.5 grid-cols-10 gap-[3px] md:right-8 md:left-8 md:gap-1 wide:right-[calc(var(--u)*32)] wide:left-[calc(var(--u)*32)]"
           >
             {HERO_PAIRS.map((_, i) => (
               <div key={i} className={`relative overflow-hidden ${i < show.index ? 'bg-white/25' : 'bg-white/8'}`}>
@@ -373,8 +378,8 @@ export function Hero() {
           </p>
         </div>
 
-        <div className="mt-2 [grid-area:doors] xl:mt-0 xl:self-end xl:pb-14 xl:pl-12 wide:pl-14">
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-1 xl:w-[360px] wide:w-[calc(var(--u)*360)]">
+        <div className="mt-2 [grid-area:doors] xl:mt-0 xl:self-end xl:pb-14 xl:pl-12 wide:pb-[calc(var(--u)*56)] wide:pl-[calc(var(--u)*56)]">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-1 xl:w-[360px]">
             <Door to="/gloves" label="Browse by gloves" src={pair.door.gloves} old={leaving?.door.gloves} run={run} />
             <Door to="/knives" label="Browse by knives" src={pair.door.knife} old={leaving?.door.knife} run={run} />
           </div>
@@ -425,7 +430,7 @@ function Control({
       <svg
         viewBox="0 0 24 24"
         aria-hidden="true"
-        className={filled ? 'size-3.5 md:size-4' : 'size-4 md:size-[18px] wide:size-[calc(var(--u)*18)]'}
+        className={filled ? 'size-3.5 md:size-4' : 'size-4 md:size-[18px]'}
         fill={filled ? 'currentColor' : 'none'}
         stroke={filled ? 'none' : 'currentColor'}
         strokeWidth={2.25}
@@ -463,7 +468,7 @@ function Word({ text, old, run, late = false }: { text: string; old?: string; ru
 function Details({ item, run, delay }: { item: HeroItem; run: number | null; delay: number }) {
   return (
     <div data-hero-item>
-      <div className="text-[10px] leading-[14px] wide:text-[calc(var(--u)*10)] wide:leading-[calc(var(--u)*14)] tracking-[0.06em] text-white/75 uppercase">
+      <div className="text-[10px] leading-[14px] tracking-[0.06em] text-white/75 uppercase">
         <Decode text={item.name} run={run} delay={delay} />
         {item.wear && (
           <>
@@ -474,7 +479,7 @@ function Details({ item, run, delay }: { item: HeroItem; run: number | null; del
           </>
         )}
       </div>
-      <div className="mt-0.5 text-[9px] leading-3 wide:text-[calc(var(--u)*9)] tracking-[0.04em] text-white/50">
+      <div className="mt-0.5 text-[9px] leading-3 tracking-[0.04em] text-white/50">
         <Decode text={patternLine(item)} run={run} delay={delay + 120} />
       </div>
     </div>
@@ -528,35 +533,49 @@ function Decode({
   return <span ref={ref} />
 }
 
-/** A "Browse by" link; from 768 px with the Browse page's picture of the current pair's gloves or
- * knife type, cross-fading when the type changes. */
-function Door({ to, label, src, old, run }: { to: string; label: string; src: string; old?: string; run: number | null }) {
-  const changes = run !== null && old !== undefined && old !== src
+/** A "Browse by" link; from 768 px with the catalog picture of the current pair's gloves or knife,
+ * cross-fading on a change. */
+function Door({
+  to,
+  label,
+  src,
+  old,
+  run,
+}: {
+  to: string
+  label: string
+  src: ItemPicture
+  old?: ItemPicture
+  run: number | null
+}) {
+  const changes = run !== null && old !== undefined && old.src !== src.src
   return (
     <Link
       to={to}
-      className="group flex h-16 items-center justify-between gap-2 rounded-lg bg-white/6 pr-2.5 pl-3.5 transition-colors duration-200 hover:bg-white/10 focus-visible:bg-white/10 md:h-[72px] wide:h-[calc(var(--u)*72)] md:justify-start md:gap-3.5 md:pr-3.5 md:pl-2"
+      className="group flex h-16 items-center justify-between gap-2 rounded-lg bg-white/6 pr-2.5 pl-3.5 transition-colors duration-200 hover:bg-white/10 focus-visible:bg-white/10 md:h-[72px] md:justify-start md:gap-3.5 md:pr-3.5 md:pl-2"
     >
-      <span className="relative hidden h-[54px] w-[72px] shrink-0 md:block wide:h-[calc(var(--u)*54)] wide:w-[calc(var(--u)*72)]">
+      <span className="relative hidden h-[54px] w-[72px] shrink-0 md:block">
         {changes && (
-          <img
+          <CatalogImage
             key={`out-${run}`}
             data-leaving
-            src={old}
+            src={old.src}
+            fallback={old.fallback}
             alt=""
             className="hero-fade-out absolute inset-0 h-full w-full object-contain select-none"
             draggable={false}
           />
         )}
-        <img
-          key={`in-${changes ? run : 0}`}
-          src={src}
+        <CatalogImage
+          key={`in-${changes ? run : 0}-${src.src}`}
+          src={src.src}
+          fallback={src.fallback}
           alt=""
           className={`absolute inset-0 h-full w-full object-contain select-none ${changes ? 'hero-fade-in' : ''}`}
           draggable={false}
         />
       </span>
-      <span className="text-[15px] leading-5 font-medium text-white md:flex-1 md:text-[17px] md:leading-[22px] wide:text-[calc(var(--u)*17)] wide:leading-[calc(var(--u)*22)]">{label}</span>
+      <span className="text-[15px] leading-5 font-medium text-white md:flex-1 md:text-[17px] md:leading-[22px]">{label}</span>
       <span
         aria-hidden="true"
         className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-black transition-transform duration-200 group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px] md:size-11"

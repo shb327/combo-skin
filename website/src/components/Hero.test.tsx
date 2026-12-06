@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { copyUrl, pictureUrl } from '@/api/images'
+import { gloveTypes, knifeTypes } from '@/data'
 import { stubMatchMedia } from '@/test/viewer'
 import { Hero } from './Hero'
 import { HERO_PAIRS } from './heroPairs'
@@ -208,10 +210,15 @@ describe('HERO_PAIRS', () => {
     expect(new Set(files).size).toBe(20)
   })
 
-  it("gives the doors the Browse pages' pictures of the pair's types", () => {
-    const [first, second] = HERO_PAIRS
-    expect(first.door.gloves).toMatch(/gloves\/sport\/1\.png$/)
-    expect(first.door.knife).toMatch(/knives\/karambit\/1\.png$/)
-    expect(second.door.knife).toMatch(/knives\/m9-bayonet\/1\.png$/)
+  it('gives the doors the catalog pictures of the very gloves and knife', () => {
+    const [first] = HERO_PAIRS
+    const finish = (kind: 'gloves' | 'knives', type: string, name: string) =>
+      (kind === 'gloves' ? gloveTypes : knifeTypes)
+        .find((entry) => entry.name === type)!
+        .finishes.find((entry) => entry.name === name)!
+    const box = finish('gloves', 'Sport Gloves', "Pandora's Box")
+    const pearl = finish('knives', 'Karambit', 'Doppler (Black Pearl)')
+    expect(first.door.gloves).toEqual({ src: copyUrl(box.image_key), fallback: pictureUrl(box.image) })
+    expect(first.door.knife).toEqual({ src: copyUrl(pearl.image_key), fallback: pictureUrl(pearl.image) })
   })
 })
