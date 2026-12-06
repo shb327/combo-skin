@@ -226,7 +226,7 @@ export function Hero() {
           </p>
           <h1
             id={headingId}
-            className="mt-2.5 text-4xl leading-[46px] font-semibold tracking-[-0.01em] text-white md:mt-4 md:text-[44px] md:leading-[54px] wide:mt-5 wide:text-[48px] wide:leading-[58px]"
+            className="mt-2.5 text-4xl leading-[46px] font-semibold tracking-[-0.01em] text-white md:mt-4 md:text-[44px] md:leading-[54px] wide:mt-5 wide:text-[56px] wide:leading-[68px]"
           >
             Find your <br />
             perfect{' '}

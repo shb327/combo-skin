@@ -46,7 +46,7 @@ export function PlaygroundSection() {
   }, [shown])
 
   const heading = (
-    <h2 id={headingId} className={shown ? 'sr-only' : 'text-3xl md:text-5xl font-semibold text-white'}>
+    <h2 id={headingId} className={shown ? 'sr-only' : 'text-3xl md:text-5xl wide:text-[56px] font-semibold text-white'}>
       {PLAYGROUND_HEADING.lead}{' '}
       <span className="text-accent font-bold border-r-4 border-accent bg-accent/10 px-2 py-1">
         {PLAYGROUND_HEADING.accent}
