@@ -215,7 +215,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby={headingId}
-      className="@container px-4 md:px-16 md:pt-10 lg:px-44 xl:pt-14"
+      className="@container px-4 pb-16 md:px-16 md:pt-10 md:pb-48 lg:px-44 xl:pt-14"
       onFocus={onFocus}
       onBlur={onBlur}
     >
