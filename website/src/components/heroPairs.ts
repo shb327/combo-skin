@@ -1,6 +1,8 @@
 /** The home hero's featured pairs: each one a render of the gloves holding the knife, made with
  * our own viewer, in the order the hero shows them. */
 
+import { gloveTypes, knifeTypes } from '@/data'
+
 export type HeroItem = { name: string; wear: string | null; pattern: string | null; vanilla?: boolean }
 
 /** Where the render sits on its stage, in percent: `x` and `w` of the stage's width, `y` of its
@@ -13,6 +15,7 @@ export type HeroPair = {
   knife: HeroItem
   /** `ratio` is the render's width over its height. */
   held: { src800: string; src1600: string; ratio: number }
+  /** The doors' pictures: the Browse pages' first picture of the gloves' and the knife's type. */
   door: { gloves: string; knife: string }
   /** On the desktop stage, 528:600 (the picture's column at 1440 px wide). */
   desktop: Place
@@ -20,12 +23,27 @@ export type HeroPair = {
   phone: Place
 }
 
-/** Every pair's four pictures, by folder: `pairs/01/held-800.webp`, ... */
+/** Every pair's two renders, by folder: `pairs/01/held-800.webp`, ... */
 const files = import.meta.glob<string>('../assets/hero/pairs/*/*.webp', {
   eager: true,
   query: '?url',
   import: 'default',
 })
+
+/** Each type's first picture on the Browse pages: `gloves/sport/1.png`, `knives/karambit/1.png`. */
+const typePictures = import.meta.glob<string>(['../assets/gloves/*/1.png', '../assets/knives/*/1.png'], {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+
+function typePicture(kind: 'gloves' | 'knives', type: string) {
+  const types: { id: string; name: string }[] = kind === 'gloves' ? gloveTypes : knifeTypes
+  const id = types.find((entry) => entry.name === type)?.id
+  const url = id && typePictures[`../assets/${kind}/${id}/1.png`]
+  if (!url) throw new Error(`Missing Browse picture for ${type}`)
+  return url
+}
 
 function picture(folder: string, name: string) {
   const url = files[`../assets/hero/pairs/${folder}/${name}.webp`]
@@ -44,12 +62,13 @@ function pair(
   desktop: Place,
   phone: Place,
 ): HeroPair {
+  const caption = { gloves: typeOf(gloves.name), knife: typeOf(knife.name) }
   return {
-    caption: { gloves: typeOf(gloves.name), knife: typeOf(knife.name) },
+    caption,
     gloves,
     knife,
     held: { src800: picture(folder, 'held-800'), src1600: picture(folder, 'held-1600'), ratio },
-    door: { gloves: picture(folder, 'door-gloves'), knife: picture(folder, 'door-knife') },
+    door: { gloves: typePicture('gloves', caption.gloves), knife: typePicture('knives', caption.knife) },
     desktop,
     phone,
   }

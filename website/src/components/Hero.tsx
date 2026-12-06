@@ -528,10 +528,10 @@ function Decode({
   return <span ref={ref} />
 }
 
-/** A "Browse by" link; from 768 px with the current pair's gloves or knife, cross-fading on a
- * change. */
+/** A "Browse by" link; from 768 px with the Browse page's picture of the current pair's gloves or
+ * knife type, cross-fading when the type changes. */
 function Door({ to, label, src, old, run }: { to: string; label: string; src: string; old?: string; run: number | null }) {
-  const changes = run !== null && old !== undefined
+  const changes = run !== null && old !== undefined && old !== src
   return (
     <Link
       to={to}

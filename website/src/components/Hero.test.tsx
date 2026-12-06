@@ -202,9 +202,16 @@ describe('Hero', () => {
 })
 
 describe('HERO_PAIRS', () => {
-  it('lists the 10 pairs, each with its own four pictures', () => {
+  it('lists the 10 pairs, each with its own two renders', () => {
     expect(HERO_PAIRS).toHaveLength(10)
-    const files = HERO_PAIRS.flatMap((pair) => [pair.held.src800, pair.held.src1600, pair.door.gloves, pair.door.knife])
-    expect(new Set(files).size).toBe(40)
+    const files = HERO_PAIRS.flatMap((pair) => [pair.held.src800, pair.held.src1600])
+    expect(new Set(files).size).toBe(20)
+  })
+
+  it("gives the doors the Browse pages' pictures of the pair's types", () => {
+    const [first, second] = HERO_PAIRS
+    expect(first.door.gloves).toMatch(/gloves\/sport\/1\.png$/)
+    expect(first.door.knife).toMatch(/knives\/karambit\/1\.png$/)
+    expect(second.door.knife).toMatch(/knives\/m9-bayonet\/1\.png$/)
   })
 })
