@@ -210,11 +210,11 @@ export function Hero() {
   return (
     <section
       aria-labelledby={headingId}
-      className="px-4 md:px-16 md:pt-10 lg:px-44 xl:pt-14"
+      className="@container px-4 md:px-16 md:pt-10 lg:px-44 xl:pt-14"
       onFocus={onFocus}
       onBlur={onBlur}
     >
-      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-[600px] xl:max-w-none xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[560px_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-(--hero-h) xl:max-w-none xl:[--hero-h:clamp(600px,55.15cqw,min(100svh_-_200px,900px))] xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[560px_minmax(0,1fr)]">
         <div className="[grid-area:text] xl:pt-14 xl:pl-12 wide:pl-14">
           <p className="font-mono text-[11px] tracking-[0.08em] text-white/55 uppercase md:text-xs">
             CS2 glove + knife library
@@ -245,7 +245,7 @@ export function Hero() {
             swipe.current = null
           }}
         >
-          <div className="absolute inset-0 xl:inset-auto xl:top-1/2 xl:left-1/2 xl:aspect-[528/600] xl:w-[min(100%,528px)] xl:-translate-x-1/2 xl:-translate-y-1/2">
+          <div className="absolute inset-0 xl:inset-auto xl:top-1/2 xl:left-1/2 xl:aspect-[528/600] xl:w-[min(100%,calc(var(--hero-h)*0.88))] xl:-translate-x-1/2 xl:-translate-y-1/2">
             {leaving && (
               <div
                 key={`leave-${show.id}`}
