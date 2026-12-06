@@ -112,7 +112,7 @@ export const HERO_PAIRS: HeroPair[] = [
     { name: 'Sport Gloves | Vice', wear: 'MW', pattern: null },
     { name: 'Butterfly Knife | Fade', wear: 'FN', pattern: '763' },
     1,
-    { x: -22.54, y: -21.33, w: 134.85, tilt: 0 },
+    { x: -25.57, y: -21.33, w: 137.88, tilt: 0 },
     { x: 6.71, y: -7.29, w: 88.05, tilt: 0 },
   ),
   pair(
@@ -128,7 +128,7 @@ export const HERO_PAIRS: HeroPair[] = [
     { name: 'Driver Gloves | Hand Sweaters', wear: 'MW', pattern: null },
     { name: 'Flip Knife | Gamma Doppler (Emerald)', wear: 'FN', pattern: null },
     1,
-    { x: -2.3, y: 1.3, w: 108.5, tilt: 0 },
+    { x: 0, y: 5.67, w: 100, tilt: 0 },
     { x: 13.6, y: 14, w: 72.7, tilt: 0 },
   ),
   pair(
@@ -136,7 +136,7 @@ export const HERO_PAIRS: HeroPair[] = [
     { name: 'Specialist Gloves | Cloud Chaser', wear: 'MW', pattern: null },
     { name: 'Skeleton Knife | Doppler (Sapphire)', wear: 'FN', pattern: null },
     1,
-    { x: -10.42, y: 0, w: 108.9, tilt: 0 },
+    { x: -11.17, y: -1.17, w: 113.26, tilt: 0 },
     { x: 7.29, y: 11.81, w: 72.3, tilt: 0 },
   ),
   pair(
@@ -144,7 +144,7 @@ export const HERO_PAIRS: HeroPair[] = [
     { name: 'Sport Gloves | Superconductor', wear: 'MW', pattern: null },
     { name: 'Karambit | Gamma Doppler (Phase 1)', wear: 'FN', pattern: '547' },
     1,
-    { x: 13.26, y: 15, w: 79.55, tilt: 0 },
+    { x: 13.07, y: 17.17, w: 77.84, tilt: 0 },
     { x: 23.03, y: 20.14, w: 53.94, tilt: 0 },
   ),
   pair(
