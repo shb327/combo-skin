@@ -158,7 +158,7 @@ body {
 @keyframes hero-leave {
   to {
     opacity: 0;
-    transform: translate(calc(var(--dir) * 24px), calc(var(--dir) * -16px))
+    transform: translate(calc(var(--dir) * 24 * var(--u, 1px)), calc(var(--dir) * -16 * var(--u, 1px)))
       rotate(calc(var(--tilt) + var(--dir) * 6deg));
   }
 }
@@ -168,7 +168,7 @@ body {
 @keyframes hero-enter {
   from {
     opacity: 0;
-    transform: translate(calc(var(--dir) * -32px), calc(var(--dir) * 32px))
+    transform: translate(calc(var(--dir) * -32 * var(--u, 1px)), calc(var(--dir) * 32 * var(--u, 1px)))
       rotate(calc(var(--tilt) - var(--dir) * 8deg)) scale(0.96);
   }
 }

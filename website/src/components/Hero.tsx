@@ -214,14 +214,14 @@ export function Hero() {
       onFocus={onFocus}
       onBlur={onBlur}
     >
-      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-(--hero-h) xl:max-w-none xl:[--hero-h:clamp(600px,55.15cqw,min(100svh_-_200px,900px))] xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[560px_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-(--hero-h) xl:max-w-none xl:[--hero-h:600px] wide:w-[calc(var(--u)*1088)] wide:[--hero-h:calc(var(--u)*600)] wide:[--spacing:calc(var(--u)*4)] wide:[--u:max(1px,min(100cqw/1088,(100svh_-_200px)/600))] xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[calc(var(--u)*560)_minmax(0,1fr)]">
         <div className="[grid-area:text] xl:pt-14 xl:pl-12 wide:pl-14">
-          <p className="font-mono text-[11px] tracking-[0.08em] text-white/55 uppercase md:text-xs">
+          <p className="font-mono text-[11px] tracking-[0.08em] text-white/55 uppercase md:text-xs wide:text-[calc(var(--u)*12)]">
             CS2 glove + knife library
           </p>
           <h1
             id={headingId}
-            className="mt-2.5 text-4xl leading-[46px] font-semibold tracking-[-0.01em] text-white md:mt-4 md:text-[44px] md:leading-[54px] wide:mt-5 wide:text-[56px] wide:leading-[68px]"
+            className="mt-2.5 text-4xl leading-[46px] font-semibold tracking-[-0.01em] text-white md:mt-4 md:text-[44px] md:leading-[54px] wide:mt-5 wide:text-[calc(var(--u)*56)] wide:leading-[calc(var(--u)*68)]"
           >
             Find your <br />
             perfect{' '}
@@ -229,7 +229,7 @@ export function Hero() {
               combo
             </span>
           </h1>
-          <p className="mt-3 text-base leading-6 text-white/60 md:mt-4 md:max-w-[420px] md:text-lg md:leading-7 wide:mt-5">
+          <p className="mt-3 text-base leading-6 text-white/60 md:mt-4 md:max-w-[420px] md:text-lg md:leading-7 wide:mt-5 wide:max-w-[calc(var(--u)*420)] wide:text-[calc(var(--u)*18)]">
             Gloves and knives that look good together. Pick a side to start.
           </p>
         </div>
@@ -291,7 +291,7 @@ export function Hero() {
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[70px] bg-linear-to-t from-[#161618f7] via-[#161618d9] via-40% to-[#16161800] md:h-[110px] xl:h-[130px]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[70px] bg-linear-to-t from-[#161618f7] via-[#161618d9] via-40% to-[#16161800] md:h-[110px] xl:h-[130px] wide:h-[calc(var(--u)*130)]"
           />
 
           <div
@@ -306,7 +306,7 @@ export function Hero() {
             data-hero-caption
             aria-hidden="true"
             style={dirStyle}
-            className="absolute right-3.5 bottom-3 left-3.5 text-sm leading-5 text-white/85 md:right-[248px] md:bottom-6 md:left-8 md:flex md:min-h-11 md:flex-wrap md:items-center md:gap-x-[0.3em] md:text-base md:leading-6"
+            className="absolute right-3.5 bottom-3 left-3.5 text-sm leading-5 text-white/85 md:right-[248px] md:bottom-6 md:left-8 md:flex md:min-h-11 md:flex-wrap md:items-center md:gap-x-[0.3em] md:text-base md:leading-6 wide:right-[calc(var(--u)*248)] wide:text-[calc(var(--u)*16)]"
           >
             <Word text={pair.caption.gloves} old={leaving?.caption.gloves} run={run} />{' '}
             <span className="font-medium text-accent">+</span>{' '}
@@ -318,7 +318,7 @@ export function Hero() {
               <Control label="Previous pair" onClick={() => step(-1)}>
                 <path d="M15 6l-6 6 6 6" />
               </Control>
-              <span className="font-mono text-[11px] text-white/55 md:min-w-16 md:text-center md:text-xs">
+              <span className="font-mono text-[11px] text-white/55 md:min-w-16 md:text-center md:text-xs wide:text-[calc(var(--u)*12)]">
                 {String(show.index + 1).padStart(2, '0')} / {COUNT}
               </span>
               <Control label="Next pair" onClick={() => step(1)}>
@@ -374,7 +374,7 @@ export function Hero() {
         </div>
 
         <div className="mt-2 [grid-area:doors] xl:mt-0 xl:self-end xl:pb-14 xl:pl-12 wide:pl-14">
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-1 xl:w-[360px]">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-1 xl:w-[360px] wide:w-[calc(var(--u)*360)]">
             <Door to="/gloves" label="Browse by gloves" src={pair.door.gloves} old={leaving?.door.gloves} run={run} />
             <Door to="/knives" label="Browse by knives" src={pair.door.knife} old={leaving?.door.knife} run={run} />
           </div>
@@ -425,7 +425,7 @@ function Control({
       <svg
         viewBox="0 0 24 24"
         aria-hidden="true"
-        className={filled ? 'size-3.5 md:size-4' : 'size-4 md:size-[18px]'}
+        className={filled ? 'size-3.5 md:size-4' : 'size-4 md:size-[18px] wide:size-[calc(var(--u)*18)]'}
         fill={filled ? 'currentColor' : 'none'}
         stroke={filled ? 'none' : 'currentColor'}
         strokeWidth={2.25}
@@ -463,7 +463,7 @@ function Word({ text, old, run, late = false }: { text: string; old?: string; ru
 function Details({ item, run, delay }: { item: HeroItem; run: number | null; delay: number }) {
   return (
     <div data-hero-item>
-      <div className="text-[10px] leading-[14px] tracking-[0.06em] text-white/75 uppercase">
+      <div className="text-[10px] leading-[14px] wide:text-[calc(var(--u)*10)] wide:leading-[calc(var(--u)*14)] tracking-[0.06em] text-white/75 uppercase">
         <Decode text={item.name} run={run} delay={delay} />
         {item.wear && (
           <>
@@ -474,7 +474,7 @@ function Details({ item, run, delay }: { item: HeroItem; run: number | null; del
           </>
         )}
       </div>
-      <div className="mt-0.5 text-[9px] leading-3 tracking-[0.04em] text-white/50">
+      <div className="mt-0.5 text-[9px] leading-3 wide:text-[calc(var(--u)*9)] tracking-[0.04em] text-white/50">
         <Decode text={patternLine(item)} run={run} delay={delay + 120} />
       </div>
     </div>
@@ -535,9 +535,9 @@ function Door({ to, label, src, old, run }: { to: string; label: string; src: st
   return (
     <Link
       to={to}
-      className="group flex h-16 items-center justify-between gap-2 rounded-lg bg-white/6 pr-2.5 pl-3.5 transition-colors duration-200 hover:bg-white/10 focus-visible:bg-white/10 md:h-[72px] md:justify-start md:gap-3.5 md:pr-3.5 md:pl-2"
+      className="group flex h-16 items-center justify-between gap-2 rounded-lg bg-white/6 pr-2.5 pl-3.5 transition-colors duration-200 hover:bg-white/10 focus-visible:bg-white/10 md:h-[72px] wide:h-[calc(var(--u)*72)] md:justify-start md:gap-3.5 md:pr-3.5 md:pl-2"
     >
-      <span className="relative hidden h-[54px] w-[72px] shrink-0 md:block">
+      <span className="relative hidden h-[54px] w-[72px] shrink-0 md:block wide:h-[calc(var(--u)*54)] wide:w-[calc(var(--u)*72)]">
         {changes && (
           <img
             key={`out-${run}`}
@@ -556,7 +556,7 @@ function Door({ to, label, src, old, run }: { to: string; label: string; src: st
           draggable={false}
         />
       </span>
-      <span className="text-[15px] leading-5 font-medium text-white md:flex-1 md:text-[17px] md:leading-[22px]">{label}</span>
+      <span className="text-[15px] leading-5 font-medium text-white md:flex-1 md:text-[17px] md:leading-[22px] wide:text-[calc(var(--u)*17)] wide:leading-[calc(var(--u)*22)]">{label}</span>
       <span
         aria-hidden="true"
         className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-black transition-transform duration-200 group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px] md:size-11"
