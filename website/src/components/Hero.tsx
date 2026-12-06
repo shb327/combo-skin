@@ -455,13 +455,27 @@ function Word({ text, old, run, late = false }: { text: string; old?: string; ru
           data-leaving
           className={`hero-word-out absolute top-0 left-0 whitespace-nowrap ${late ? 'hero-late' : ''}`}
         >
-          {old}
+          <Short text={old} />
         </span>
       )}
       <span key={`in-${changes ? run : 0}`} className={`inline-block ${changes ? 'hero-word-in' : ''} ${late ? 'hero-late' : ''}`}>
-        {text}
+        <Short text={text} />
       </span>
     </span>
+  )
+}
+
+/** A caption word, with a trailing " Knife" shown only from 1536 px: below that a long caption
+ * would wrap, and "Stiletto" reads as well as "Stiletto Knife". */
+function Short({ text }: { text: string }) {
+  if (!text.endsWith(' Knife')) return text
+  return (
+    <>
+      {text.slice(0, -' Knife'.length)}
+      <span data-knife-word className="hidden 2xl:inline">
+        {' Knife'}
+      </span>
+    </>
   )
 }
 

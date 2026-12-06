@@ -170,6 +170,16 @@ describe('Hero', () => {
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull()
   })
 
+  it('shows " Knife" in the caption only on wide screens', () => {
+    reduceMotion()
+    renderHero()
+    fireEvent.click(screen.getByRole('button', { name: 'Previous pair' }))
+    expect(caption()).toBe('Moto Gloves + Talon Knife')
+    const knifeWord = document.querySelector('[data-hero-caption] [data-knife-word]')!
+    expect(knifeWord).toHaveTextContent('Knife')
+    expect(knifeWord).toHaveClass('hidden', '2xl:inline')
+  })
+
   it('shows each item’s details, with the wear tag in green', () => {
     reduceMotion()
     renderHero()
