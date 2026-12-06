@@ -6,7 +6,6 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
-  type FocusEvent,
   type PointerEvent,
   type ReactNode,
 } from 'react'
@@ -102,16 +101,6 @@ function preload(pair: HeroPair): Promise<string> {
   )
 }
 
-/** Whether the focus came from the keyboard (a click on a button focuses it too, in most
- * browsers). */
-function keyboardFocus(element: Element) {
-  try {
-    return element.matches(':focus-visible')
-  } catch {
-    return true
-  }
-}
-
 export function Hero() {
   const headingId = useId()
   const reduced = useSyncExternalStore(subscribeMotion, reducedMotion, () => false)
@@ -119,10 +108,6 @@ export function Hero() {
   const [show, setShow] = useState<Show>(FIRST)
   const [firstLoaded, setFirstLoaded] = useState(false)
   const [paused, setPaused] = useState(false)
-  const [hovered, setHovered] = useState(false)
-  const [focused, setFocused] = useState(false)
-  // Play pressed with the keyboard plays on, though the focus is still in the hero.
-  const [playPressed, setPlayPressed] = useState(false)
   // Each preloaded pair's render file, for the glint's mask.
   const [ready, setReady] = useState<Record<number, string>>({})
   const readyRef = useRef(new Set<number>())
@@ -133,8 +118,8 @@ export function Hero() {
   const pair = HERO_PAIRS[show.index]
   const leaving = show.from === null ? null : HERO_PAIRS[show.from]
   const started = firstLoaded || show.id > 0
-  const playing =
-    !reduced && !paused && !hovered && (!focused || playPressed) && visible && started && show.landed
+  // Only Pause stops it (and a hidden tab, where nobody sees it).
+  const playing = !reduced && !paused && visible && started && show.landed
 
   const step = (dir: 1 | -1) => setShow((current) => stepped(current, dir, !reduced, true))
 
@@ -190,13 +175,6 @@ export function Hero() {
     }
   }, [playing, show.index, show.id])
 
-  const onFocus = (event: FocusEvent) => setFocused(keyboardFocus(event.target))
-  const onBlur = (event: FocusEvent<HTMLElement>) => {
-    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
-    setFocused(false)
-    setPlayPressed(false)
-  }
-
   const onPointerDown = (event: PointerEvent) => {
     swipe.current = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY }
   }
@@ -216,8 +194,6 @@ export function Hero() {
     <section
       aria-labelledby={headingId}
       className="@container px-4 pb-16 md:px-16 md:pt-10 md:pb-48 lg:px-44 xl:pt-14"
-      onFocus={onFocus}
-      onBlur={onBlur}
     >
       <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-(--hero-h) xl:max-w-none xl:[--hero-h:600px] wide:w-[calc(var(--u)*1088)] wide:[--hero-h:calc(var(--u)*600)] wide:[--u:max(1px,min(100cqw/1088,(100svh_-_200px)/600))] xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[calc(var(--u)*560)_minmax(0,1fr)]">
         <div className="[grid-area:text] xl:pt-14 xl:pl-12 wide:pt-[calc(var(--u)*56)] wide:pl-[calc(var(--u)*56)]">
@@ -242,8 +218,6 @@ export function Hero() {
         <div
           data-hero-picture
           className="relative mt-5 aspect-[343/288] touch-pan-y overflow-hidden rounded-lg bg-white/5 [grid-area:picture] xl:mt-0 xl:aspect-auto xl:rounded-none xl:bg-transparent"
-          onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(true)}
-          onPointerLeave={(event) => event.pointerType === 'mouse' && setHovered(false)}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onPointerCancel={() => {
@@ -323,8 +297,11 @@ export function Hero() {
               <Control label="Previous pair" onClick={() => step(-1)}>
                 <path d="M15 6l-6 6 6 6" />
               </Control>
-              <span className="font-mono text-[11px] text-white/55 md:min-w-16 md:text-center md:text-xs wide:min-w-[calc(var(--u)*64)] wide:text-[calc(var(--u)*12)]">
-                {String(show.index + 1).padStart(2, '0')} / {COUNT}
+              <span className="font-mono text-[11px] font-semibold text-white/55 md:min-w-16 md:text-center md:text-xs wide:min-w-[calc(var(--u)*64)] wide:text-[calc(var(--u)*12)]">
+                <span data-hero-current className="text-accent">
+                  {String(show.index + 1).padStart(2, '0')}
+                </span>{' '}
+                / {COUNT}
               </span>
               <Control label="Next pair" onClick={() => step(1)}>
                 <path d="M9 6l6 6-6 6" />
@@ -333,10 +310,7 @@ export function Hero() {
             {!reduced && (
               <Control
                 label={paused ? 'Play' : 'Pause'}
-                onClick={() => {
-                  setPaused(!paused)
-                  setPlayPressed(paused)
-                }}
+                onClick={() => setPaused(!paused)}
                 filled
               >
                 {paused ? (
@@ -354,10 +328,10 @@ export function Hero() {
           <div
             aria-hidden="true"
             data-playback-line
-            className="absolute right-3.5 bottom-0 left-3.5 grid h-0.5 grid-cols-10 gap-[3px] md:right-8 md:left-8 md:gap-1 wide:h-[calc(var(--u)*2)] wide:gap-[calc(var(--u)*4)] wide:right-[calc(var(--u)*32)] wide:left-[calc(var(--u)*32)]"
+            className="absolute right-3.5 bottom-0 left-3.5 grid h-0.5 grid-cols-10 gap-[3px] md:right-8 md:left-8 md:h-[3px] md:gap-1 wide:h-[calc(var(--u)*3)] wide:gap-[calc(var(--u)*4)] wide:right-[calc(var(--u)*32)] wide:left-[calc(var(--u)*32)]"
           >
             {HERO_PAIRS.map((_, i) => (
-              <div key={i} className={`relative overflow-hidden ${i < show.index ? 'bg-white/25' : 'bg-white/8'}`}>
+              <div key={i} className={`relative overflow-hidden ${i < show.index ? 'bg-accent/35' : 'bg-white/8'}`}>
                 {i === show.index &&
                   (reduced ? (
                     <div className="absolute inset-0 bg-accent" />

@@ -36,7 +36,7 @@ function loadRender() {
   fireEvent.load(screen.getByRole('img', { name: /holding/ }))
 }
 
-const counter = () => screen.getByText(/^\d\d \/ 10$/).textContent
+const counter = () => document.querySelector('[data-hero-current]')!.parentElement!.textContent
 
 /** The caption under the picture, without the words leaving it. */
 function caption() {
@@ -130,15 +130,13 @@ describe('Hero', () => {
     expect(counter()).toBe('02 / 10')
   })
 
-  it('stays on a pair while the mouse is over the picture', async () => {
+  it('keeps playing while the mouse is over the picture or the focus is in the hero', async () => {
     vi.useFakeTimers()
     renderHero()
     loadRender()
     const picture = screen.getByRole('img', { name: /holding/ }).closest('[data-hero-picture]')!
     fireEvent.pointerEnter(picture, { pointerType: 'mouse' })
-    await advance(10_000)
-    expect(counter()).toBe('01 / 10')
-    fireEvent.pointerLeave(picture, { pointerType: 'mouse' })
+    screen.getByRole('button', { name: 'Next pair' }).focus()
     await advance(5100)
     expect(counter()).toBe('02 / 10')
   })
@@ -178,6 +176,18 @@ describe('Hero', () => {
     const knifeWord = document.querySelector('[data-hero-caption] [data-knife-word]')!
     expect(knifeWord).toHaveTextContent('Knife')
     expect(knifeWord).toHaveClass('hidden', '2xl:inline')
+  })
+
+  it('shows the current number in green, and earlier segments of the playback line in green', () => {
+    reduceMotion()
+    renderHero()
+    fireEvent.click(screen.getByRole('button', { name: 'Next pair' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next pair' }))
+    expect(document.querySelector('[data-hero-current]')).toHaveTextContent(/^03$/)
+    expect(document.querySelector('[data-hero-current]')).toHaveClass('text-accent')
+    const segments = document.querySelector('[data-playback-line]')!.children
+    expect(segments[1]).toHaveClass('bg-accent/35')
+    expect(segments[3]).toHaveClass('bg-white/8')
   })
 
   it('shows each item’s details, with the wear tag in green', () => {
