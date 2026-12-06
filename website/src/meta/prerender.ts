@@ -452,7 +452,7 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
     [
       `<h1>${esc(HOME_TITLE)}</h1>`,
       `<p>${esc(comboCount(total))} of CS2 knives and gloves, rated, with screenshots, pattern seeds and floats.</p>`,
-      `<ul><li>${link('/gloves', 'Search by gloves')}</li><li>${link('/knives', 'Search by knives')}</li></ul>`,
+      `<ul><li>${link('/gloves', 'Browse by gloves')}</li><li>${link('/knives', 'Browse by knives')}</li></ul>`,
       `<h2>${esc(`${PLAYGROUND_HEADING.lead} ${PLAYGROUND_HEADING.accent}`)}</h2>`,
       `<p>${esc(PLAYGROUND_LINE)}</p>`,
     ].join(''),

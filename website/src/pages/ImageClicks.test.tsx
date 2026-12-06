@@ -25,8 +25,8 @@ const settle = () => act(() => new Promise((done) => setTimeout(done, 0)))
 
 describe('images inside links', () => {
   it.each([
-    ['Search by gloves', '/gloves'],
-    ['Search by knives', '/knives'],
+    ['Browse by gloves', '/gloves'],
+    ['Browse by knives', '/knives'],
   ])('Home: a press that moves 1 px on "%s" navigates', async (label, path) => {
     const site = renderSite('/')
     await settle()

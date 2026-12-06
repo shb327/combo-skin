@@ -30,6 +30,8 @@
 @theme {
   --color-background: #0A0A0C;
   --color-accent: #00DE12;
+  /* 1440 px: the home hero's full-size panel. A named breakpoint, so it sorts after md, lg and xl. */
+  --breakpoint-wide: 90rem;
 }
 
 :root {
@@ -128,4 +130,147 @@ body {
   flex: 1 1 0;
   min-height: 0;
   aspect-ratio: auto;
+}
+
+/* The home hero's render on its stage: placed and turned per pair, on the phone stage (343:288)
+   and from 1280 px on the desktop one (528:600). --tilt is the pair's turn, --dir 1 for a step
+   forward and -1 for back; the change's keyframes below build on both. */
+.hero-layer {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+  width: var(--pw);
+  --tilt: var(--pt);
+  transform: rotate(var(--tilt));
+}
+@media (min-width: 1280px) {
+  .hero-layer {
+    left: var(--dx);
+    top: var(--dy);
+    width: var(--dw);
+    --tilt: var(--dt);
+  }
+}
+
+/* A change between pairs (docs/design/hero-studio-pair.md), about 1.2 s. The leaving render turns
+   further, drifts up and fades; the arriving one comes from less tilt, lower and smaller, and
+   settles with no bounce; then a band of light crosses it, masked to its shape. */
+@keyframes hero-leave {
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--dir) * 24 * var(--u, 1px)), calc(var(--dir) * -16 * var(--u, 1px)))
+      rotate(calc(var(--tilt) + var(--dir) * 6deg));
+  }
+}
+.hero-leave {
+  animation: hero-leave 280ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--dir) * -32 * var(--u, 1px)), calc(var(--dir) * 32 * var(--u, 1px)))
+      rotate(calc(var(--tilt) - var(--dir) * 8deg)) scale(0.96);
+  }
+}
+.hero-enter {
+  animation: hero-enter 640ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+@keyframes hero-glint {
+  from {
+    background-position: 115% 0;
+  }
+  to {
+    background-position: -15% 0;
+  }
+}
+.hero-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.3) 50%, transparent 62%);
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  animation: hero-glint 700ms cubic-bezier(0.4, 0, 0.2, 1) 640ms both;
+}
+.hero-glint-back {
+  animation-direction: reverse;
+}
+
+/* The caption's words: out upwards, in from below (mirrored for a step back); the knife's a beat
+   after the gloves'. The "+" stays. */
+@keyframes hero-word-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--dir) * -100%));
+  }
+}
+.hero-word-out {
+  animation: hero-word-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes hero-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--dir) * 100%));
+  }
+}
+.hero-word-in {
+  animation: hero-word-in 360ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+.hero-word-out.hero-late,
+.hero-word-in.hero-late {
+  animation-delay: 60ms;
+}
+.hero-word-in.hero-late {
+  animation-delay: 220ms;
+}
+
+/* The door pictures cross-fade. */
+@keyframes hero-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.hero-fade-out {
+  animation: hero-fade-out 240ms ease-in both;
+}
+@keyframes hero-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.hero-fade-in {
+  animation: hero-fade-in 320ms ease-out 120ms both;
+}
+
+/* The playback line's current segment fills over the pair's 5 s; paused, it stops where it is. */
+@keyframes hero-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.hero-fill {
+  transform-origin: left;
+  animation: hero-fill 5s linear both;
+}
+
+/* Reduced motion: the hero changes at once (it also stops its autoplay and decoding), so none of
+   this runs, and the current segment is solid. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-leave,
+  .hero-word-out,
+  .hero-fade-out,
+  .hero-glint {
+    display: none;
+  }
+  .hero-enter,
+  .hero-word-in,
+  .hero-fade-in,
+  .hero-fill {
+    animation: none;
+  }
 }

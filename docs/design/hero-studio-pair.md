@@ -177,7 +177,7 @@ The DOM order is text, doors, picture, so keyboard and screen-reader order reach
   - Pair 2 starts loading right after that, so at 5 s it's ready and the change starts on time.
   - At 5 s the change starts at once. There is no extra hold on the first pair.
 - **Every pair after:** 5 s from the moment its entrance ends.
-- **A slow phone:** if the next pair hasn't decoded at 5 s, the current one stays until it has, with its progress segment full. No spinner.
+- **A slow phone:** if the next pair hasn't decoded at 5 s, the current one stays until it has, with its playback line segment full. No spinner.
 
 #### The change
 
