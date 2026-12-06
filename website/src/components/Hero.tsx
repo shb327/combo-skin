@@ -569,7 +569,7 @@ function Door({
       to={to}
       className="group flex h-16 items-center justify-between gap-2 rounded-lg bg-white/6 pr-2.5 pl-3.5 transition-colors duration-200 hover:bg-white/10 focus-visible:bg-white/10 md:h-[72px] md:justify-start md:gap-3.5 md:pr-3.5 md:pl-2 wide:h-[calc(var(--u)*72)] wide:gap-[calc(var(--u)*14)] wide:pr-[calc(var(--u)*14)] wide:pl-[calc(var(--u)*8)]"
     >
-      <span className="relative hidden h-[54px] w-[72px] shrink-0 md:block wide:h-[calc(var(--u)*54)] wide:w-[calc(var(--u)*72)]">
+      <span className="relative hidden h-[45px] w-[60px] shrink-0 md:block wide:h-[calc(var(--u)*45)] wide:w-[calc(var(--u)*60)]">
         {changes && (
           <CatalogImage
             key={`out-${run}`}
@@ -593,7 +593,7 @@ function Door({
       <span className="text-[15px] leading-5 font-medium text-white md:flex-1 md:text-[17px] md:leading-[22px] wide:text-[calc(var(--u)*17)] wide:leading-[calc(var(--u)*22)]">{label}</span>
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-black transition-transform duration-200 group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px] md:size-11 wide:size-[calc(var(--u)*44)]"
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/8 text-white transition-[translate,background-color,color] duration-200 group-hover:translate-x-[3px] group-hover:bg-accent group-hover:text-black group-focus-visible:translate-x-[3px] group-focus-visible:bg-accent group-focus-visible:text-black md:size-11 wide:size-[calc(var(--u)*44)]"
       >
         <svg
           viewBox="0 0 24 24"
