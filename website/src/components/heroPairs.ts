@@ -88,7 +88,7 @@ export const HERO_PAIRS: HeroPair[] = [
     { name: 'Sport Gloves | Hedge Maze', wear: 'FT', pattern: null },
     vanilla('M9 Bayonet | Vanilla'),
     4 / 5,
-    { x: -2.08, y: -19.33, w: 113.64, tilt: 0 },
+    { x: 0, y: -19.33, w: 111.55, tilt: 0 },
     { x: 11.95, y: -6.6, w: 77.84, tilt: 0 },
   ),
   pair(
