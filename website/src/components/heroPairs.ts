@@ -96,8 +96,8 @@ export const HERO_PAIRS: HeroPair[] = [
     { name: 'Specialist Gloves | Crimson Kimono', wear: 'FT', pattern: '560' },
     { name: 'Stiletto Knife | Doppler (Ruby)', wear: 'FN', pattern: null },
     1,
-    { x: -13.07, y: -11, w: 119.7, tilt: 0 },
-    { x: 9.33, y: 4.51, w: 81.63, tilt: 0 },
+    { x: -11.02, y: -0.81, w: 115.6, tilt: 0 },
+    { x: 13.7, y: 13.75, w: 72.7, tilt: 0 },
   ),
   pair(
     '04',
