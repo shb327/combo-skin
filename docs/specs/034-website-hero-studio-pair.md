@@ -1,6 +1,6 @@
 # 034: Home hero, Studio pair
 
-**Status:** Implemented
+**Status:** Audited
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -183,4 +183,37 @@ Follow-ups:
 
 ## Audit
 
-_Filled in by the audit._
+**Date:** 2026-12-06 · **Branch:** 034-website-hero-studio-pair · **Commit:** db7dac6
+**Verdict:** Pass with follow-ups
+
+| # | Criterion | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Heading and the two Browse links; a press navigates | Pass | `website/src/components/Hero.test.tsx:63`, `website/src/pages/ImageClicks.test.tsx:28`, `website/src/meta/prerender.test.ts:358`; `npm test` |
+| 2 | Pair 1 first: caption, counter, `alt` | Pass | `Hero.test.tsx:70`; `npm test` |
+| 3 | Next to pair 2, Previous from 1 to 10 | Pass | `Hero.test.tsx:79` and `:91` (with motion); `npm test` |
+| 4 | Changes 5 s after the first render loads; Pause holds it and becomes Play | Pass | `Hero.test.tsx:100`, `:118`; `npm test` |
+| 5 | Reduced motion: no change after 10 s, no Pause | Pass | `Hero.test.tsx:161`; `npm test` |
+| 6 | Pattern 560, No finish with no tag, tags in green | Pass | `Hero.test.tsx:193`; `npm test` |
+| 7 | Every pair's pictures load; 10 pairs | Pass | `Hero.test.tsx:227` (10 pairs, 20 distinct renders) and `:233` (door pictures); in the built site at 1440 × 900 all 30 pictures of the 10 pairs loaded, no failed request. Two renders per pair, not four files: the door pictures are the catalog's (recorded deviation) |
+| 8 | Old icons gone, nothing imports them | Pass | `git ls-files 'website/src/assets/hero/*.png'` prints nothing; `grep -rn "assets/hero/glove-\|assets/hero/knife-" website/src` finds nothing |
+| 9 | Every hero keyframe animation off under reduced motion | Pass | `website/src/index.css`: all 8 `hero-*` keyframes are hidden or set to `animation: none` in the last `prefers-reduced-motion: reduce` block |
+| 10 | Lint, tests, build | Pass | see below |
+| 11 | Matches the canvas at 1440 × 900 and 375 × 812 | Pass | `vite preview` of the build, screenshots at both sizes; differences are the recorded ones (heading, Browse arrows, door pictures, counter, playback line, spacing below) |
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Lint | `npm ci && npm run lint` in `website/` | Pass (exit 0) |
+| Tests | `npm test` | Pass (exit 0; 34 files, 550 tests) |
+| Build | `npm run build` | Pass (exit 0) |
+| Secret scan | `gitleaks git --log-opts="main..034-website-hero-studio-pair"`, `gitleaks dir .` | Pass (no leaks, 21 commits) |
+| Public exposure | manual review of `git diff main...034-website-hero-studio-pair` and `git log` | Pass |
+| Design conformance | manual review | Pass |
+
+**Findings**
+- (follow-up) The criterion table in Implementation notes has line numbers from before the later changes (for example `Hero.test.tsx:61` is now `:63`, `:205` is now `:227`) and still says 40 distinct files; the table above has the current ones.
+- (follow-up) The data model block above still shows `door` as two strings and `held` without `ratio`; both changes are recorded in Implementation notes but the block itself was not updated.
+- (follow-up) Wear tags for pairs 4 to 10 are still MW placeholders.
+- (follow-up) From 1280 to 1439 px most captions wrap to two lines (recorded).
+- (follow-up) Reduced motion was checked by tests and by reading the CSS, not in a browser with it emulated.
+- (follow-up) `docs/design/hero-studio-pair.md` gets a one-line rename here; it merges cleanly with the open pull request 51 that edits the same file.
+- (follow-up) The door pictures come from the image bucket at runtime (with the game's picture as fallback), so the doors depend on that host being reachable.
