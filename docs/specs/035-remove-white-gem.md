@@ -198,6 +198,8 @@ None. On 10 December the owner approved the draft with the recommended answers: 
 
 **After the merge.** Rebuilding the owner's stack runs the new import through the `patterns` service, which removes White Gem there as long as no combo links it. The live site keeps the six deleted combos until the next publish.
 
+**After the audit, 2026-12-10.** Both follow-ups fixed in c980fc4: `stored` and `count` moved to `tests/patterns/support.py` and are shared by `test_import.py` and `test_data.py`, and `test_white_gem_leaves_mains_groups` also checks that 13 groups remain and no `white-gem` row is left.
+
 ## Audit
 
 **Date:** 2026-12-10 · **Branch:** 035-remove-white-gem · **Commit:** d32a246
@@ -231,5 +233,5 @@ None. On 10 December the owner approved the draft with the recommended answers: 
 The JavaScript checks ran on `node_modules` matching the unchanged lockfiles rather than a fresh `npm ci`, as the owner asks before any install.
 
 **Findings**
-- (follow-up) `test_white_gem_leaves_mains_groups` checks that White Gem's seeds are gone but not its `pattern_groups` row. The generic test (`test_import.py:123`) counts rows, and the stack check found no row, so this is a gap in the test only.
-- (follow-up) `seeds_by_group` in `test_data.py` repeats `stored` in `test_import.py`; one shared helper in `tests/patterns/support.py` would do.
+- (follow-up, fixed in c980fc4) `test_white_gem_leaves_mains_groups` checks that White Gem's seeds are gone but not its `pattern_groups` row. The generic test (`test_import.py:123`) counts rows, and the stack check found no row, so this is a gap in the test only.
+- (follow-up, fixed in c980fc4) `seeds_by_group` in `test_data.py` repeats `stored` in `test_import.py`; one shared helper in `tests/patterns/support.py` would do.
