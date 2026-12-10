@@ -14,7 +14,7 @@ from combo_api.patterns.data import PatternError
 from combo_api.patterns.importer import Counts, import_groups
 from combo_api.patterns.models import PatternGroup, PatternGroupSeed
 from tests.combos.support import create, logged_in
-from tests.patterns.support import SOURCE, group, groups_file
+from tests.patterns.support import SOURCE, count, group, groups_file, stored
 
 GOLD_GEM = group("gold-gem", name="Gold Gem", seeds={"karambit": 896, "m9-bayonet": 739})
 # A glove group: the committed file has none.
@@ -25,22 +25,6 @@ KIMONO = group(
     finish="crimson-kimono",
     seeds={"specialist": 5},
 )
-
-
-async def stored(db: AsyncSession) -> dict[str, dict[str, int]]:
-    rows = await db.execute(
-        select(PatternGroup.slug, PatternGroupSeed.type_slug, PatternGroupSeed.seed).join(
-            PatternGroupSeed
-        )
-    )
-    found: dict[str, dict[str, int]] = {}
-    for slug, type_slug, seed in rows:
-        found.setdefault(slug, {})[type_slug] = seed
-    return found
-
-
-async def count(db: AsyncSession) -> int:
-    return await db.scalar(select(func.count()).select_from(PatternGroup)) or 0
 
 
 @pytest.mark.anyio

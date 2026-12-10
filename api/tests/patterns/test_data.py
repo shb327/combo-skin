@@ -19,7 +19,7 @@ from combo_api.patterns.data import (
 from combo_api.patterns.importer import import_groups
 from combo_api.patterns.models import PatternGroup, PatternGroupSeed
 from tests.patterns.conftest import SNAPSHOT
-from tests.patterns.support import SOURCE, group, groups_file
+from tests.patterns.support import SOURCE, count, group, groups_file, stored
 
 # Design, The groups: slug, name and finish, in the file's order.
 EXPECTED = [
@@ -214,18 +214,6 @@ MAINS_WHITE_GEM = {
 }
 
 
-async def seeds_by_group(db: AsyncSession) -> dict[str, dict[str, int]]:
-    rows = await db.execute(
-        select(PatternGroup.slug, PatternGroupSeed.type_slug, PatternGroupSeed.seed).join(
-            PatternGroupSeed
-        )
-    )
-    found: dict[str, dict[str, int]] = {}
-    for slug, type_slug, seed in rows:
-        found.setdefault(slug, {})[type_slug] = seed
-    return found
-
-
 @pytest.mark.anyio
 async def test_white_gem_leaves_mains_groups(catalog: AsyncSession) -> None:
     """Spec 035: a database holding main's 14 groups, and no combo using White Gem, takes the
@@ -235,13 +223,17 @@ async def test_white_gem_leaves_mains_groups(catalog: AsyncSession) -> None:
         {"groups": [*(g.model_dump(mode="json") for g in groups.groups), MAINS_WHITE_GEM]}
     )
     await import_groups(catalog, mains)
-    before = await seeds_by_group(catalog)
+    before = await stored(catalog)
     assert before["white-gem"] == MAINS_WHITE_GEM["seeds"]
     counts = await import_groups(catalog, groups)
     assert (counts.inserted, counts.updated, counts.unchanged) == (0, 0, 13)
     assert counts.removed == ["white-gem"]
     del before["white-gem"]
-    assert await seeds_by_group(catalog) == before
+    assert await stored(catalog) == before
+    assert await count(catalog) == 13
+    assert (
+        await catalog.scalar(select(PatternGroup).where(PatternGroup.slug == "white-gem")) is None
+    )
     assert await catalog.scalar(select(func.count()).select_from(PatternGroupSeed)) == sum(
         len(seeds) for seeds in before.values()
     )
