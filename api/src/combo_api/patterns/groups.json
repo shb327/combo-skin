@@ -435,28 +435,6 @@
           "checked": "2026-11-17"
         }
       ]
-    },
-    {
-      "slug": "white-gem",
-      "name": "White Gem",
-      "kind": "knife",
-      "finish": "urban-masked",
-      "seeds": {
-        "classic": 402,
-        "flip": 346,
-        "karambit": 967,
-        "m9-bayonet": 620,
-        "skeleton": 206,
-        "stiletto": 402
-      },
-      "sources": [
-        {
-          "title": "Ultimate CS2 guide to Urban Masked (White Gems)",
-          "author": "hanma prime",
-          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3441697188",
-          "checked": "2026-11-17"
-        }
-      ]
     }
   ]
 }

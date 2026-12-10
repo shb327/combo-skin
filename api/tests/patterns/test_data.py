@@ -1,22 +1,25 @@
-"""The committed groups file: the owner's 14 groups, valid against the committed catalog."""
+"""The committed groups file: the owner's 13 groups, valid against the committed catalog."""
 
 import json
 from typing import Any
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from combo_api.patterns.data import (
     GROUPS,
+    GroupsFile,
     PatternError,
     catalog_from_snapshot,
     load_groups,
     validate,
 )
 from combo_api.patterns.importer import import_groups
+from combo_api.patterns.models import PatternGroup, PatternGroupSeed
 from tests.patterns.conftest import SNAPSHOT
-from tests.patterns.support import SOURCE, group, groups_file
+from tests.patterns.support import SOURCE, count, group, groups_file, stored
 
 # Design, The groups: slug, name and finish, in the file's order.
 EXPECTED = [
@@ -33,7 +36,6 @@ EXPECTED = [
     ("fire-and-ice", "Fire & Ice", "marble-fade"),
     ("piss-and-ice", "Piss & Ice", "marble-fade"),
     ("diamond-gem", "Diamond Gem", "gamma-doppler-phase-1"),
-    ("white-gem", "White Gem", "urban-masked"),
 ]
 CATALOG = catalog_from_snapshot(SNAPSHOT)
 
@@ -180,15 +182,60 @@ async def test_the_committed_file_imports(catalog: AsyncSession) -> None:
 
 
 @pytest.mark.anyio
-async def test_blaze_pattern_imports_over_the_first_13(catalog: AsyncSession) -> None:
-    """Spec 027: a database holding the 13 groups before Blaze Pattern takes the file. The ten
-    groups after it move down one place, and nothing frozen changes."""
+async def test_blaze_pattern_imports_over_the_other_12(catalog: AsyncSession) -> None:
+    """Spec 027: a database holding the other 12 groups takes the file with Blaze Pattern. The
+    nine groups after it move down one place, and nothing frozen changes."""
     groups = load_groups()
     before = groups.model_copy(
         update={"groups": [g for g in groups.groups if g.slug != "blaze-pattern"]}
     )
     await import_groups(catalog, before)
     counts = await import_groups(catalog, groups)
-    assert (counts.inserted, counts.updated, counts.unchanged) == (1, 10, 3)
+    assert (counts.inserted, counts.updated, counts.unchanged) == (1, 9, 3)
     again = await import_groups(catalog, groups)
     assert (again.inserted, again.updated) == (0, 0)
+
+
+# Main's last group before spec 035, as it was imported. Its source plays no part in removing it.
+MAINS_WHITE_GEM = {
+    "slug": "white-gem",
+    "name": "White Gem",
+    "kind": "knife",
+    "finish": "urban-masked",
+    "seeds": {
+        "classic": 402,
+        "flip": 346,
+        "karambit": 967,
+        "m9-bayonet": 620,
+        "skeleton": 206,
+        "stiletto": 402,
+    },
+    "sources": [],
+}
+
+
+@pytest.mark.anyio
+async def test_white_gem_leaves_mains_groups(catalog: AsyncSession) -> None:
+    """Spec 035: a database holding main's 14 groups, and no combo using White Gem, takes the
+    committed file. White Gem and its six seeds go; the other 13 stay as they were."""
+    groups = load_groups()
+    mains = GroupsFile.model_validate(
+        {"groups": [*(g.model_dump(mode="json") for g in groups.groups), MAINS_WHITE_GEM]}
+    )
+    await import_groups(catalog, mains)
+    before = await stored(catalog)
+    assert before["white-gem"] == MAINS_WHITE_GEM["seeds"]
+    counts = await import_groups(catalog, groups)
+    assert (counts.inserted, counts.updated, counts.unchanged) == (0, 0, 13)
+    assert counts.removed == ["white-gem"]
+    del before["white-gem"]
+    assert await stored(catalog) == before
+    assert await count(catalog) == 13
+    assert (
+        await catalog.scalar(select(PatternGroup).where(PatternGroup.slug == "white-gem")) is None
+    )
+    assert await catalog.scalar(select(func.count()).select_from(PatternGroupSeed)) == sum(
+        len(seeds) for seeds in before.values()
+    )
+    again = await import_groups(catalog, groups)
+    assert (again.inserted, again.updated, again.removed) == (0, 0, [])

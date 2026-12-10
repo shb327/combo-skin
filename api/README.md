@@ -236,13 +236,16 @@ uv run python -m combo_api.patterns export-website [--check]   # write (or check
 
 The website's Credits page lists every guide from the groups' `sources`. `export-website` writes them to `website/src/data/pattern-guides.json`, one entry per guide link with the names of the groups it informs; groups without sources add nothing. Run it whenever the sources change: CI fails on a stale copy.
 
-The import checks the file against the catalog (an active type of that kind must have the finish, and every seed's type must have it) and against the groups already imported, then writes it, all or nothing. It prints how many groups it inserted, updated and left unchanged; running it again changes nothing. In Compose, the one-shot `patterns` service runs it after `catalog`, before the API starts.
+The import checks the file against the catalog (an active type of that kind must have the finish, and every seed's type must have it) and against the groups already imported, then writes it, all or nothing. It prints how many groups it inserted, updated, left unchanged and removed, naming the removed ones; running it again changes nothing. In Compose, the one-shot `patterns` service runs it after `catalog`, before the API starts.
 
-**Imported groups are frozen.** Combos copy a group's seed and link its name, and their screenshots show that seed, so the import refuses, naming the group, a file that changes an imported group's name, kind, finish or one of its seeds, or leaves a group out. To update the groups, change `groups.json` in a pull request and run the import (`docker compose run --rm patterns` on a stack). Allowed:
+**Imported groups are frozen.** Combos copy a group's seed and link its name, and their screenshots show that seed, so the import refuses, naming the group, a file that changes an imported group's name, kind, finish or one of its seeds. To update the groups, change `groups.json` in a pull request and run the import (`docker compose run --rm patterns` on a stack). Allowed:
 
 - adding a group, anywhere in the file;
 - adding a seed for a type the group does not cover yet;
-- changing a group's sources, or its place in the file.
+- changing a group's sources, or its place in the file;
+- removing a group that no combo uses (spec 035).
+
+**Removing a group.** Delete its entry from `groups.json` (and from `EXPECTED` in `tests/patterns/test_data.py`, which pins the list), then run `export-website`, since its guides may leave the Credits page. The import deletes a group the file leaves out, with its seeds, when no combo, in any status, links it as its knife's or its gloves' group, and prints its slug among the removed. While any combo links it, the import refuses, naming the group and each such combo by public id and status, and writes nothing; delete those combos or change their group first. A removed slug may come back later as a new group.
 
 Changing a seed or a name already imported needs its own spec, which also retakes the affected screenshots.
 

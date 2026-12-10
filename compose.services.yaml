@@ -48,7 +48,8 @@ services:
         condition: service_completed_successfully
 
   # Loads the committed pattern groups after the catalog they name. Safe to re-run; it refuses a
-  # file that changes a group already imported, and then the stack does not start.
+  # file that changes a group already imported or leaves out one a combo uses, and then the stack
+  # does not start.
   patterns:
     <<: *api
     command: ["python", "-m", "combo_api.patterns", "import"]
