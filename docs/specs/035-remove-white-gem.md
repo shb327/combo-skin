@@ -1,6 +1,6 @@
 # 035: Remove the White Gem pattern group
 
-**Status:** Draft
+**Status:** Approved
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (the API's pattern groups and import, with the website's generated credits)
@@ -60,10 +60,11 @@ White Gem (`white-gem`, on Urban Masked) gives example seeds for six knives, but
 | --- | --- | --- |
 | How a group is removed (owner's preference) | A general rule in the import: a group the file leaves out is deleted when no combo links it, and refused while any does (R2, R3). Removing it is then a pull request that deletes the entry, like adding one | A one-off migration deleting `white-gem`: data in a schema migration runs on every database, including fresh CI ones that never had the group. On a database where a combo still links it, the migration fails on the foreign key with a raw error instead of naming the combos. And the import would still need a rule, or `groups.json` would keep an entry nobody wants. A one-off flag such as `--remove white-gem`: a manual step each stack has to remember. The Compose `patterns` service runs only the plain import, so a stack would refuse to start until someone runs the flag |
 | What "used" means | Any `combos` row, in any status, whose `knife_pattern_group_id` or `glove_pattern_group_id` is the group | Only published combos: a draft or unpublished combo linking a deleted group would break on the foreign key, and its seeds would lose their name |
+| A combo that links the group (owner's choice, Q2) | The import refuses until the owner deletes or changes that combo, and never edits combos itself (R3) | Unlinking such combos and keeping their seeds: it would change published combos without a new screenshot or review |
 | Naming the combos | Public id and status, sorted by public id, all of them | Combo names: longer, and the public id is what the dashboard's URLs use. A count only: the owner would have to find them |
 | Deleting the seeds | Delete the `pattern_groups` row. `pattern_group_seeds` cascades (migration `0008`) | Deleting seeds first by hand: the cascade already does it, in the same statement |
 | A combo linked during the import | The import checks usage and deletes in its one transaction. `ON DELETE RESTRICT` on `combos` stays the backstop: if a combo links the group between the check and the delete, the delete fails, the import rolls back, and a rerun names the combo | Locking the group rows first: one admin, a one-shot import, and the foreign key already prevents a dangling link |
-| Guarding against an entry deleted by mistake | `test_data.py`'s `EXPECTED` pins every slug in order, so a pull request that drops an entry fails CI unless it also changes the test. The import prints the removed slugs (R4) | An opt-in list of removed slugs in the file, or a flag: extra machinery for a step that review and the test already catch |
+| Guarding against an entry deleted by mistake (owner's choice, Q1) | No opt-in. `test_data.py`'s `EXPECTED` pins every slug in order, so a pull request that drops an entry fails CI unless it also changes the test. The import prints the removed slugs (R4) | An opt-in list of removed slugs in the file, or a flag: extra machinery for a step that review and the test already catch |
 | Reusing a removed slug later | Allowed, as a new group: nothing references the old one | Keeping a list of retired slugs: no combo can hold the old meaning, so there is nothing to protect |
 | Scope of the rule | Whole groups only. Removing one seed, or renaming, stays frozen (R5) | Also allowing an unused seed to be removed: no need today, and a seed is copied into combos, not linked, so "unused" can't be checked the same way |
 | Order of checks | Removal checks join the frozen checks in `frozen_changes`, so one refusal lists every problem | A separate pass: two runs to see all problems |
@@ -154,8 +155,7 @@ npm run build
 
 ## Open questions
 
-- Q1. Removal without an opt-in. A pull request that deletes a group's entry removes the group on every stack whose combos don't use it; the only guards are `EXPECTED` in `test_data.py`, review, and the printed removals. Recommended: no opt-in, as designed. The alternative is a `"removed": ["white-gem"]` list in `groups.json` that the import requires before deleting.
-- Q2. A combo that links the group blocks the removal until it is deleted. Recommended: keep it that way (R3), so the import never edits combos. The alternative is to unlink such combos and keep their seeds, which would change published combos without a screenshot or review.
+None. On 10 December the owner approved the draft with the recommended answers: Q1, no opt-in for removals; Q2, a combo that links a group blocks its removal. Both are in Design.
 
 ## Implementation notes
 
