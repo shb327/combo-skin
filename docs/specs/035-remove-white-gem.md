@@ -1,6 +1,6 @@
 # 035: Remove the White Gem pattern group
 
-**Status:** Implemented
+**Status:** Audited
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (the API's pattern groups and import, with the website's generated credits)
@@ -200,4 +200,36 @@ None. On 10 December the owner approved the draft with the recommended answers: 
 
 ## Audit
 
-Filled in by the audit.
+**Date:** 2026-12-10 · **Branch:** 035-remove-white-gem · **Commit:** d32a246
+**Verdict:** Pass with follow-ups
+
+| # | Criterion | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | The file holds main's 14 groups without `white-gem`, valid against the catalog | Pass | `api/tests/patterns/test_data.py:43`, `:49`; `uv run pytest` |
+| 2 | Main's file, then the committed file: 13 unchanged, 1 removed, seeds of the 13 kept; second run changes nothing | Pass | `test_data.py:230` `test_white_gem_leaves_mains_groups`; `uv run pytest` (see follow-up 1) |
+| 3 | An unused group left out is removed with its seeds; `check=True` counts it and writes nothing | Pass | `api/tests/patterns/test_import.py:123`, `:137` |
+| 4 | A knife or glove combo linking the group: refused, naming group, public id and status; nothing changes | Pass | `test_import.py:161`, both cases, exact message; groups, seeds and the combo's link checked afterwards |
+| 5 | A refused removal is listed with another frozen change; nothing written | Pass | `test_import.py:184`, both problems in order |
+| 6 | The other frozen cases still refuse | Pass | `test_import.py:91`, name, kind, finish, changed seed, removed seed |
+| 7 | `import` and `import --check` print the removed count and slugs | Pass | `test_import.py:230` on `summary()`, which `run_import` returns; the command's own output on the separate stack (criterion 11) |
+| 8 | `export-website --check` exits 0; 19 guides, none about Urban Masked or naming White Gem; Credits lists the file's guides | Pass | Command exit 0; guide count and contents checked; `website/src/pages/legal/LegalPages.test.tsx:79` |
+| 9 | Only `api/tests/patterns/test_data.py` names White Gem in `api/`, `admin/`, `website/` | Pass | The criterion's grep lists exactly that file |
+| 10 | `api/README.md` describes removal, the refusal naming combos, and the printed removals | Pass | Pattern groups: the allowed list and "Removing a group" |
+| 11 | Separate stack: refusal while a combo links White Gem, removal after it is deleted, 13 groups after restart | Pass | Re-run for this audit from main's own `groups.json` (14 groups) with a draft combo linking `white-gem`: `import --check` refused naming it `(draft)`, exit 1; after deleting it, `--check` and `import` printed `13 unchanged, 1 removed (white-gem)`, a rerun `0 removed`; database 13 groups, no `white-gem` row, 158 seeds; `docker compose up -d --wait` healthy, `patterns` `0 removed`, `GET /admin/pattern-groups` 13 groups without `white-gem` |
+| 12 | Publish dry run exits 0; no White Gem in exported data or the branch's built sites | Pass | `combo_publish --settings <file outside the repository> publish --dry-run` exit 0, `Dry run: nothing was uploaded or deployed.`; the public routes it exports have no White Gem; fresh `admin/dist` and `website/dist` have none |
+| 13 | Lint, tests and builds in `api/`, `admin/`, `website/` | Pass | Below |
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Lint | `api/`: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy`; `admin/`, `website/`: `npm run lint` | Pass (all exit 0) |
+| Tests | `api/`: `uv run pytest` (590 passed); `admin/`: `npm test` (436 passed); `website/`: `npm test` (550 passed) | Pass |
+| Build | `admin/`, `website/`: `npm run build`; `api/`: `openapi --check`, `catalog export-website --check`, `patterns export-website --check` | Pass (all exit 0) |
+| Secret scan | `gitleaks git --log-opts="main..035-remove-white-gem"`; `gitleaks dir` on the branch's tracked files (`git archive HEAD`) | Pass, no leaks |
+| Public exposure | Manual review of `git diff main...035-remove-white-gem` and `git log main..035-remove-white-gem`; `.claude/` and `CLAUDE.md` ignored, no private file tracked | Pass |
+| Design conformance | Manual review against Design and API / data model | Pass; the two differences (no sources in the test's copy of White Gem, criterion 7 on `summary()`) are recorded in Implementation notes |
+
+The JavaScript checks ran on `node_modules` matching the unchanged lockfiles rather than a fresh `npm ci`, as the owner asks before any install.
+
+**Findings**
+- (follow-up) `test_white_gem_leaves_mains_groups` checks that White Gem's seeds are gone but not its `pattern_groups` row. The generic test (`test_import.py:123`) counts rows, and the stack check found no row, so this is a gap in the test only.
+- (follow-up) `seeds_by_group` in `test_data.py` repeats `stored` in `test_import.py`; one shared helper in `tests/patterns/support.py` would do.
