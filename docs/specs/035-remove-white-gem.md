@@ -1,6 +1,6 @@
 # 035: Remove the White Gem pattern group
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (the API's pattern groups and import, with the website's generated credits)
@@ -159,7 +159,44 @@ None. On 10 December the owner approved the draft with the recommended answers: 
 
 ## Implementation notes
 
-Filled in during implementation.
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `api/tests/patterns/test_data.py:43` `test_the_file_holds_the_owners_groups` (`EXPECTED` without `white-gem`), `:49` `test_the_file_is_valid_against_the_catalog` |
+| 2 | `test_data.py:230` `test_white_gem_leaves_mains_groups` |
+| 3 | `api/tests/patterns/test_import.py:123` `test_an_unused_group_left_out_is_removed`, `:137` `test_check_counts_a_removal_and_writes_nothing` |
+| 4 | `test_import.py:161` `test_a_used_group_left_out_is_refused` (knife and glove cases) |
+| 5 | `test_import.py:184` `test_a_refused_removal_is_listed_with_other_changes` |
+| 6 | `test_import.py:91` `test_imported_groups_are_frozen` (name, kind, finish, changed seed, removed seed) |
+| 7 | `test_import.py:230` `test_the_summary_names_removals`, on `summary()` in `combo_api/patterns/__main__.py`, which `import` prints |
+| 8 | `export-website --check` exits 0; `pattern-guides.json` has 19 guides; `website/src/pages/legal/LegalPages.test.tsx:83` checks the Credits page lists exactly the file's guides |
+| 9 | The grep lists only `api/tests/patterns/test_data.py` |
+| 10 | `api/README.md`, Pattern groups: "Imported groups are frozen" and "Removing a group" |
+| 11 | Manual, 2026-12-10, below |
+| 12 | Manual, 2026-12-10, below |
+| 13 | The commands below |
+
+**Notes.**
+
+- `test_white_gem_leaves_mains_groups` rebuilds main's White Gem entry with its seeds but no sources. Sources play no part in removing a group, and leaving them out keeps the guide's author and link out of new code.
+- Criterion 7 is checked on `summary()`, the line `import` prints, rather than by running the command, which uses the stack's own database instead of the test database.
+- `test_blaze_pattern_imports_over_the_first_13` is now `test_blaze_pattern_imports_over_the_other_12` and expects `(1, 9, 3)` (Design).
+- `compose.services.yaml`'s comment on `patterns` says the import also refuses leaving out a group a combo uses.
+
+**Stack check (criterion 11), 2026-12-10.** A separate Compose project with its own ports, image and `api/.env` from `api/.env.example`, started from main's code: the import inserted main's 14 groups (164 seeds). Through the dashboard API, a test admin created and published a Stiletto Urban Masked combo with seed 402 linking `white-gem`, and a Karambit Case Hardened combo linking `blue-gem`. With this branch's image:
+
+- `import --check`: refused, `white-gem: removed from the file, but 1 combo uses it: <its id> (published)`, exit 1.
+- After unpublishing and deleting that combo: `import --check` printed `0 inserted, 0 updated, 13 unchanged, 1 removed (white-gem) (check only: nothing written)`; `import` printed the same without the suffix; a second run printed `0 removed`. The database then held 13 groups, no `white-gem`, and 158 seeds.
+- `docker compose up -d --wait` on the branch's image: `patterns` printed `13 unchanged, 0 removed`, the API came up healthy, and `GET /admin/pattern-groups` returned 13 groups without `white-gem`.
+
+**Publish dry run (criterion 12), 2026-12-10.** `combo_publish --settings <a file outside the repository> publish --dry-run`, pointed at the separate stack's API and image bucket, with its own state folder and Keychain service names that have no item: exit 0, `Combos: 1 published`, 671 data files, `bucket not checked (no image token yet)`, `Dry run: nothing was uploaded or deployed.` The public routes it exports from (`/combo-counts` and the combos of each finish with combos, and of Stiletto Urban Masked) contain no "White Gem" or `white-gem`; the Blue Gem combo still shows `{"slug": "blue-gem", "name": "Blue Gem"}`. The branch's `website/dist` and `admin/dist` contain neither.
+
+**Commands (criterion 13), 2026-12-10.**
+
+- `api/`: `ruff format --check .` (145 files already formatted), `ruff check .` (all checks passed), `mypy` (no issues in 135 source files), `pytest` (590 passed), `openapi --check`, `catalog export-website --check` and `patterns export-website --check` exit 0.
+- `admin/`: `npm run lint` clean, `npm test` 436 passed (29 files), `npm run build` built.
+- `website/`: `npm run lint` clean, `npm test` 550 passed (34 files), `npm run build` built.
+
+**After the merge.** Rebuilding the owner's stack runs the new import through the `patterns` service, which removes White Gem there as long as no combo links it. The live site keeps the six deleted combos until the next publish.
 
 ## Audit
 
