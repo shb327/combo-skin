@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from combo_api.db import create_engine
 from combo_api.patterns import export
 from combo_api.patterns.data import PatternError, load_groups
-from combo_api.patterns.importer import import_groups
+from combo_api.patterns.importer import Counts, import_groups
 from combo_api.settings import load_settings
 
 
@@ -31,11 +31,17 @@ async def run_import(check: bool) -> str:
                 await session.commit()
     finally:
         await engine.dispose()
-    summary = (
+    return summary(counts, check)
+
+
+def summary(counts: Counts, check: bool) -> str:
+    line = (
         f"Pattern groups: {counts.inserted} inserted, {counts.updated} updated, "
-        f"{counts.unchanged} unchanged"
+        f"{counts.unchanged} unchanged, {len(counts.removed)} removed"
     )
-    return f"{summary} (check only: nothing written)" if check else summary
+    if counts.removed:
+        line += f" ({', '.join(counts.removed)})"
+    return f"{line} (check only: nothing written)" if check else line
 
 
 def import_(args: argparse.Namespace) -> int:
