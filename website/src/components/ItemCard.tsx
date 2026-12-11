@@ -40,16 +40,18 @@ export function ItemCard({ name, images, count, comboCount, onSwiperInit }: Item
       <div className="p-2 md:p-4 pt-0">
         <h3 className="text-white font-medium text-center font-mono text-sm md:text-base min-h-[2.5rem] md:min-h-0 flex items-center justify-center">{name}</h3>
       </div>
-      <div className="bg-white/5 py-2 px-4">
+      {/* On phones the counts are always two lines, in a strip two lines tall, so every card is
+          the same height. */}
+      <div className="bg-white/5 py-2 px-4 max-md:flex max-md:min-h-14 max-md:items-center max-md:justify-center">
         <p className="text-center text-sm text-white/60">
           {/* Each half stays on one line; a narrow card breaks the line at the dot. */}
-          <span className="whitespace-nowrap">
+          <span className="whitespace-nowrap max-md:block">
             <span className="text-white font-semibold">{count}</span> available
           </span>
           {comboCount !== undefined && comboCount > 0 && (
             <>
-              {' · '}
-              <span className="whitespace-nowrap">
+              <span className="max-md:hidden">{' · '}</span>
+              <span className="whitespace-nowrap max-md:block">
                 <span className="text-white font-semibold">{comboCount}</span> {comboWord(comboCount)}
               </span>
             </>

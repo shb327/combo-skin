@@ -4,7 +4,7 @@ import { finishCount } from '@/api/counts'
 import { useComboCounts } from '@/api/queries'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
-import { comboWord } from '@/components/comboText'
+import { comboCount, comboWord } from '@/components/comboText'
 import type { Finish } from '@/data/gloves'
 import { useDocumentTitle } from '@/meta/useDocumentTitle'
 
@@ -75,6 +75,12 @@ function FinishCard({
           <p className="text-center text-sm text-white/60">
             <span className="text-white font-semibold">{count}</span> {comboWord(count)}
           </p>
+        </div>
+      )}
+      {/* On phones a finish without combos says so, so every card is the same height. */}
+      {count === 0 && (
+        <div className="md:hidden bg-white/5 py-2 px-4">
+          <p className="text-center text-sm text-white/60">{comboCount(0)}</p>
         </div>
       )}
     </Link>
