@@ -45,7 +45,7 @@ export function Home() {
               <img src={karambit} alt="" className="h-5" />
               <h2 className="text-2xl font-semibold text-accent">About Us</h2>
             </div>
-            <p className="text-4xl font-semibold text-white mt-4">The story behind <span className="text-accent font-bold border-r-4 border-accent bg-accent/10 px-2 py-1">combo.skin</span><br />and its mission</p>
+            <p className="text-4xl max-md:leading-[54px] font-semibold text-white mt-4">The story behind <span className="text-accent font-bold border-r-4 border-accent bg-accent/10 px-2 py-1 max-md:py-0.5">combo.skin</span><br />and its mission</p>
           </div>
 
           <div className="space-y-4 text-white/80 leading-relaxed">
