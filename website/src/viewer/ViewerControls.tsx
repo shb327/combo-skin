@@ -225,6 +225,19 @@ function MapPicker({
   )
 }
 
+/** "Lt. Commander Ricksaw | NSWC SEAL", without the unit on a phone, where the two don't fit on a
+ * line. */
+function AgentName({ name }: { name: string }) {
+  const unit = name.indexOf(' | ')
+  if (unit < 0) return name
+  return (
+    <>
+      {name.slice(0, unit)}
+      <span className="max-md:hidden">{name.slice(unit)}</span>
+    </>
+  )
+}
+
 /** A button with the current agent opening a searchable list: the default first, then the
  * Counter-Terrorists and the Terrorists. Type words, move with Up and Down, choose with Enter or
  * a click; Escape closes the list (and not the window). Pictures load only while it is open. */
@@ -292,6 +305,7 @@ function AgentPicker({
         key={choice.value ?? 'default'}
         id={optionId(i)}
         role="option"
+        aria-label={choice.label}
         aria-selected={i === active}
         className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-white ${i === active ? 'bg-white/15' : 'hover:bg-white/10'}`}
         onMouseDown={(event) => event.preventDefault()}
@@ -302,7 +316,15 @@ function AgentPicker({
         ) : (
           <span className="w-8 h-8" />
         )}
-        <span className="flex-1">{choice.label}</span>
+        <span className="flex-1">
+          {choice.value === null && choice.agent ? (
+            <>
+              Default (<AgentName name={choice.agent.name} />)
+            </>
+          ) : (
+            <AgentName name={choice.label} />
+          )}
+        </span>
         {choice.value === current && <Check aria-hidden className="w-4 h-4 text-white/60" />}
       </li>
     )
@@ -334,7 +356,9 @@ function AgentPicker({
           fallback={pictureFallback}
           className="shrink-0 w-6 h-6 object-contain"
         />
-        <span className="min-w-0 truncate">{currentName}</span>
+        <span className="min-w-0 truncate">
+          <AgentName name={currentName} />
+        </span>
         <ChevronDown aria-hidden className="w-4 h-4 shrink-0" />
       </button>
       {open && (
