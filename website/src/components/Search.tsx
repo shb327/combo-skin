@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef, useEffect, useMemo, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { FiSearch } from 'react-icons/fi'
 import { getAllKnives } from '@/data/knives'
@@ -19,8 +20,11 @@ interface SearchItem {
 export function Search() {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
+  // The phone's overlay and the desktop's dropdown each have a field; one of the two is hidden.
+  const phoneInput = useRef<HTMLInputElement>(null)
+  const desktopInput = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const phoneResults = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
 
   const allItems = useMemo<SearchItem[]>(() => {
@@ -49,11 +53,39 @@ export function Search() {
     return allItems.filter((item) => matches(item.fullName)).slice(0, 6)
   }, [query, allItems])
 
-  const open = () => setIsOpen(true)
+  // Focused in the tap itself: iOS opens the keyboard only then.
+  const open = (input: RefObject<HTMLInputElement | null>) => {
+    flushSync(() => setIsOpen(true))
+    input.current?.focus()
+  }
 
+  // On a phone the page behind the overlay doesn't scroll (index.css).
   useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus()
+    if (!isOpen) return
+    const root = document.documentElement
+    root.classList.add('search-open')
+    return () => root.classList.remove('search-open')
+  }, [isOpen])
+
+  // With its keyboard up, iOS moves the whole page under a swipe, the overlay with it, whatever
+  // the page's overflow: the overlay's contents take the height left above the keyboard, and a
+  // swipe does nothing but scroll them.
+  useEffect(() => {
+    const contents = phoneResults.current
+    const viewport = window.visualViewport
+    if (!isOpen || !contents || !viewport) return
+    const fit = () => {
+      contents.style.height = `${viewport.height}px`
+    }
+    const hold = (event: TouchEvent) => {
+      if (contents.scrollHeight <= contents.clientHeight) event.preventDefault()
+    }
+    fit()
+    viewport.addEventListener('resize', fit)
+    contents.addEventListener('touchmove', hold, { passive: false })
+    return () => {
+      viewport.removeEventListener('resize', fit)
+      contents.removeEventListener('touchmove', hold)
     }
   }, [isOpen])
 
@@ -94,14 +126,15 @@ export function Search() {
         <>
           {/* Mobile: icon only */}
           <button
-            onClick={open}
+            aria-label="Search"
+            onClick={() => open(phoneInput)}
             className="md:hidden flex items-center justify-center w-10 h-10 text-white/70 hover:text-white focus-visible:text-white transition-colors"
           >
             <FiSearch className="w-5 h-5" />
           </button>
           {/* Desktop: pill button */}
           <button
-            onClick={open}
+            onClick={() => open(desktopInput)}
             className="hidden md:flex items-center gap-3 px-6 py-2.5 w-72 text-sm text-white/50 bg-[#27272a] rounded-full hover:bg-[#323236] hover:text-white/70 focus-visible:bg-[#323236] focus-visible:text-white/70 transition-colors"
           >
             <FiSearch className="w-4 h-4" />
@@ -111,46 +144,51 @@ export function Search() {
       ) : (
         <>
           {/* Mobile: full-screen overlay */}
-          <div className="md:hidden fixed inset-0 z-50 bg-[#0A0A0C] p-4">
-            <div className="flex items-center gap-3 px-4 py-3 bg-[#27272a] rounded-full">
-              <FiSearch className="w-5 h-5 text-white/50" />
-              <input
-                ref={inputRef}
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search knives & gloves..."
-                className="flex-1 bg-transparent text-base text-white placeholder-white/50 outline-none"
-              />
-              <button
-                onClick={() => {
-                  setIsOpen(false)
-                  setQuery('')
-                }}
-                className="text-white/50 hover:text-white focus-visible:text-white text-sm"
-              >
-                Cancel
-              </button>
-            </div>
+          <div className="md:hidden fixed inset-0 z-50 bg-[#0A0A0C]">
+            <div ref={phoneResults} className="h-full overflow-y-auto overscroll-contain p-4">
+              <div className="flex items-center gap-3 px-4 py-3 bg-[#27272a] rounded-full">
+                <FiSearch className="w-5 h-5 text-white/50" />
+                <input
+                  ref={phoneInput}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search knives & gloves..."
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="flex-1 bg-transparent text-base text-white placeholder-white/50 outline-none"
+                />
+                <button
+                  onClick={() => {
+                    setIsOpen(false)
+                    setQuery('')
+                  }}
+                  className="text-white/50 hover:text-white focus-visible:text-white text-sm"
+                >
+                  Cancel
+                </button>
+              </div>
 
-            <div className="mt-4">
-              {filteredItems.length > 0 ? (
-                <ul className="bg-[#27272a] rounded-2xl overflow-hidden">
-                  {filteredItems.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        onClick={() => handleItemClick(item)}
-                        className="w-full px-4 py-3.5 text-left text-base text-white/80 hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white transition-colors border-b border-white/5 last:border-0"
-                      >
-                        {item.fullName}
-                        <ResultCount item={item} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : query.trim() ? (
-                <div className="px-4 py-3 text-base text-white/50">No results found</div>
-              ) : null}
+              <div className="mt-4">
+                {filteredItems.length > 0 ? (
+                  <ul className="bg-[#27272a] rounded-2xl overflow-hidden">
+                    {filteredItems.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          onClick={() => handleItemClick(item)}
+                          className="w-full px-4 py-3.5 text-left text-base text-white/80 hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white transition-colors border-b border-white/5 last:border-0"
+                        >
+                          {item.fullName}
+                          <ResultCount item={item} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : query.trim() ? (
+                  <div className="px-4 py-3 text-base text-white/50">No results found</div>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -159,12 +197,12 @@ export function Search() {
             <div className="flex items-center gap-3 px-6 py-2.5 bg-[#27272a] rounded-full">
               <FiSearch className="w-4 h-4 text-white/50" />
               <input
-                ref={inputRef}
+                ref={desktopInput}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search knives & gloves..."
-                className="flex-1 bg-transparent text-sm text-white placeholder-white/50 outline-none"
+                className="flex-1 bg-transparent text-base roomy:text-sm text-white placeholder-white/50 outline-none"
               />
             </div>
 

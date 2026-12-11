@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -61,5 +64,41 @@ describe('header search counts', () => {
     await act(async () => pending.resolve(json({ detail: 'boom' }, 500)))
     await settle()
     for (const button of results()) expect(button).not.toHaveTextContent(/combo/)
+  })
+})
+
+describe('opening the search', () => {
+  const buttons = () => screen.getAllByRole('button', { name: 'Search' })
+  const fields = () => screen.getAllByPlaceholderText('Search knives & gloves...')
+
+  it.each([
+    ['phone', 0],
+    ['desktop', 1],
+  ])('focuses its own field from the %s button, in the same tap', (_, index) => {
+    renderSite('/', { api: withCounts() })
+    expect(buttons()).toHaveLength(2)
+    // Not awaited: iOS opens the keyboard only for a focus made during the tap.
+    buttons()[index].click()
+    expect(fields()[index]).toHaveFocus()
+  })
+
+  it('locks the page behind it on phones until it closes', async () => {
+    const user = userEvent.setup()
+    const root = document.documentElement
+    const { unmount } = renderSite('/', { api: withCounts() })
+    expect(root).not.toHaveClass('search-open')
+    await user.click(buttons()[0])
+    expect(root).toHaveClass('search-open')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(root).not.toHaveClass('search-open')
+
+    await user.click(buttons()[0])
+    unmount()
+    expect(root).not.toHaveClass('search-open')
+  })
+
+  it('locks it only under 768 px wide', () => {
+    const css = readFileSync(resolve('src/index.css'), 'utf8')
+    expect(css).toMatch(/@media \(width < 768px\) \{\s*html\.search-open \{\s*overflow: hidden;\s*\}\s*\}/)
   })
 })

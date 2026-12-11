@@ -88,6 +88,13 @@ body {
   }
 }
 
+/* On a phone the search covers the page: the page behind it doesn't scroll. */
+@media (width < 768px) {
+  html.search-open {
+    overflow: hidden;
+  }
+}
+
 /* The 3D view's progress bar before any file has finished: a short segment slides across it, or
    stands still in the middle with reduced motion. */
 @keyframes loading-bar-slide {
