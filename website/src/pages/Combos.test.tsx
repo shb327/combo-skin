@@ -69,6 +69,16 @@ async function loaded() {
 }
 
 describe('a glove finish page', () => {
+  it("shows its finish's whole name on phones, cut to one line only above", async () => {
+    const api = fakeApi()
+    api.combos(MOGUL_PATH, [])
+    renderSite(MOGUL_PATH, { api })
+    await screen.findByText('No combos yet')
+    const name = screen.getByRole('heading', { level: 1 })
+    expect(name).toHaveClass('md:truncate')
+    expect(name).not.toHaveClass('truncate')
+  })
+
   it('lists the published combos in the order the API returns them', async () => {
     const api = fakeApi()
     // Not by rating: the page keeps the API's order.

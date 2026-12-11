@@ -66,7 +66,7 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
             draggable={false}
           />
           <div className="flex-1 min-w-0">
-            <h1 className="text-lg md:text-2xl font-semibold text-white truncate">{item.fullName}</h1>
+            <h1 className="text-lg md:text-2xl font-semibold text-white md:truncate">{item.fullName}</h1>
             {combos && <p className="text-white/60 text-xs md:text-sm mt-1">{comboCount(combos.length)}</p>}
           </div>
         </div>
