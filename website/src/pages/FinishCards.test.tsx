@@ -12,7 +12,7 @@ import {
   json,
   type FakeApi,
 } from '@/test/fakeApi'
-import { expectNoCount, finishCards } from '@/test/finishPage'
+import { expectNoCombos, expectNoCount, finishCards } from '@/test/finishPage'
 import { renderSite } from '@/test/render'
 
 const SPECIALIST = gloveTypes.find((t) => t.id === 'specialist')!
@@ -54,7 +54,7 @@ describe('finish card counts', () => {
     expect(card(one)).toHaveTextContent(/1 combo$/)
     expect(finishCards()).toHaveLength(type.finishes.length)
     for (const link of finishCards()) {
-      if (link !== card(many) && link !== card(one)) expectNoCount(link)
+      if (link !== card(many) && link !== card(one)) expectNoCombos(link)
     }
     expect(api.requests).toEqual([
       { url: `${ORIGIN}${COUNTS_PATH}`, method: 'GET', credentials: 'omit', redirect: 'error' },
@@ -116,7 +116,7 @@ describe('finish card counts', () => {
     act(() => void navigate('/gloves/specialist'))
 
     expect(card('Crimson Kimono')).toHaveTextContent(/19 combos$/)
-    expectNoCount(card('Mogul'))
+    expectNoCombos(card('Mogul'))
     expect(countRequests(api)).toHaveLength(1)
   })
 
@@ -207,6 +207,24 @@ describe('type card counts', () => {
       expect(typeCard(type.name)).toHaveTextContent(
         new RegExp(`(^|\\D)${type.finishes.length} available$`),
       )
+    }
+  })
+
+  it('shows the two counts on a line each on phones, and on one line above', async () => {
+    renderSite('/gloves', { api: withCounts({ gloves: { specialist: finishes(SPECIALIST, 4) }, knives: {} }) })
+    await waitFor(() => expect(typeCard(SPECIALIST.name)).toHaveTextContent('4 combos'))
+    const lines = [...typeCard(SPECIALIST.name).querySelectorAll('p > *')]
+    expect(lines.map((line) => line.textContent)).toEqual([
+      `${SPECIALIST.finishes.length} available`,
+      ' · ',
+      '4 combos',
+    ])
+    expect(lines[0]).toHaveClass('max-md:block')
+    expect(lines[1]).toHaveClass('max-md:hidden')
+    expect(lines[2]).toHaveClass('max-md:block')
+    // A type still without its combos keeps the strip's two lines of height.
+    for (const type of gloveTypes) {
+      expect(typeCard(type.name).querySelector('p')!.parentElement).toHaveClass('max-md:min-h-14')
     }
   })
 

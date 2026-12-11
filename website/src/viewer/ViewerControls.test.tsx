@@ -256,6 +256,20 @@ describe('the map menu', () => {
 })
 
 describe('the agent', () => {
+  it('leaves the unit out of the names on phones', async () => {
+    await drawn()
+    const unit = (root: Element) => [...root.querySelectorAll('[class~="max-md:hidden"]')].map((e) => e.textContent)
+    expect(unit(agentButton())).toEqual([' | NSWC SEAL'])
+    await userEvent.click(agentButton())
+    const options = within(inWindow().getByRole('listbox', { name: 'Agents' })).getAllByRole('option')
+    expect(options.length).toBeGreaterThan(1)
+    expect(options[0]).toHaveTextContent('Default (Lt. Commander Ricksaw | NSWC SEAL)')
+    for (const option of options) {
+      expect(unit(option)).toHaveLength(1)
+      expect(unit(option)[0]).toMatch(/^ \| [^)]+$/)
+    }
+  })
+
   it('lists the agents both the viewer and the website know, the default first, then by team', async () => {
     await drawn()
     expect(agentButton()).toHaveAccessibleName('Agent: Lt. Commander Ricksaw | NSWC SEAL')

@@ -1,7 +1,7 @@
 /** The playground's choices: "Gloves" and "Knife" above the window's controls, each with its float
  * and pattern beside it, toward the middle (`LookControls.tsx`), and the picker each opens over its
- * side of the view (most of the view's width from 768 px, the whole view on a
- * phone): a search, the types to filter by, and a grid of finishes. Pictures load only as the grid scrolls to them. */
+ * side of the view (most of the view's width from 768 px, the whole playground
+ * on a phone): a search, the types to filter by, and a grid of finishes. Pictures load only as the grid scrolls to them. */
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, X } from 'lucide-react'
 import { copyUrl, pictureUrl } from '@/api/images'
@@ -195,7 +195,7 @@ export function Picker({
       tabIndex={-1}
       onKeyDown={onKeyDown}
       className={
-        'absolute inset-0 z-10 flex flex-col bg-background/95 backdrop-blur-sm focus:outline-none ' +
+        'absolute inset-0 z-10 flex flex-col bg-background/95 max-md:bg-background max-md:rounded-lg backdrop-blur-sm focus:outline-none ' +
         (side === 'gloves'
           ? 'roomy:right-auto roomy:border-r roomy:border-white/10'
           : 'roomy:left-auto roomy:border-l roomy:border-white/10') +
@@ -222,7 +222,7 @@ export function Picker({
             const first = shown.find((option) => !cannotDraw(option.pick))
             if (first) onChoose(first.pick)
           }}
-          className="w-full min-h-11 roomy:min-h-9 px-3 rounded-lg bg-white/10 text-white text-sm placeholder:text-white/40 hover:bg-white/15 focus:bg-white/15 focus:outline-none"
+          className="w-full min-h-11 roomy:min-h-9 px-3 rounded-lg bg-white/10 text-white text-base roomy:text-sm placeholder:text-white/40 hover:bg-white/15 focus:bg-white/15 focus:outline-none"
         />
       </div>
       <div ref={chips} role="group" aria-label="Types" className="flex gap-1.5 overflow-x-auto px-2 py-2 shrink-0">
