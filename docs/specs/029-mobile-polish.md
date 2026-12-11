@@ -118,7 +118,7 @@ None.
 
 Built as designed, except:
 
-- **The search lock (R2).** With its keyboard up, iOS moves the whole page under a swipe, whatever its overflow, and took the search off the screen. So the search's contents also take the height left above the keyboard, and a swipe only scrolls them. Its field has no autocorrect, which changed the names typed.
+- **The search lock (R2).** With its keyboard up, iOS moves the whole page under a swipe, whatever its overflow, and took the search off the screen. So the search's contents also take the height left above the keyboard, and a swipe only scrolls them. The focus itself also scrolled the page in Safari, so it is told not to. Its field has no autocorrect, which changed the names typed.
 - **Swipes on the view (R4).** Safari ignores `pointer-events: none` on the iframe for scrolling, so a transparent cover over it takes the swipe instead, on touch-first devices.
 - **Agent names (R10).** Added by the owner during the work. Two pairs of agents ('Two Times' McCoy and Dragomir) now have the same name in the phone's list, told apart by their pictures.
 
