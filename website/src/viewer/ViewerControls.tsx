@@ -55,8 +55,9 @@ export function ViewerControls({
 }) {
   const maps = capabilities?.maps ?? null
   const agents = capabilities?.agents ?? null
+  // On a phone, two rows tall from the start: the second comes once the viewer has answered.
   return (
-    <div className="flex flex-col short:flex-row roomy:flex-row roomy:flex-wrap roomy:items-center roomy:justify-between gap-2">
+    <div className="flex flex-col min-h-24 short:min-h-0 roomy:min-h-0 short:flex-row roomy:flex-row roomy:flex-wrap roomy:items-center roomy:justify-between gap-2">
       <div className="flex gap-2">
         {ACTIONS.filter(({ action }) => offersAction(action, capabilities, actions)).map(
           ({ action, label, hint, key, icon }) => (
