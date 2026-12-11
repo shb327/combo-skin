@@ -2,7 +2,7 @@
 
 ## Counter-Strike item data and images
 
-Counter-Strike 2 item names, item data and item images belong to Valve Corporation. Combo Skin is a fan project and is not affiliated with or endorsed by Valve. Finish images are loaded from Steam's image servers; none are stored in this repository.
+Counter-Strike 2 item names, item data and item images belong to Valve Corporation. Combo Skin is a fan project and is not affiliated with or endorsed by Valve. The site shows our own copies of the finish images, with Steam's image servers as the fallback; the copies are not stored in this repository. The renders and screenshots in `website/src/assets/` (the home page's pairs and the playground's teaser) are drawn by our own 3D viewer from the game's models and textures.
 
 ## CSGO-API
 

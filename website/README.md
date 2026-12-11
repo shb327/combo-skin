@@ -13,7 +13,7 @@ In Counter-Strike 2, players equip cosmetic gloves and knives, each available in
 - **See where the combos are before clicking**: type cards show how many combos each type has, and finish cards how many each finish has. Every type and finish is listed.
 - **See combos for a glove or knife finish**: the knives that suit a glove finish, or the gloves that suit a knife finish, best rated first, each with a rating, both finish pictures, the pattern seeds and float ranges that suit it ("Any" where any will do), and sometimes a short description.
 - **View a combo in 3D**: "View in 3D" on a card opens the combo in first person in a window over the page, with the game's inspect and knife swings and a choice of map and agent (see View in 3D).
-- **Make your own combo**: the home page's playground shows Sport Gloves | Hedge Maze with Karambit | Vanilla in 3D in its own section, then swaps the gloves or the knife for any finish, in the same 3D view (see Combo playground).
+- **Make your own combo**: the home page's playground shows Sport Gloves | Hedge Maze with Karambit | Vanilla in 3D in its own section, then swaps the gloves or the knife for any finish and changes each one's float and pattern, in the same 3D view (see Combo playground).
 - **See what a combo is** on the home page: ten featured pairs, each a render of the gloves holding the knife, change every 5 s (see Home hero).
 - **Search** gloves and knives by name from the top bar; on a phone, over the whole page.
 - **Read the Terms of Usage, the Privacy Policy and the Credits** at `/terms`, `/privacy` and `/credits` (see Legal pages).
@@ -63,13 +63,13 @@ The home page's second section, after the hero, is the playground's teaser (spec
 
 ## Screenshots
 
-![Home page with the "Find your perfect combo" heading and search-by-gloves and search-by-knives cards](docs/screenshots/home.png)
+![Home page: "Find your perfect combo", "Browse by gloves" and "Browse by knives", and a featured pair of gloves holding a knife with its names and wear tags](docs/screenshots/home.png)
 
-![Search by gloves: a grid of the glove types, each with its number of finishes and of combos](docs/screenshots/search-gloves.png)
+![Search by gloves: a grid of the glove types, each with how many finishes it has and how many combos](docs/screenshots/search-gloves.png)
 
-![Specialist Gloves: a grid of its finishes with their pictures, "18 combos" on Crimson Kimono](docs/screenshots/glove-finishes.png)
+![Specialist Gloves: a grid of its finishes with their pictures and their number of combos, "18 combos" on Crimson Kimono](docs/screenshots/glove-finishes.png)
 
-![Combos for Specialist Gloves | Crimson Kimono: "18 combos" under the finish name, then cards for Karambit and M9 Bayonet | Doppler (Ruby), each with its in-game screenshot, "View in 3D", a score, and glove and knife pattern and float rows reading "Any"](docs/screenshots/combos.png)
+![Combos for Specialist Gloves | Crimson Kimono: "18 combos" under the finish name, then cards for Karambit and M9 Bayonet | Doppler (Ruby), each with its in-game screenshot, "View in 3D" in its corner, a score, and glove and knife pattern and float rows reading "Any"](docs/screenshots/combos.png)
 
 ## Getting started
 
