@@ -225,7 +225,7 @@ export function LookControls({
               event.preventDefault()
               typed()
             }}
-            className="w-14 p-0 bg-transparent text-white text-sm text-center tabular-nums disabled:opacity-40"
+            className="w-14 p-0 bg-transparent text-white text-base roomy:text-sm text-center tabular-nums disabled:opacity-40"
           />
         </label>
         <button type="button" aria-label="Next pattern" disabled={!enabled} {...stepper(1)} className={STEP}>

@@ -222,7 +222,7 @@ export function Picker({
             const first = shown.find((option) => !cannotDraw(option.pick))
             if (first) onChoose(first.pick)
           }}
-          className="w-full min-h-11 roomy:min-h-9 px-3 rounded-lg bg-white/10 text-white text-sm placeholder:text-white/40 hover:bg-white/15 focus:bg-white/15 focus:outline-none"
+          className="w-full min-h-11 roomy:min-h-9 px-3 rounded-lg bg-white/10 text-white text-base roomy:text-sm placeholder:text-white/40 hover:bg-white/15 focus:bg-white/15 focus:outline-none"
         />
       </div>
       <div ref={chips} role="group" aria-label="Types" className="flex gap-1.5 overflow-x-auto px-2 py-2 shrink-0">

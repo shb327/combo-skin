@@ -360,7 +360,7 @@ function AgentPicker({
             autoComplete="off"
             placeholder="Search agents"
             value={query}
-            className="w-full px-3 py-2 bg-transparent border-b border-white/15 text-white text-sm focus:outline-none"
+            className="w-full px-3 py-2 bg-transparent border-b border-white/15 text-white text-base roomy:text-sm focus:outline-none"
             onChange={(event) => {
               setQuery(event.target.value)
               setActive(-1)
