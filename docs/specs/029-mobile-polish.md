@@ -8,13 +8,13 @@
 
 ## Summary
 
-The website was designed mostly on desktop, and on phones a few things look or feel unfinished. This fixes nine of them before the site goes live, without changing desktop.
+The website was designed mostly on desktop, and on phones a few things look or feel unfinished. This fixes them before the site goes live, without changing desktop.
 
 ## Goals and non-goals
 
 **Goals**
 
-- The nine fixes below, on phones: screens under 768 px wide, checked at 375, 390 and 430 px.
+- The fixes below, on phones: screens under 768 px wide, checked at 375, 390 and 430 px.
 
 **Non-goals**
 
@@ -50,7 +50,8 @@ All on phones only, unless said otherwise.
 - R7. **Highlights.** The green boxes in "Make your own combo" and "The story behind combo.skin" don't touch the lines around them.
 - R8. **No jump.** The 3D window's view keeps its size while it loads.
 - R9. **Tap areas.** "View in 3D" and the search icon can be tapped in an area at least 44 px tall, and the search icon's right edge lines up with the content's. They look the same.
-- R10. **Desktop.** Nothing changes from 768 px wide, except R3 and R4 on touch devices.
+- R10. **Agent names.** The 3D views' agent list and its button show an agent's name without its unit ("Lt. Commander Ricksaw", not "Lt. Commander Ricksaw | NSWC SEAL"), so each fits on one line.
+- R11. **Desktop.** Nothing changes from 768 px wide, except R3 and R4 on touch devices.
 
 ## Design
 
@@ -64,6 +65,7 @@ All on phones only, unless said otherwise.
 | Swipes (R4) | `pointer-events: none` on the playground's iframe on touch-first devices; the window over a card's page is left as it is | Changing the viewer: not needed, since touch does nothing in it |
 | Fitting (R5) | The view takes the screen's height left by the top bar and the controls, between 240 px and today's 3:4; Full screen and Close sit over its top corner on a dark backing | Dropping controls: all are used |
 | Reserved space (R8) | The controls are two rows tall from the start | Two rows of disabled placeholders: more to keep in step with the viewer |
+| Agent names (R10) | Hidden on phones only; the search still finds an agent by its unit | Two lines for long names: they look untidy |
 | Tap areas (R9) | An invisible area around the button | Bigger buttons: their look is settled |
 
 A phone with a shorter screen (an iPhone SE) keeps the 240 px view and scrolls.
@@ -87,8 +89,9 @@ None.
 7. At 375, 390 and 430 px, screenshots show space between both green boxes and the lines above and below.
 8. At 375 px, the 3D window's view has the same height from "Load 3D view" until the combo is drawn.
 9. At 375 px, "View in 3D" and the search icon answer a tap anywhere in an area at least 44 px tall; the icon's right edge is 16 px from the screen's.
-10. At 1440 px, screenshots of the home, gloves, type, combos, 3D window and playground pages are the same before and after.
-11. `npm run api:types:check`, `npm run lint`, `npm test` and `npm run build` exit 0.
+10. At 375 px, every agent's name is on one line in the list, with no unit.
+11. At 1440 px, screenshots of the home, gloves, type, combos, 3D window and playground pages are the same before and after.
+12. `npm run api:types:check`, `npm run lint`, `npm test` and `npm run build` exit 0.
 
 ## Test plan
 
@@ -103,8 +106,9 @@ None.
 | 7 | Browser screenshots |
 | 8 | Browser: measured heights |
 | 9 | Vitest: the existing "View in 3D" tests still pass. Browser: `elementFromPoint` at the areas' edges |
-| 10 | Browser screenshots at 1440 px, before and after |
-| 11 | In `website/`: `npm run api:types:check`, `npm run lint`, `npm test`, `npm run build` |
+| 10 | Vitest: the unit is hidden on phones. Browser: measured heights |
+| 11 | Browser screenshots at 1440 px, before and after |
+| 12 | In `website/`: `npm run api:types:check`, `npm run lint`, `npm test`, `npm run build` |
 
 ## Open questions
 
