@@ -2,6 +2,8 @@
 
 The home page's hero. It's one big studio shot of a gloves + knife pair from the library, the gloves holding the knife, with the heading and the two ways in (gloves, knives) beside it. The pairs change on their own every 5 s. Mockups and the framing sheet are on the design canvas: https://claude.ai/artifact/T8WHsypULgUXsHhAHVaWBR (boards "Studio pair" and "Render framing").
 
+**Built** in spec 034 (`docs/specs/034-website-hero-studio-pair.md`). This doc is the design brief. Where the build differs from it (a camera and a place per pair, the Browse pictures, the motion's code, the sizes on wide screens, when autoplay stops), the spec's Implementation notes describe what shipped.
+
 ## Render spec
 
 ### Items
@@ -16,15 +18,13 @@ The home page's hero. It's one big studio shot of a gloves + knife pair from the
 | 4 | Driver Gloves \| King Snake | Talon Knife (Vanilla) | none |
 | 5 | Sport Gloves \| Vice | Butterfly Knife \| Fade | knife, seed 763 |
 | 6 | Moto Gloves \| Spearmint | Karambit \| Gamma Doppler (Phase 2) | knife, seed 350 |
-| 7 | Driver Gloves \| Hand Sweaters | M9 Bayonet \| Gamma Doppler (Emerald) | none |
-| 8 | Hand Wraps \| Cobalt Skulls | Huntsman Knife \| Doppler (Sapphire) | none |
+| 7 | Driver Gloves \| Hand Sweaters | Flip Knife \| Gamma Doppler (Emerald) | none |
+| 8 | Specialist Gloves \| Cloud Chaser | Skeleton Knife \| Doppler (Sapphire) | none |
 | 9 | Sport Gloves \| Superconductor | Karambit \| Gamma Doppler (Phase 1) | knife, seed 547 |
 | 10 | Moto Gloves \| POW! | Talon Knife \| Doppler (Ruby) | none |
 
 - **Seeds:** a pair with a special pattern is rendered at that seed, so the picture shows the pattern the label names. The others render at seed 0.
-- **Per pair, 3 renders:**
-  - 1 held render for the picture: the gloves holding the knife, one picture.
-  - 1 gloves render and 1 knife render for the two Browse buttons, which show the pair on screen.
+- **Per pair, 1 render:** the held render for the picture, the gloves holding the knife. The two Browse buttons show the catalog's pictures of the same gloves and knife, as the Browse pages do, so they need no renders of their own.
 - **Launch:** you can ship with fewer pairs and add the rest later. Nothing in the layout depends on the count.
 
 ### Held render
@@ -33,11 +33,11 @@ The reference is `held-01-pandoras-box-karambit-black-pearl` (2026-12-04), tilte
 
 | | |
 |---|---|
-| Pose | One gloved hand gripping the knife. Fist upper right, blade running down to the lower left, toward the page's text and buttons |
-| Camera | held-01's camera (`yaw=-150 pitch=-25 roll=-12 dist=2.8 fov=28`), tilted about 14° further so the blade tip drops. Set the tilt in the camera's roll: the page doesn't rotate the picture |
-| Same pose for all | Every pair uses the same pose and camera, so the blade sits on the same line from pair to pair: the change between pairs is built for that. Today the two test renders differ: `held-01` is a horizontal fist with the blade to the left, `held-02-hedge-maze-m9-vanilla` is upright with the blade up. **Open: pick one pose before rendering the other eight.** |
-| Frame | 4:3, 2400 × 1800 master PNG with alpha. Everything inside a 5% inset on every side, the glove's cuff included: a cuff cut by the frame's edge shows as a hard line in the panel (`held-02` is cut at the bottom; the canvas fades it out to hide that, but the build shouldn't need to) |
-| Light | Studio: a soft key light from the upper left and a white rim light from behind on the right, the same for every pair. The rim has to be strong enough that black handles and dark glove parts stand off a dark page (held-01's `rim 1.4` works). Nothing coloured, so finishes keep their true colours |
+| Pose | One gloved hand gripping the knife, the whole pair in frame. Pair 1: fist upper right, blade running down to the lower left, toward the page's text and buttons |
+| Camera | Pair 1 uses held-01's camera (`yaw=-150 pitch=-25 roll=-12 dist=2.8 fov=28`); the other pairs have their own (each render's JSON next to its PNG records it). Pair 1's extra 14° and pair 10's 15° are turned by the page in CSS rather than in the camera |
+| A pose per pair | No single pose suits every knife, so each pair has its own camera, picked from a sheet of held views, and its own place, size and tilt in the panel for phones and desktop (set on the design canvas, copied to `heroPairs.ts`). The change between pairs works with any pose |
+| Frame | A 2400 px master PNG with alpha: square for most pairs, 3:2 for pair 1, 4:5 for pair 2. Everything inside a 5% inset on every side, the glove's cuff included: a cuff cut by the frame's edge shows as a hard line in the panel |
+| Light | Studio: a soft key light from the upper left and a white rim light from behind on the right, for every pair, with exposure and rim tuned a little per pair where a glove needed it (each render's JSON records it). The rim has to be strong enough that black handles and dark glove parts stand off a dark page (held-01's `rim 1.4` works). Nothing coloured, so finishes keep their true colours |
 | Float | The wear tag on the page is the combo's recommended wear, not the render's float: often the cheapest wear that looks the same as a better one (pair 1's Pandora's Box looks the same in FT and FN, so the tag says FT). Render at any float that looks like the tagged wear; where wear shows, render inside that wear's range (FN under 0.07, MW 0.07–0.15, FT 0.15–0.38, WW 0.38–0.45, BS above 0.45). Vanilla knives have no float and no wear tag |
 | Background | Transparent, no baked shadow or floor: the picture sits straight on the panel |
 
