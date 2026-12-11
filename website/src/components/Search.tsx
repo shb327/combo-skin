@@ -53,10 +53,10 @@ export function Search() {
     return allItems.filter((item) => matches(item.fullName)).slice(0, 6)
   }, [query, allItems])
 
-  // Focused in the tap itself: iOS opens the keyboard only then.
+  // Focused in the tap itself: iOS opens the keyboard only then. It would also scroll the page.
   const open = (input: RefObject<HTMLInputElement | null>) => {
     flushSync(() => setIsOpen(true))
-    input.current?.focus()
+    input.current?.focus({ preventScroll: true })
   }
 
   // On a phone the page behind the overlay doesn't scroll (index.css).
@@ -74,17 +74,26 @@ export function Search() {
     const contents = phoneResults.current
     const viewport = window.visualViewport
     if (!isOpen || !contents || !viewport) return
+    let startY = 0
     const fit = () => {
       contents.style.height = `${viewport.height}px`
     }
+    const start = (event: TouchEvent) => {
+      startY = event.touches[0].clientY
+    }
     const hold = (event: TouchEvent) => {
-      if (contents.scrollHeight <= contents.clientHeight) event.preventDefault()
+      const down = event.touches[0].clientY > startY
+      const { scrollTop, clientHeight, scrollHeight } = contents
+      // At the end it would pass, it would move the page instead.
+      if (down ? scrollTop <= 0 : scrollTop + clientHeight >= scrollHeight - 1) event.preventDefault()
     }
     fit()
     viewport.addEventListener('resize', fit)
+    contents.addEventListener('touchstart', start, { passive: true })
     contents.addEventListener('touchmove', hold, { passive: false })
     return () => {
       viewport.removeEventListener('resize', fit)
+      contents.removeEventListener('touchstart', start)
       contents.removeEventListener('touchmove', hold)
     }
   }, [isOpen])
