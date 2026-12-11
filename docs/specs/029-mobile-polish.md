@@ -1,6 +1,6 @@
 # 029: Mobile polish
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -116,7 +116,30 @@ None.
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+Built as designed, except:
+
+- **The search lock (R2).** With its keyboard up, iOS moves the whole page under a swipe, whatever its overflow, and took the search off the screen. So the search's contents also take the height left above the keyboard, and a swipe only scrolls them. Its field has no autocorrect, which changed the names typed.
+- **Swipes on the view (R4).** Safari ignores `pointer-events: none` on the iframe for scrolling, so a transparent cover over it takes the swipe instead, on touch-first devices.
+- **Agent names (R10).** Added by the owner during the work. Two pairs of agents ('Two Times' McCoy and Dragomir) now have the same name in the phone's list, told apart by their pictures.
+
+Desktop at 1440 px (R11): every element's place and look was the same before and after on 17 views, except for new wrappers that show nothing, and the screenshots of the ten pages without moving pictures were the same to the pixel.
+
+**Follow-ups:** phones held sideways, and the gap above the home page's footer (non-goals).
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `src/pages/FinishCards.test.tsx:50` and `:213`; measured at 375, 390, 402 and 430 px on five pages: one height per page |
+| 2 | `src/components/Search.test.tsx:77` and `:85`; iPhone 17 simulator: the keyboard opens on the first tap, and a swipe leaves the page in place |
+| 3 | `src/inputZoom.test.ts`; iPhone 17 simulator: no zoom on any of the three fields |
+| 4 | `src/pages/Playground.test.tsx:180` and `src/viewer/ViewerWindow.test.tsx:176`; iPhone 17 simulator: a swipe on the view scrolls the page |
+| 5 | `src/pages/Playground.test.tsx:190`; iPhone 17 simulator screenshots. Emulated, it fits at 375 × 812, 390 × 664, 402 × 714 and 430 × 772 |
+| 6 | `src/pages/Combos.test.tsx:72`; 375, 390 and 430 px: two lines, nothing cut |
+| 7 | Screenshots at 375, 390 and 430 px |
+| 8 | Measured at 375 px: 620 px throughout (before: 672, then 620) |
+| 9 | `elementFromPoint` at 375 px: both 44 px tall; the top bar is still 72 px, and "View in 3D" still 28 px to the eye |
+| 10 | `src/viewer/ViewerControls.test.tsx:259`; 375 px: all 63 agents on one line |
+| 11 | The comparison above |
+| 12 | All four exit 0: 35 test files, 560 tests |
 
 ## Audit
 
