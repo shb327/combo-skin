@@ -172,6 +172,8 @@ describe('opening the window', () => {
     expect(iframe.getAttribute('src')).toContain('&ui=0&input=game')
     expect(iframe).toHaveAttribute('title', `${A_NAME} in 3D`)
     expect(iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin')
+    // Only the playground's view lets a swipe through to the page.
+    expect(windowElement().querySelector('[data-swipe-cover]')).toBeNull()
     expect(iframe).not.toHaveAttribute('referrerpolicy')
     expect(iframe).not.toHaveAttribute('allow')
     expect(inWindow().getByRole('button', { name: 'Close' })).toHaveFocus()

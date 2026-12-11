@@ -7,6 +7,8 @@
 /* The 3D window's layouts: "roomy" on desktops and tablets, "short" on a phone held sideways. */
 @custom-variant roomy (@media (min-width: 768px) and (min-height: 500px));
 @custom-variant short (@media (max-height: 499px));
+/* Phones and tablets: a finger first, no mouse. */
+@custom-variant touch (@media (hover: none) and (pointer: coarse));
 
 /* The playground teaser's dark top: held dark behind the heading, then eased out to nothing
    (smoothstep), so no line shows where a fade with a middle stop would bend. */

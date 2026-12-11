@@ -54,12 +54,17 @@ const HEADER_BUTTON =
 const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** The view: in a dialog, filling a phone's screen and 16:9 on larger ones; in the page, 3:4 on a
- * phone (room for the pickers) and 16:9 from 768 px wide. */
+/** In the page, on a phone, the view is static: this holds what it draws instead. */
+const VIEW_CONTENTS = 'absolute inset-0 max-md:relative max-md:h-full overflow-hidden rounded-lg'
+
+/** The view: in a dialog, filling a phone's screen and 16:9 on larger ones; in the page, 16:9 from
+ * 768 px wide, and on a phone the height the screen has left under the app bar and above the
+ * controls (the 22rem), from 15rem to 3:4. There it is static, so that a picker, inside it, covers
+ * the whole playground. */
 const viewClass = (inline: boolean) =>
   'viewer-window-view relative w-full bg-black overflow-hidden ' +
   (inline
-    ? 'aspect-[3/4] md:aspect-video rounded-lg'
+    ? 'max-md:static max-md:h-[clamp(15rem,100svh_-_22rem,(100vw_-_3rem)*4/3)] md:aspect-video rounded-lg'
     : 'flex-1 min-h-0 roomy:flex-none roomy:aspect-video roomy:rounded-lg')
 
 const touchFirst = () =>
@@ -199,7 +204,8 @@ export function WindowShell<P extends object>({
       <div
         className={
           inline
-            ? 'flex items-start gap-2'
+            ? // On a phone the buttons sit over the view's corner, to leave the view more height.
+              'flex items-start gap-2 max-md:gap-0 max-md:absolute max-md:top-4 max-md:right-4 max-md:z-[5] max-md:rounded-lg max-md:bg-black/60'
             : 'flex items-start gap-2 px-3 pt-2 pb-2 roomy:p-0 short:absolute short:top-1 short:right-1 short:z-20 short:p-0'
         }
       >
@@ -602,70 +608,75 @@ export function WindowBody({
   return (
     <>
       <div className={viewClass(inline)}>
-        {viewing && (
-          <ComboViewer
-            ref={viewer}
-            src={fieldsUrl(VIEWER_ORIGIN, opened.target.fields, opened.choice)}
-            title={`${name} in 3D`}
-            handlers={handlers}
-          />
-        )}
-        {(phase === 'warning' || phase === 'loading' || fading) && (
-          <div
-            data-screenshot
-            aria-hidden={phase === 'loaded' || undefined}
-            className={`absolute inset-0 overflow-hidden bg-background ${phase === 'loaded' ? 'opacity-0 transition-opacity duration-200' : ''}`}
-          >
-            <LoadingLayer target={shown.target}>
-              {phase === 'warning' ? (
-                <Warning
-                  dataWarning={active.dataWarning}
-                  onLoad={() => dispatch({ type: 'confirm', comboId })}
-                  onCancel={onClose}
-                />
-              ) : (
-                <LoadingBar
-                  {...active.progress}
-                  text="Loading 3D view…"
-                  done={phase === 'loaded'}
-                  className={BAR_WIDTH}
-                />
-              )}
-            </LoadingLayer>
-          </div>
-        )}
-        {phase === 'error' && (
-          <div data-screenshot className="absolute inset-0">
-            {shown.target.picture(shown.target.name, SIZES)}
-          </div>
-        )}
-        {phase === 'loaded' && (pending || leaving) && (
-          <ChangeLoader
-            key={changes}
-            target={pending ? pending.target : leaving!.target}
-            text={pending ? pendingText : leaving!.text}
-            progress={pending ? changeProgress : leaving!.progress}
-            leaving={!pending}
-            slow={isLookText(pending ? pendingText : leaving!.text)}
-          />
-        )}
-        {phase === 'error' && active.failure && (
-          <Strip
-            text={active.failure.text}
-            onRetry={active.failure.retryable ? () => dispatch({ type: 'retry', comboId }) : undefined}
-            focus
-          />
-        )}
-        {phase === 'loaded' && !pending && notice && (
-          <Strip
-            text={notice.text}
-            onRetry={notice.retry ? () => change(notice.retry!) : undefined}
-            onDismiss={() => setNotice(null)}
-          />
-        )}
-        <span role="status" className="sr-only">
-          {announcement}
-        </span>
+        <div className={inline ? VIEW_CONTENTS : 'contents'}>
+          {viewing && (
+            <ComboViewer
+              ref={viewer}
+              src={fieldsUrl(VIEWER_ORIGIN, opened.target.fields, opened.choice)}
+              title={`${name} in 3D`}
+              handlers={handlers}
+            />
+          )}
+          {/* In the page, a finger's swipe on the view scrolls the page: touch does nothing in the
+              viewer, but its canvas would take the swipe, even with no pointer events (Safari). */}
+          {viewing && inline && <div data-swipe-cover className="absolute inset-0 hidden touch:block" />}
+          {(phase === 'warning' || phase === 'loading' || fading) && (
+            <div
+              data-screenshot
+              aria-hidden={phase === 'loaded' || undefined}
+              className={`absolute inset-0 overflow-hidden bg-background ${phase === 'loaded' ? 'opacity-0 transition-opacity duration-200' : ''}`}
+            >
+              <LoadingLayer target={shown.target}>
+                {phase === 'warning' ? (
+                  <Warning
+                    dataWarning={active.dataWarning}
+                    onLoad={() => dispatch({ type: 'confirm', comboId })}
+                    onCancel={onClose}
+                  />
+                ) : (
+                  <LoadingBar
+                    {...active.progress}
+                    text="Loading 3D view…"
+                    done={phase === 'loaded'}
+                    className={BAR_WIDTH}
+                  />
+                )}
+              </LoadingLayer>
+            </div>
+          )}
+          {phase === 'error' && (
+            <div data-screenshot className="absolute inset-0">
+              {shown.target.picture(shown.target.name, SIZES)}
+            </div>
+          )}
+          {phase === 'loaded' && (pending || leaving) && (
+            <ChangeLoader
+              key={changes}
+              target={pending ? pending.target : leaving!.target}
+              text={pending ? pendingText : leaving!.text}
+              progress={pending ? changeProgress : leaving!.progress}
+              leaving={!pending}
+              slow={isLookText(pending ? pendingText : leaving!.text)}
+            />
+          )}
+          {phase === 'error' && active.failure && (
+            <Strip
+              text={active.failure.text}
+              onRetry={active.failure.retryable ? () => dispatch({ type: 'retry', comboId }) : undefined}
+              focus
+            />
+          )}
+          {phase === 'loaded' && !pending && notice && (
+            <Strip
+              text={notice.text}
+              onRetry={notice.retry ? () => change(notice.retry!) : undefined}
+              onDismiss={() => setNotice(null)}
+            />
+          )}
+          <span role="status" className="sr-only">
+            {announcement}
+          </span>
+        </div>
         {overlay}
       </div>
       <div className={inline ? '' : 'px-3 pt-2 pb-3 roomy:p-0'}>

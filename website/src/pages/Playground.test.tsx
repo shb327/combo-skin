@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -172,6 +175,25 @@ describe('the playground view', () => {
     expect(isOpen()).toBe(false)
     expect(frames()).toHaveLength(0)
     expect(within(playground()).getByRole('button', { name: 'Try it in 3D' })).toBeInTheDocument()
+  })
+
+  it('lets a swipe on the view scroll the page, on touch-first devices only', async () => {
+    await drawnPlayground()
+    // Touch does nothing in the viewer, whose canvas would take the swipe: the cover takes it instead.
+    const cover = windowElement().querySelector('[data-swipe-cover]')!
+    expect(cover).toHaveClass('absolute', 'inset-0', 'hidden', 'touch:block')
+    expect(frame().nextElementSibling).toBe(cover)
+    const css = readFileSync(resolve('src/index.css'), 'utf8')
+    expect(css).toContain('@custom-variant touch (@media (hover: none) and (pointer: coarse));')
+  })
+
+  it('gives a picker the whole playground on phones, and the view alone above', async () => {
+    await drawnPlayground()
+    await userEvent.click(chooser('Knife'))
+    const view = picker('Choose a knife').parentElement!
+    expect(view).toHaveClass('viewer-window-view', 'relative', 'max-md:static')
+    expect(view.parentElement).toBe(windowElement())
+    expect(windowElement()).toHaveClass('relative')
   })
 
   it('reads no combo counts or finish data file, from opening to several swaps', async () => {
