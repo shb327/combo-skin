@@ -40,8 +40,9 @@ export function ComboPictures({ combo }: { combo: PublicCombo }) {
 /** The box's control: white at about 60% opacity over a soft shadow, like the screenshots'
  * watermark. Its hover look, fully white over a slightly bigger and darker shadow, shows with the
  * pointer on it or anywhere on its card (the `group`), on devices that hover, and on keyboard
- * focus. */
+ * focus. On phones it can be tapped 8 px around it, 44 px tall. */
 const CONTROL =
+  'max-md:relative max-md:after:absolute max-md:after:-inset-2 ' +
   'flex items-center gap-1.5 px-2 py-1 rounded-md text-sm md:text-base font-semibold cursor-pointer ' +
   'text-white/60 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] transition-[color,filter] ' +
   'hover:text-white group-hover:text-white focus-visible:text-white in-focus-visible:text-white ' +

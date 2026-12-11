@@ -124,11 +124,11 @@ export function Search() {
     <div ref={containerRef} className="relative">
       {!isOpen ? (
         <>
-          {/* Mobile: icon only */}
+          {/* Mobile: icon only, 44 px to tap, its right edge in line with the content's */}
           <button
             aria-label="Search"
             onClick={() => open(phoneInput)}
-            className="md:hidden flex items-center justify-center w-10 h-10 text-white/70 hover:text-white focus-visible:text-white transition-colors"
+            className="md:hidden flex items-center justify-center size-11 -my-0.5 -mr-3.5 text-white/70 hover:text-white focus-visible:text-white transition-colors"
           >
             <FiSearch className="w-5 h-5" />
           </button>
