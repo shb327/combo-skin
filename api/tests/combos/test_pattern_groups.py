@@ -22,7 +22,7 @@ async def groups(catalog: AsyncSession) -> None:
         catalog,
         groups_file(
             group(),
-            group("gold-gem", name="Gold Gem", seeds={"karambit": 896, "m9-bayonet": 739}),
+            group("gold-gem", name="Gold Gem", seeds={"karambit": 939, "m9-bayonet": 739}),
         ),
     )
 

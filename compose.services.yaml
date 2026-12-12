@@ -47,9 +47,10 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # Loads the committed pattern groups after the catalog they name. Safe to re-run; it refuses a
-  # file that changes a group already imported or leaves out one a combo uses, and then the stack
-  # does not start.
+  # Loads the committed pattern groups after the catalog they name. Safe to re-run; a changed
+  # example seed moves the combos that use it. It refuses a file that changes an imported group's
+  # name, kind or finish, removes one of its seeds or leaves out a group a combo uses, and then
+  # the stack does not start.
   patterns:
     <<: *api
     command: ["python", "-m", "combo_api.patterns", "import"]

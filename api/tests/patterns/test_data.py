@@ -16,7 +16,7 @@ from combo_api.patterns.data import (
     load_groups,
     validate,
 )
-from combo_api.patterns.importer import import_groups
+from combo_api.patterns.importer import SeedChange, import_groups
 from combo_api.patterns.models import PatternGroup, PatternGroupSeed
 from tests.patterns.conftest import SNAPSHOT
 from tests.patterns.support import SOURCE, count, group, groups_file, stored
@@ -112,8 +112,9 @@ def test_a_group_without_sources_is_the_owners_pick() -> None:
 
 def test_the_owners_own_picks() -> None:
     """Piss & Ice is the owner's: their seeds, and no sources. Gold Gem's Shadow Daggers and
-    Kukri seeds are the owner's too, added after import, and so are Mango Fade's seeds for
-    every knife but the Butterfly; Karambit, Talon and Shadow Daggers stay out."""
+    Kukri seeds are the owner's too, added after import, and its Karambit seed, changed by spec
+    037. So are Mango Fade's seeds for every knife but the Butterfly; Karambit, Talon and Shadow
+    Daggers stay out."""
     groups = {g.slug: g for g in load_groups().groups}
     piss_and_ice = groups["piss-and-ice"]
     assert piss_and_ice.seeds == {"karambit": 769, "bayonet": 609, "flip": 92, "gut": 722}
@@ -121,6 +122,7 @@ def test_the_owners_own_picks() -> None:
     gold_gem = groups["gold-gem"]
     assert gold_gem.seeds["shadow-daggers"] == 511
     assert gold_gem.seeds["kukri"] == 645
+    assert gold_gem.seeds["karambit"] == 939
     assert len(gold_gem.seeds) == 20
     mango_fade = groups["mango-fade"]
     assert mango_fade.seeds == {
@@ -239,3 +241,20 @@ async def test_white_gem_leaves_mains_groups(catalog: AsyncSession) -> None:
     )
     again = await import_groups(catalog, groups)
     assert (again.inserted, again.updated, again.removed) == (0, 0, [])
+
+
+@pytest.mark.anyio
+async def test_gold_gem_karambit_changes_on_mains_groups(catalog: AsyncSession) -> None:
+    """Spec 037: a database holding the groups with Gold Gem's Karambit at 896 takes the
+    committed file. That one seed changes; the other groups and seeds stay."""
+    groups = load_groups()
+    before = groups.model_copy(deep=True)
+    {g.slug: g for g in before.groups}["gold-gem"].seeds["karambit"] = 896
+    await import_groups(catalog, before)
+    counts = await import_groups(catalog, groups)
+    assert (counts.inserted, counts.updated, counts.unchanged) == (0, 1, 12)
+    assert counts.removed == []
+    assert counts.seed_changes == [SeedChange("gold-gem", "karambit", 896, 939, moved=[])]
+    assert await stored(catalog) == {g.slug: g.seeds for g in groups.groups}
+    again = await import_groups(catalog, groups)
+    assert (again.inserted, again.updated, again.seed_changes) == (0, 0, [])

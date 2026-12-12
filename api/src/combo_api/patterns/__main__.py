@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from combo_api.db import create_engine
 from combo_api.patterns import export
 from combo_api.patterns.data import PatternError, load_groups
-from combo_api.patterns.importer import Counts, import_groups
+from combo_api.patterns.importer import Counts, SeedChange, import_groups
 from combo_api.settings import load_settings
 
 
@@ -34,6 +34,13 @@ async def run_import(check: bool) -> str:
     return summary(counts, check)
 
 
+def moved(change: SeedChange) -> str:
+    if not change.moved:
+        return "no combos moved"
+    combos = "combo" if len(change.moved) == 1 else "combos"
+    return f"{len(change.moved)} {combos} moved: {', '.join(change.moved)}"
+
+
 def summary(counts: Counts, check: bool) -> str:
     line = (
         f"Pattern groups: {counts.inserted} inserted, {counts.updated} updated, "
@@ -41,7 +48,14 @@ def summary(counts: Counts, check: bool) -> str:
     )
     if counts.removed:
         line += f" ({', '.join(counts.removed)})"
-    return f"{line} (check only: nothing written)" if check else line
+    if check:
+        line += " (check only: nothing written)"
+    changes = [
+        f"  {change.group}: {change.type_slug}'s seed changed from {change.before} "
+        f"to {change.after}, {moved(change)}"
+        for change in counts.seed_changes
+    ]
+    return "\n".join([line, *changes])
 
 
 def import_(args: argparse.Namespace) -> int:
