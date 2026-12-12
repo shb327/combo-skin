@@ -25,7 +25,7 @@ export function TalkSection() {
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} className="px-4 md:px-16 lg:px-44 pt-16 md:pt-48 pb-16 md:pb-48">
-      <div className="bg-accent/10 border-r-4 md:border-r-[6px] border-accent px-5 py-10 md:p-10 lg:p-14 wide:p-20">
+      <div className="bg-accent/10 border-r-4 border-accent px-5 py-10 md:p-10 lg:p-14 wide:p-20">
         <h2
           id={headingId}
           // The hero title's sizes.
