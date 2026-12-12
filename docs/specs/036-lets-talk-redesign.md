@@ -8,14 +8,14 @@
 
 ## Summary
 
-The home page ends with three email cards, each showing its own address. This replaces them with a partnership banner and two rows, Submit a Combo and Report a Bug, marked "Soon" until each gets its own form. Partnership is the only one that uses email, and no address is written in the section. The Terms and the Privacy Policy change to match.
+The home page ends with three email cards, each showing its own address. This replaces them with a partnership banner and two rows, Submit a Combo and Report a Bug, which lead nowhere until each gets its own form. Partnership is the only one that uses email, and no address is written in the section. The Terms and the Privacy Policy change to match.
 
 ## Goals and non-goals
 
 **Goals**
 
 - One clear call to action, for partnerships, that reaches `contact@combo.skin` without showing the address.
-- Submit a Combo and Report a Bug stay visible, honestly marked as not open yet, and can each take a form later without another redesign.
+- Submit a Combo and Report a Bug stay visible in their final look, and can each take a form later without another redesign.
 - The Terms and the Privacy Policy name only addresses that are still in use.
 
 **Non-goals**
@@ -41,11 +41,11 @@ The home page ends with three email cards, each showing its own address. This re
 
 - R1. The home page's last section is headed "Want to work together? Let's talk" and says "We're looking for skin marketplaces and CS2 creators to work with."
 - R2. "Email us" is a link that opens the visitor's mail app with a message to `contact@combo.skin`.
-- R3. "Copy address" copies `contact@combo.skin`. The button then says "Copied" for 2 seconds. If the browser refuses or has no clipboard, it says "Couldn't copy" for the same time. Either result is announced to screen readers. The change of label doesn't move anything on the page.
-- R4. Under the banner are two rows: "Submit a Combo", "Got a great pair? We'd love to feature it.", and "Report a Bug", "Found something broken? Let us know." Each is marked "Soon". Neither is a link or a button, takes keyboard focus or reacts to the pointer.
+- R3. "Copy address" copies `contact@combo.skin`. The button then says "Copied" for 2 seconds, on a grey fill. If the browser refuses or has no clipboard, it says "Couldn't copy" for the same time. Either result is announced to screen readers. The change of label doesn't move anything on the page.
+- R4. Under the banner are two rows: "Submit a Combo", "Got a great pair? We'd love to feature it.", and "Report a Bug", "Found something broken? Let us know." Each has an arrow. Neither is a link or a button or takes keyboard focus, and a click does nothing. Under the pointer a row shows the hover look of the hero's "Browse by" links.
 - R5. No email address is written in the section's visible text.
 - R6. The section works from 390 to 1440 px wide: nothing overflows or overlaps, and "Want to work together?" is on one line from 768 px. The rows are side by side from 1280 px and stacked below.
-- R7. Keyboard focus shows each button's hover look. Nothing in the section moves, with or without reduced motion.
+- R7. Keyboard focus shows each button's hover look. The only thing that moves is a row's arrow, 3 px under the pointer, and it stays still with reduced motion.
 - R8. The Terms read as in Design, Legal texts: partnership email goes to `contact@combo.skin`, security reports go to `contact@combo.skin`, and "Combo ideas you send us" keeps its rules but names no address.
 - R9. The Privacy Policy's "When you email us" names `contact@combo.skin` and the privacy contact only.
 - R10. Both texts have a new version, dated the day of the change. The earlier versions stay in `updated.json`.
@@ -56,8 +56,8 @@ The home page ends with three email cards, each showing its own address. This re
 | Decision | Chosen | Alternatives rejected, and why |
 | --- | --- | --- |
 | The section's look (owner's choice) | A full-width banner in the site's green highlight (a 10% accent fill with a solid accent bar on the right), with the two rows under it | Three picture cards: the biggest one would do nothing until its form exists. Three equal rows beside the heading: quieter, and partnerships don't stand out. One panel with a topic switch: two of its three topics would open on "not open yet" |
-| The two rows before their forms (owner's choice) | Shown, dimmed, marked "Soon", as plain text | An arrow that does nothing: it looks broken, most of all on Report a Bug. A disabled button: it still looks like a control. Hiding them: visitors wouldn't learn that they are coming |
-| Taking a form later | A row becomes a link or a button: its text and icon brighten, and an arrow tile like the hero's "Browse by" links takes the place of "Soon". The layout stays. Each form's spec adds that state | Building the open state now: unused code |
+| The two rows before their forms (owner's choice) | In their final look, with arrows, and nothing behind them. They stay plain text in the page's code, so the keyboard and screen readers don't meet a control that does nothing | Dimmed and marked "Soon": the first version of this spec, dropped by the owner after seeing it built. Hiding them: visitors wouldn't learn that they are coming |
+| Taking a form later | A row becomes a link or a button, with the same look. Each form's spec does that | Links to pages that don't exist yet: they would show "not found" |
 | Reaching the address without writing it | A `mailto:` link labelled "Email us", and "Copy address" for visitors without a mail app | Only the link: it does nothing visible without a mail app. Hiding the address from the page's source too: the Terms name it, so there is nothing to protect |
 | "Copy address" feedback | The button's own label, with room kept for the longest one, and a polite live region | A toast: the site has none |
 | Where the address lives | `website/src/contact.ts`, one constant used by the section and both legal texts | A field in `operator.ts`: that file is the legal operator and the privacy contact, and it stays as it is |
@@ -109,14 +109,14 @@ None. `updated.json` gains one version for each text.
 1. The home page has a region named "Want to work together? Let's talk" with the text of R1 and an "Email us" link to `mailto:contact@combo.skin`.
 2. "Copy address" writes `contact@combo.skin` to the clipboard, says "Copied", announces it, and says "Copy address" again after 2 seconds.
 3. With a clipboard that refuses, or none, the button says "Couldn't copy", then "Copy address" again after 2 seconds.
-4. The region has "Submit a Combo" and "Report a Bug" with their lines and "Soon", and its only link and button are "Email us" and "Copy address".
+4. The region has "Submit a Combo" and "Report a Bug" with their lines and an arrow each, and its only link and button are "Email us" and "Copy address".
 5. The region's text contains no "@".
 6. Both legal texts equal their updated fixtures, which differ from the previous ones only as in Legal texts.
 7. `updated.json` keeps both first versions and adds one for each text whose hash matches. Both pages show the new date.
 8. No file under `website/` names `bugs@`, `combos@` or `partners@`.
 9. At 390, 768, 1024, 1280 and 1440 px the page has no horizontal scroll, the layout is as in Layout, and pressing "Copy address" moves nothing.
 10. With the keyboard, Tab goes from "Email us" to "Copy address" and then to the footer, and each shows its hover look.
-11. With reduced motion, the section looks the same and nothing in it moves.
+11. With reduced motion, the section looks the same and nothing in it moves, also under the pointer.
 12. `npm run lint`, `npm test` and `npm run build` pass in `website/`, and the build has no `data:` images or fonts.
 
 ## Test plan
@@ -138,26 +138,27 @@ None.
 | Criterion | Covered by |
 | --- | --- |
 | 1 | `TalkSection.test.tsx:20` |
-| 2 | `TalkSection.test.tsx:55`, and `:74` for a second click |
-| 3 | `TalkSection.test.tsx:86`, with a clipboard that refuses and with none |
+| 2 | `TalkSection.test.tsx:56`, and `:75` for a second click |
+| 3 | `TalkSection.test.tsx:87`, with a clipboard that refuses and with none |
 | 4 | `TalkSection.test.tsx:26` |
-| 5 | `TalkSection.test.tsx:42` |
+| 5 | `TalkSection.test.tsx:43` |
 | 6 | `legal.test.ts:51`, and the fixtures' diff: five changed lines, as in Legal texts |
 | 7 | `legal.test.ts:92` and `:96`; `LegalPages.test.tsx:38` |
 | 8 | `legal.test.ts:56`; the search finds nothing |
 | 9 | The built site in Chrome at 390, 768, 1024, 1280 and 1440 px, and at 375 px |
 | 10 | The same, with the Tab key |
-| 11 | The same five widths with reduced motion: no animation runs, and a click moves nothing |
+| 11 | The same five widths with reduced motion: no animation runs, a click moves nothing, and a row's arrow stays still under the pointer |
 | 12 | Lint, 569 tests and the build pass; the workflow's build checks find nothing |
 
-No deviations from the requirements or the design. Notes:
+Notes:
 
 - On phones the two buttons have less padding, as "Copy address" keeps room for "Couldn't copy": they share one line from 375 px, and wrap onto two on a narrower phone.
-- After a look at the built section, the owner asked for the title in the hero title's exact size, line height and letter spacing at every width, and for a circled plus on Submit a Combo, to match Report a Bug's icon.
+- Changed on 12 December 2026, after the owner saw the built section: arrows instead of "Soon" (R4 and R7, Design, criteria 4 and 11), and a grey fill while "Copy address" shows its result (R3).
+- The owner also asked for the title in the hero title's exact size, line height and letter spacing at every width, and for a circled plus on Submit a Combo, to match Report a Bug's icon.
 - `Search.test.tsx` found the search results as the last list on the page. The section's rows are a list too, so it now looks inside the header.
 - The new legal versions are dated 12 December 2026. If they go live on another day, change the date in `updated.json` and in `LegalPages.test.tsx`; the hashes stay.
 
-Follow-ups, for the specs of the two forms: give the row its open state (Design, Taking a form later), say in the Terms how to send a combo, and change "no forms" in the Privacy Policy's "In short".
+Follow-ups, for the specs of the two forms: make the row a link or a button (Design, Taking a form later), say in the Terms how to send a combo, and change "no forms" in the Privacy Policy's "In short".
 
 ## Audit
 
