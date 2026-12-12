@@ -10,12 +10,14 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from combo_api.patterns.importer import import_groups
 from combo_api.screenshots import inputs, upload
 from combo_api.screenshots.images import Version
 from combo_api.screenshots.models import ScreenshotJob
 from combo_api.screenshots.workers import CurrentWorker, require_worker
 from tests.admins.support import ClientFactory, Clock
 from tests.combos.support import create, logged_in
+from tests.patterns.support import group, groups_file
 from tests.screenshots.support import png
 from tests.screenshots.workers import (
     admin_combo,
@@ -594,3 +596,79 @@ async def test_claiming_again_with_nothing_due_still_gives_up_the_earlier_claim(
     assert (state["rendering"], state["attempts"], state["reason"]) == (False, 1, "abandoned")
     late = await setup.fail(first)
     assert late.status_code == 409
+
+
+CASE_HARDENED = ("karambit", "case-hardened")
+
+
+def gold_gem(karambit: int) -> Any:
+    """A groups file whose Gold Gem has this Karambit seed (spec 037: 896, then 939)."""
+    return groups_file(
+        group("gold-gem", name="Gold Gem", seeds={"karambit": karambit, "m9-bayonet": 739})
+    )
+
+
+async def test_a_changed_example_seed_makes_only_the_moved_combos_due(
+    setup: Setup, db_session: AsyncSession
+) -> None:
+    """Spec 037: of several finished combos, an import that changes a group's seed makes due
+    only those whose picture it changes."""
+    await import_groups(db_session, gold_gem(896))
+    linked = {"pattern_group": "gold-gem"}
+    bodies: dict[str, dict[str, Any]] = {
+        "moved": {"glove": MOGUL, "knife_conditions": {"seeds": [896], **linked}},
+        # Moved too, but drawn with its lower seed, which stays.
+        "lower seed": {
+            "glove": ("driver", "diamondback"),
+            "knife_conditions": {"seeds": [5, 896], **linked},
+        },
+        "not linked": {"glove": ("hydra", "mangrove"), "knife_conditions": {"seeds": [896]}},
+        "gloves": {
+            "glove": ("hydra", "case-hardened"),
+            "glove_conditions": {"seeds": [896]},
+            "knife": FADE,
+        },
+        "another knife": {
+            "glove": MOGUL,
+            "knife": ("m9-bayonet", "case-hardened"),
+            "knife_conditions": {"seeds": [739], **linked},
+        },
+    }
+    ids: dict[str, str] = {}
+    for name, body in bodies.items():
+        combo = await create(setup.client, setup.headers, **{"knife": CASE_HARDENED, **body})
+        ids[name] = combo["id"]
+        await setup.render(combo["id"])
+        setup.clock.advance(seconds=5)
+
+    counts = await import_groups(db_session, gold_gem(939))
+    assert counts.seed_changes[0].moved == sorted([ids["moved"], ids["lower seed"]])
+    states = {name: (await setup.state(combo_id))["state"] for name, combo_id in ids.items()}
+    assert states == {**dict.fromkeys(bodies, "done"), "moved": "waiting"}
+
+    job = await setup.claim()
+    assert job is not None
+    assert (job["combo_id"], job["knife"]["seed"]) == (ids["moved"], 939)
+    await setup.store(job)
+    assert await setup.claim() is None
+
+
+async def test_a_worker_drawing_a_moved_combo_starts_again(
+    setup: Setup, db_session: AsyncSession
+) -> None:
+    await import_groups(db_session, gold_gem(896))
+    combo = await create(
+        setup.client,
+        setup.headers,
+        knife=CASE_HARDENED,
+        knife_conditions={"seeds": [896], "pattern_group": "gold-gem"},
+    )
+    job = await setup.claim()
+    assert job is not None and job["knife"]["seed"] == 896
+    await import_groups(db_session, gold_gem(939))
+    late = await send_png(setup.box, setup.token, job["job_id"], PNG)
+    assert late.status_code == 409
+    assert late.json() == {"detail": "inputs_changed"}
+    again = await setup.claim()
+    assert again is not None
+    assert (again["combo_id"], again["knife"]["seed"]) == (combo["id"], 939)

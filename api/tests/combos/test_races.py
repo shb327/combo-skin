@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import delete, event, insert, select
+from sqlalchemy import delete, event, insert, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -16,7 +16,10 @@ from combo_api.admins.models import Admin
 from combo_api.catalog.models import Finish, ItemType
 from combo_api.combos import admin_routes, ids, queries
 from combo_api.combos.models import Combo
+from combo_api.patterns.importer import import_groups
+from combo_api.patterns.models import PatternGroup
 from tests.combos.support import combo_body, combo_count, create, logged_in
+from tests.patterns.support import group, groups_file
 
 pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("catalog", "admin")]
 
@@ -232,6 +235,72 @@ async def test_a_waiting_request_holds_no_lock(
         await holder.rollback()
         await waiting
         await waiter.rollback()
+
+
+def lock_group(seed: int) -> Any:
+    """A groups file with one group, on the first of `stored_pair`'s two knife finishes."""
+    return groups_file(group("lock-group", finish="lock-1", seeds={"lock-knife": seed}))
+
+
+@pytest.fixture
+async def linked_pair(
+    engine: AsyncEngine, stored_pair: tuple[str, str]
+) -> AsyncIterator[tuple[str, str]]:
+    """`stored_pair`, both linking a committed group with its seed, 5."""
+    async with AsyncSession(engine) as db:
+        await import_groups(db, lock_group(5))
+        row = await db.scalar(select(PatternGroup.id).where(PatternGroup.slug == "lock-group"))
+        await db.execute(
+            update(Combo)
+            .where(Combo.public_id.in_(stored_pair))
+            .values(knife_seeds=[5], knife_pattern_group_id=row)
+        )
+        await db.commit()
+    try:
+        yield stored_pair
+    finally:
+        async with engine.begin() as connection:
+            await connection.execute(
+                update(Combo)
+                .where(Combo.public_id.in_(stored_pair))
+                .values(knife_pattern_group_id=None)
+            )
+            await connection.execute(delete(PatternGroup).where(PatternGroup.slug == "lock-group"))
+
+
+@pytest.mark.parametrize(
+    ("saved", "after", "moves"), [([5, 9], [6, 9], [0, 1]), ([7], [7], [1])], ids=["kept", "gone"]
+)
+async def test_a_seed_change_waits_for_an_edit_being_saved(
+    engine: AsyncEngine,
+    linked_pair: tuple[str, str],
+    saved: list[int],
+    after: list[int],
+    moves: list[int],
+) -> None:
+    """Spec 037: the import judges a combo by what the edit saved, and while it waits for the
+    first combo it holds no lock on the second."""
+    first, second = linked_pair
+    async with AsyncSession(engine) as editor, AsyncSession(engine) as importer:
+        row = await admin_routes.locked(editor, first)
+        row.knife_seeds = saved
+        row.version += 1
+        await editor.flush()
+        waiting = asyncio.create_task(import_groups(importer, lock_group(6)))
+        await asyncio.sleep(0.3)
+        assert not waiting.done()
+        assert not await held_by_another(engine, second)
+        await editor.commit()
+        counts = await waiting
+        await importer.commit()
+    assert counts.seed_changes[0].moved == [linked_pair[index] for index in moves]
+    async with AsyncSession(engine) as db:
+        rows = await db.execute(
+            select(Combo.knife_seeds, Combo.version)
+            .where(Combo.public_id.in_(linked_pair))
+            .order_by(Combo.id)
+        )
+        assert [tuple(row) for row in rows] == [(after, 1 + len(moves)), ([6], 2)]
 
 
 async def test_every_combo_lock_is_ordered(

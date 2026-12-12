@@ -1,15 +1,18 @@
 """Load the groups file into the database. Groups are frozen once imported (spec 020): the
 import adds groups, adds seeds for item types a group did not cover yet and updates sources, and
-refuses a file that changes anything already imported. A group the file leaves out is removed,
-with its seeds, if no combo uses it, and refused while one does (spec 035)."""
+refuses a file that changes a group's name, kind or finish or removes a seed. A changed example
+seed is taken, and the combos that use it move to the new one (spec 037). A group the file leaves
+out is removed, with its seeds, if no combo uses it, and refused while one does (spec 035)."""
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import ColumnElement, and_, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from combo_api.admins import clock
+from combo_api.catalog.models import Finish, ItemType
 from combo_api.combos.models import Combo
 from combo_api.patterns.data import (
     Catalog,
@@ -23,12 +26,25 @@ from combo_api.patterns.models import PatternGroup, PatternGroupSeed
 
 
 @dataclass
+class SeedChange:
+    """An example seed the file changes, and the public ids of the combos it moves."""
+
+    group: str
+    type_slug: str
+    before: int
+    after: int
+    moved: list[str] = field(default_factory=list)
+
+
+@dataclass
 class Counts:
     inserted: int = 0
     updated: int = 0
     unchanged: int = 0
     # Slugs of the groups the file left out and the import removes, in slug order.
     removed: list[str] = field(default_factory=list)
+    # In file order, then by item type.
+    seed_changes: list[SeedChange] = field(default_factory=list)
 
 
 def sources_of(group: Group) -> list[dict[str, Any]]:
@@ -52,7 +68,7 @@ def removal_refused(slug: str, users: list[Combo]) -> str:
 
 
 def frozen_changes(group: Group, row: PatternGroup, seeds: dict[str, int], slug: str) -> list[str]:
-    """What a file changes in an imported group; empty when it only adds."""
+    """What a file may not change in an imported group; empty when it changes nothing frozen."""
     changes = [
         f"{slug}: {label} changed from {before!r} to {after!r}"
         for label, before, after in (
@@ -65,11 +81,52 @@ def frozen_changes(group: Group, row: PatternGroup, seeds: dict[str, int], slug:
     for type_slug, seed in sorted(seeds.items()):
         if type_slug not in group.seeds:
             changes.append(f"{slug}: {type_slug}'s seed {seed} removed")
-        elif group.seeds[type_slug] != seed:
-            changes.append(
-                f"{slug}: {type_slug}'s seed changed from {seed} to {group.seeds[type_slug]}"
-            )
     return changes
+
+
+def uses(row: PatternGroup, change: SeedChange) -> ColumnElement[bool]:
+    """Whether a combo's item of the group's kind links the group, is of the change's item type
+    and has the old seed. Without the link or the old seed, its seeds are the owner's own."""
+    side = row.kind
+    finishes = (
+        select(Finish.id)
+        .join(ItemType)
+        .where(ItemType.kind == side, ItemType.slug == change.type_slug)
+    )
+    return and_(
+        getattr(Combo, f"{side}_pattern_group_id") == row.id,
+        getattr(Combo, f"{side}_finish_id").in_(finishes),
+        getattr(Combo, f"{side}_seeds").contains([change.before]),
+    )
+
+
+async def move_combos(
+    db: AsyncSession, changes: list[tuple[PatternGroup, SeedChange]], now: datetime, *, check: bool
+) -> None:
+    """Give the combos that use a changed seed the new one, unless `check`, and name them in the
+    change. A moved combo's version goes up, so an edit form opened before is refused."""
+    if not changes:
+        return
+    used = [uses(row, change) for row, change in changes]
+    query = select(Combo, *used).where(or_(*used)).order_by(Combo.id)
+    if not check:
+        # Locked in id order, as every combo lock is (`queries.lock`), and read afresh: an edit
+        # being saved finishes first, and what it saved decides.
+        query = query.with_for_update(of=Combo).execution_options(populate_existing=True)
+    for combo, *moves in (await db.execute(query)).all():
+        for (row, change), moved in zip(changes, moves, strict=True):
+            if not moved:
+                continue
+            change.moved.append(combo.public_id)
+            if not check:
+                column = f"{row.kind}_seeds"
+                kept = set(getattr(combo, column)) - {change.before}
+                setattr(combo, column, sorted(kept | {change.after}))
+        if not check:
+            combo.version += 1
+            combo.updated_at = now
+    for _, change in changes:
+        change.moved.sort()
 
 
 async def import_groups(
@@ -103,6 +160,26 @@ async def import_groups(
             delete(PatternGroup).where(PatternGroup.id.in_([row.id for row in removed]))
         )
     now = clock.now()
+    changes = [
+        (rows[group.slug], SeedChange(group.slug, type_slug, seed, group.seeds[type_slug]))
+        for group in groups.groups
+        if group.slug in rows
+        for type_slug, seed in sorted(seeds.get(rows[group.slug].id, {}).items())
+        if group.seeds[type_slug] != seed
+    ]
+    await move_combos(db, changes, now, check=check)
+    counts.seed_changes = [change for _, change in changes]
+    if not check:
+        for row, change in changes:
+            await db.execute(
+                update(PatternGroupSeed)
+                .where(
+                    PatternGroupSeed.group_id == row.id,
+                    PatternGroupSeed.type_slug == change.type_slug,
+                )
+                .values(seed=change.after)
+            )
+    reseeded = {row.id for row, _ in changes}
     for position, group in enumerate(groups.groups, start=1):
         existing = rows.get(group.slug)
         if existing is None:
@@ -128,7 +205,12 @@ async def import_groups(
         row = existing
         stored = seeds.get(row.id, {})
         added = {t: s for t, s in group.seeds.items() if t not in stored}
-        changed = added or row.sources != sources_of(group) or row.position != position
+        changed = (
+            added
+            or row.id in reseeded
+            or row.sources != sources_of(group)
+            or row.position != position
+        )
         if not changed:
             counts.unchanged += 1
             continue
