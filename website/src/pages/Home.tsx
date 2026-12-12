@@ -21,13 +21,13 @@ export function Home() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
           <div>
             <div className="flex items-center gap-2">
-              <img src={karambit} alt="" className="h-5" />
-              <h2 className="text-2xl font-semibold text-accent">About Us</h2>
+              <img src={karambit} alt="" className="h-6" />
+              <h2 className="text-[28px] leading-9 font-semibold text-accent">About Us</h2>
             </div>
             <p className="text-4xl max-md:leading-[54px] font-semibold text-white mt-4">The story behind <span className="text-accent font-bold border-r-4 border-accent bg-accent/10 px-2 py-1 max-md:py-0.5">combo.skin</span><br />and its mission</p>
           </div>
 
-          <div className="space-y-4 text-white/80 leading-relaxed">
+          <div className="space-y-4 text-[17px] text-white/80 leading-relaxed">
             <p>
               COMBO.SKIN is a passion project imagined, built, and maintained by a <span className="text-white font-semibold">single developer</span>{' '}
               in my spare time alongside my regular work. What started as a personal tool to find
