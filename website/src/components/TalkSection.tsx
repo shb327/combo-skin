@@ -53,7 +53,7 @@ export function TalkSection() {
           // Not a link or a button: there is nothing to open yet.
           <li
             key={title}
-            className="group flex items-center gap-4 md:gap-5 rounded-lg bg-white/6 px-4 py-5 md:py-7 md:pr-7 md:pl-5 transition-colors duration-200 hover:bg-white/10"
+            className="group flex items-center gap-4 md:gap-5 rounded-lg bg-white/6 px-4 py-6 md:py-9 md:pr-7 md:pl-5 transition-colors duration-200 hover:bg-white/10"
           >
             <span aria-hidden="true" className="hidden md:flex size-11 shrink-0 items-center justify-center text-accent">
               <Icon className="size-6" />
