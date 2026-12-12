@@ -396,6 +396,7 @@ None. Answered by the owner on 2026-11-16, and recorded in Design as the owner's
 ### Deviations
 
 - **The owner's seed choices.** Where a guide's first seed was unclear or arbitrary, the owner chose: Black Gem Classic 791, Survival 791 and Navaja 446; Gold Gem Karambit 896 and Stiletto 268, the pictured seeds; Blue Gem Huntsman 618; Cyanbit 960, from korenevskiy's Karambit Phase 3 guide; Full Cyan, Full Lime and Diamond Gem each take their guide's first pictured Tier 1 seed (Diamond Gem Flip 108, the guide's Green). So "first seed" in The groups means the guide's first pictured seed for these groups.
+- **Changed later by spec 037.** Gold Gem's Karambit is now 939, not 896, and the import accepts a changed example seed and moves the combos that use it. The frozen rule above (R3, R6 and Design) is as it was for this spec.
 - **More sources than the table names.** Cyanbit also credits korenevskiy's Karambit Phase 3 guide; Diamond Gem credits korenevskiy's Bayonet and Gut Phase 1 guides; Full Fade credits two of korenevskiy's Fade guides; Full Cyan and Full Lime credit each knife's own Phase 4 guide.
 - **Criterion 16's uncovered knife.** The fake catalog has no Kukri, so the batch test's knife without a Gold Gem seed is the Butterfly Knife; the behaviour is the one the criterion names.
 - **The file model.** `patterns/data.py` holds the file's pydantic models, loading and the catalog checks, beside `models.py` (tables), `importer.py`, `routes.py` and `__main__.py`.

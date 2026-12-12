@@ -223,8 +223,8 @@ export function useAgents() {
   })
 }
 
-/** Every pattern group, in display order. Groups never change once imported (spec 020), so
- * they are loaded once per page load. */
+/** Every pattern group, in display order, loaded once per page load. Only an import changes
+ * them; after one that changes an example seed (spec 037), reload the page to see it. */
 export function usePatternGroups() {
   const api = useApi()
   return useQuery({
