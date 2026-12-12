@@ -153,6 +153,7 @@ None.
 No deviations from the requirements or the design. Notes:
 
 - On phones the two buttons have less padding, as "Copy address" keeps room for "Couldn't copy": they share one line from 375 px, and wrap onto two on a narrower phone.
+- After a look at the built section, the owner asked for the title in the hero title's exact size, line height and letter spacing at every width, and for a circled plus on Submit a Combo, to match Report a Bug's icon.
 - `Search.test.tsx` found the search results as the last list on the page. The section's rows are a list too, so it now looks inside the header.
 - The new legal versions are dated 12 December 2026. If they go live on another day, change the date in `updated.json` and in `LegalPages.test.tsx`; the hashes stay.
 
