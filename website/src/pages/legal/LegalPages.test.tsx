@@ -37,10 +37,10 @@ describe('the legal pages', () => {
     ['/privacy', 'privacy'],
   ] as const)('%s shows its "Last updated" date', (path, name) => {
     renderSite(path)
-    const time = screen.getByText('24 November 2026')
+    const time = screen.getByText('12 December 2026')
     expect(time.tagName).toBe('TIME')
     expect(time).toHaveAttribute('datetime', VERSIONS[name].at(-1)!.date)
-    expect(time.parentElement).toHaveTextContent('Last updated: 24 November 2026')
+    expect(time.parentElement).toHaveTextContent('Last updated: 12 December 2026')
   })
 
   it('Credits has no date', () => {

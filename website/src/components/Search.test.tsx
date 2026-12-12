@@ -14,7 +14,7 @@ const settle = () => act(() => new Promise((done) => setTimeout(done, 0)))
 
 /** The desktop dropdown's results (the mobile overlay renders the same list). */
 function results(): HTMLElement[] {
-  const lists = screen.getAllByRole('list')
+  const lists = within(screen.getByRole('banner')).getAllByRole('list')
   return within(lists[lists.length - 1]).getAllByRole('button')
 }
 const result = (name: string) => results().find((button) => button.textContent?.startsWith(name))!

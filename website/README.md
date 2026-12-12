@@ -153,7 +153,8 @@ The link-preview image of a combos page is its best-rated combo's screenshot as 
 
 The Terms of Usage, the Privacy Policy and the Credits page (spec 023) are data in `src/legal/`, rendered by `src/pages/legal/LegalDocumentView.tsx`.
 
-- **Who runs the site** is one setting, `src/legal/operator.ts`: the name both texts and the footer use, the contact address, and `legalIdentity`, `null` until the owner chooses to be named. Setting it to a name and address puts "run by <name>, <address>" in both texts.
+- **Who runs the site** is one setting, `src/legal/operator.ts`: the name both texts and the footer use, the privacy contact, and `legalIdentity`, `null` until the owner chooses to be named. Setting it to a name and address puts "run by <name>, <address>" in both texts.
+- **The contact address**, `src/contact.ts`, is for partnerships and security reports. Both texts name it, and the home page's last section (`src/components/TalkSection.tsx`, spec 036) opens or copies it without writing it. That section's Submit a Combo and Report a Bug lead nowhere until each has a form.
 - **Changing a text** needs a new version: add its date and the SHA-256 of its text to `src/legal/updated.json`. The tests fail on a changed text without one, and compare both texts with the wording approved in the spec (`src/legal/fixtures/`).
 - **A new host** in the site's CSP (`deploy/tests/golden/_headers`) fails a test until the Privacy Policy names it (`PRIVACY_HOSTS`).
 - **Pattern guides** on Credits come from `src/data/pattern-guides.json`, written from the pattern groups' sources by the API's `uv run python -m combo_api.patterns export-website`; never edit it by hand. Credits' licence texts match `THIRD_PARTY_NOTICES.md` (a test checks).
