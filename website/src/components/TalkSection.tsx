@@ -9,9 +9,12 @@ import { CONTACT_EMAIL } from '@/contact'
 const RESULT_MS = 2000
 
 // Focus shows as the hover's look, as on every button of the site (index.css).
-const BUTTON = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg cursor-pointer transition-colors'
-const PRIMARY = `${BUTTON} px-5 md:px-6 bg-accent text-black font-semibold hover:bg-accent/85 focus-visible:bg-accent/85`
-const SECONDARY = `${BUTTON} px-2 md:px-4 text-white/80 hover:text-white focus-visible:text-white`
+const BUTTON = 'inline-flex min-h-11 items-center justify-center gap-1.5 md:gap-2 rounded-lg cursor-pointer transition-colors'
+const PRIMARY = `${BUTTON} px-4 md:px-6 bg-accent text-black font-semibold hover:bg-accent/85 focus-visible:bg-accent/85`
+const SECONDARY = `${BUTTON} px-3 md:px-4`
+/** "Copy address" at rest, and on a grey fill while it says what came of a click. */
+const REST = 'text-white/80 hover:text-white focus-visible:text-white'
+const RESULT = 'bg-white/10 text-white'
 
 const SOON = [
   { icon: FiPlusCircle, title: 'Submit a Combo', line: "Got a great pair? We'd love to feature it." },
@@ -35,7 +38,7 @@ export function TalkSection() {
           <p className="text-white/80 md:text-lg md:max-w-[480px]">
             We're looking for skin marketplaces and CS2 creators to work with.
           </p>
-          <div className="mt-8 xl:mt-0 xl:-mr-4 flex flex-wrap gap-1 md:gap-2 shrink-0">
+          <div className="mt-8 xl:mt-0 flex flex-wrap gap-2 shrink-0">
             <a href={`mailto:${CONTACT_EMAIL}`} className={PRIMARY}>
               <FiMail aria-hidden="true" className="size-4" />
               Email us
@@ -97,19 +100,18 @@ function CopyAddress() {
     setState((state) => ({ result, click: state.click + 1 }))
   }
 
-  const Icon = LABELS[result].icon
   return (
     <>
-      <button type="button" onClick={copy} className={SECONDARY}>
-        <Icon aria-hidden="true" className="size-4" />
+      <button type="button" onClick={copy} className={`${SECONDARY} ${result === 'idle' ? REST : RESULT}`}>
         {/* Every label takes the same place, so the button keeps the longest one's width. */}
-        <span className="grid text-left">
-          {Object.entries(LABELS).map(([key, { text }]) => (
+        <span className="grid">
+          {Object.entries(LABELS).map(([key, { icon: Icon, text }]) => (
             <span
               key={key}
               aria-hidden={key === result ? undefined : true}
-              className={`[grid-area:1/1] ${key === result ? '' : 'invisible'}`}
+              className={`[grid-area:1/1] flex items-center justify-center gap-1.5 md:gap-2 ${key === result ? '' : 'invisible'}`}
             >
+              <Icon aria-hidden="true" className="size-4" />
               {text}
             </span>
           ))}
