@@ -22,10 +22,11 @@ export function TalkSection() {
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} className="px-4 md:px-16 lg:px-44 pt-16 md:pt-48 pb-16 md:pb-48">
-      <div className="bg-accent/10 border-r-4 md:border-r-[6px] border-accent px-5 py-10 md:p-12 lg:p-14 wide:p-20">
+      <div className="bg-accent/10 border-r-4 md:border-r-[6px] border-accent px-5 py-10 md:p-10 lg:p-14 wide:p-20">
         <h2
           id={headingId}
-          className="text-[27px] leading-10 md:text-[40px] md:leading-[54px] lg:text-[44px] lg:leading-[58px] wide:text-[56px] wide:leading-[72px] font-semibold text-white"
+          // The hero title's sizes.
+          className="text-4xl leading-[46px] font-semibold tracking-[-0.01em] text-white md:text-[44px] md:leading-[54px] wide:text-[56px] wide:leading-[68px]"
         >
           Want to work together? <br />
           <span className="text-accent font-bold">Let's talk</span>
