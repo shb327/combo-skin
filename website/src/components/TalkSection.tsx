@@ -2,7 +2,7 @@
  * things that will each get a form, marked "Soon" until then (spec 036). The address is never
  * written here: "Email us" opens it and "Copy address" copies it. */
 import { useEffect, useId, useState } from 'react'
-import { FiAlertCircle, FiCheck, FiCopy, FiMail, FiPlus, FiX } from 'react-icons/fi'
+import { FiAlertCircle, FiCheck, FiCopy, FiMail, FiPlusCircle, FiX } from 'react-icons/fi'
 import { CONTACT_EMAIL } from '@/contact'
 
 /** How long "Copy address" shows what came of a click. */
@@ -14,7 +14,7 @@ const PRIMARY = `${BUTTON} px-5 md:px-6 bg-accent text-black font-semibold hover
 const SECONDARY = `${BUTTON} px-2 md:px-4 text-white/80 hover:text-white focus-visible:text-white`
 
 const SOON = [
-  { icon: FiPlus, title: 'Submit a Combo', line: "Got a great pair? We'd love to feature it." },
+  { icon: FiPlusCircle, title: 'Submit a Combo', line: "Got a great pair? We'd love to feature it." },
   { icon: FiAlertCircle, title: 'Report a Bug', line: 'Found something broken? Let us know.' },
 ]
 
