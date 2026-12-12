@@ -1,5 +1,6 @@
-/** The Privacy Policy, as approved in spec 023. Changing the text needs a new entry in
+/** The Privacy Policy, as approved in specs 023 and 036. Changing the text needs a new entry in
  * `updated.json` (its test says so). */
+import { CONTACT_EMAIL } from '@/contact'
 import { bold, link, list, mail, p, type LegalDocument } from './document'
 import { OPERATOR, runBy, type Operator } from './operator'
 import { latest } from './updated'
@@ -101,7 +102,9 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
         heading: 'When you email us',
         blocks: [
           p(
-            'If you write to bugs@, combos@, partners@ or ',
+            'If you write to ',
+            mail(CONTACT_EMAIL),
+            ' or ',
             contact,
             ', we receive your email address, your name if you include it, your message and anything you attach.',
           ),

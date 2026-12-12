@@ -36,7 +36,7 @@ We show our own copies of the game's item pictures. If one of ours fails to load
 
 When you email us
 
-If you write to bugs@, combos@, partners@ or privacy@combo.skin, we receive your email address, your name if you include it, your message and anything you attach.
+If you write to contact@combo.skin or privacy@combo.skin, we receive your email address, your name if you include it, your message and anything you attach.
 
 - Why: to answer you, fix what you report, consider your combo, credit you if you ask, discuss working together, and handle requests about your data.
 - Legal basis: our legitimate interest in answering messages sent to us (Article 6(1)(f) GDPR); for partnership talks, steps you ask for before an agreement (Article 6(1)(b)); for requests about your data, our legal duty to answer them (Article 6(1)(c)).

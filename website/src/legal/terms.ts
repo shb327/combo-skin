@@ -1,5 +1,6 @@
-/** The Terms of Usage, as approved in spec 023. Changing the text needs a new entry in
+/** The Terms of Usage, as approved in specs 023 and 036. Changing the text needs a new entry in
  * `updated.json` (its test says so). */
+import { CONTACT_EMAIL } from '@/contact'
 import { link, list, mail, p, type LegalDocument } from './document'
 import { OPERATOR, runBy, type Operator } from './operator'
 import { latest } from './updated'
@@ -32,12 +33,8 @@ export function terms(operator: Operator = OPERATOR): LegalDocument {
             "Browse knife and glove finishes and the combos we've put together.",
             'Look at a combo in 3D in your browser.',
             [
-              'Email us: to report a bug (',
-              mail('bugs@combo.skin'),
-              '), to suggest a combo (',
-              mail('combos@combo.skin'),
-              '), about working together (',
-              mail('partners@combo.skin'),
+              'Email us: about working together (',
+              mail(CONTACT_EMAIL),
               '), or about privacy, these terms or a complaint (',
               contact,
               ').',
@@ -118,7 +115,7 @@ export function terms(operator: Operator = OPERATOR): LegalDocument {
           ),
           p(
             'If you find a security problem, tell us at ',
-            mail('bugs@combo.skin'),
+            mail(CONTACT_EMAIL),
             ". We're grateful for reports and won't pursue anyone who reports in good faith and doesn't harm the site or its visitors.",
           ),
         ],
@@ -137,15 +134,13 @@ export function terms(operator: Operator = OPERATOR): LegalDocument {
         heading: 'Combo ideas you send us',
         blocks: [
           p(
-            'You can suggest a combo at ',
-            mail('combos@combo.skin'),
-            '. A pairing of two skins is an idea, and ideas belong to no one: someone else may suggest the same pair, and we may already have it.',
+            'A pairing of two skins is an idea, and ideas belong to no one: someone else may suggest the same pair, and we may already have it.',
           ),
           p(
             "If we feature your idea, we make our own screenshot and write our own text. We won't publish your pictures, your words or your email address without asking you first. By sending a combo, you agree that we may use the idea on the site and in posts about the site, free of charge.",
           ),
           p(
-            "If you'd like credit, tell us the name to use, such as your Steam name, and we'll credit you on our Credits page when we feature your idea. You can ask us to change or remove that credit at any time. We don't promise to feature every idea or to reply to every email.",
+            "If you'd like credit, tell us the name to use, such as your Steam name, and we'll credit you on our Credits page when we feature your idea. You can ask us to change or remove that credit at any time. We don't promise to feature every idea or to reply to every message.",
           ),
         ],
       },

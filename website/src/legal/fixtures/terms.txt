@@ -10,7 +10,7 @@ What you can do here
 
 - Browse knife and glove finishes and the combos we've put together.
 - Look at a combo in 3D in your browser.
-- Email us: to report a bug (bugs@combo.skin), to suggest a combo (combos@combo.skin), about working together (partners@combo.skin), or about privacy, these terms or a complaint (privacy@combo.skin).
+- Email us: about working together (contact@combo.skin), or about privacy, these terms or a complaint (privacy@combo.skin).
 
 All of it is free. There are no accounts, nothing to sign up for and nothing to cancel: you start using the site when you open a page and stop when you leave.
 
@@ -52,7 +52,7 @@ Please don't:
 - use the site to break the law or anyone's rights;
 - send us anything unlawful, such as malware, content that infringes someone's rights, or other people's personal data.
 
-If you find a security problem, tell us at bugs@combo.skin. We're grateful for reports and won't pursue anyone who reports in good faith and doesn't harm the site or its visitors.
+If you find a security problem, tell us at contact@combo.skin. We're grateful for reports and won't pursue anyone who reports in good faith and doesn't harm the site or its visitors.
 
 Other websites
 
@@ -60,11 +60,11 @@ The site links to other websites, such as the pattern guides on our Credits page
 
 Combo ideas you send us
 
-You can suggest a combo at combos@combo.skin. A pairing of two skins is an idea, and ideas belong to no one: someone else may suggest the same pair, and we may already have it.
+A pairing of two skins is an idea, and ideas belong to no one: someone else may suggest the same pair, and we may already have it.
 
 If we feature your idea, we make our own screenshot and write our own text. We won't publish your pictures, your words or your email address without asking you first. By sending a combo, you agree that we may use the idea on the site and in posts about the site, free of charge.
 
-If you'd like credit, tell us the name to use, such as your Steam name, and we'll credit you on our Credits page when we feature your idea. You can ask us to change or remove that credit at any time. We don't promise to feature every idea or to reply to every email.
+If you'd like credit, tell us the name to use, such as your Steam name, and we'll credit you on our Credits page when we feature your idea. You can ask us to change or remove that credit at any time. We don't promise to feature every idea or to reply to every message.
 
 No guarantees
 

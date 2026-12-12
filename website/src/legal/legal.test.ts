@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import privacyText from './fixtures/privacy.txt?raw'
 import termsText from './fixtures/terms.txt?raw'
+import { CONTACT_EMAIL } from '@/contact'
 import { LICENCES } from './credits'
 import { isRoute, link, longDate, p, plainText, safeHref, type LegalDocument } from './document'
 import { OPERATOR } from './operator'
@@ -47,9 +48,17 @@ const notices = repoFile('THIRD_PARTY_NOTICES.md')
 const DOCUMENTS: Record<DocumentName, LegalDocument> = { terms: TERMS, privacy: PRIVACY }
 
 describe('the texts', () => {
-  it('are the approved wording of spec 023', () => {
+  it('are the approved wording of specs 023 and 036', () => {
     expect(plainText(TERMS)).toBe(termsText)
     expect(plainText(PRIVACY)).toBe(privacyText)
+  })
+
+  it('name only the contact address and the privacy contact', () => {
+    for (const doc of [TERMS, PRIVACY]) {
+      const addresses = plainText(doc).match(/[\w.]*@[\w.]*\w/g)!
+      expect([...new Set(addresses)].sort()).toEqual([CONTACT_EMAIL, OPERATOR.email])
+    }
+    expect(JSON.stringify([TERMS, PRIVACY])).not.toMatch(/(bugs|combos|partners)@/)
   })
 
   it('carry the Valve notice and link to Credits', () => {
@@ -82,6 +91,13 @@ describe('the texts', () => {
 describe('the versions in updated.json', () => {
   it.each(Object.keys(DOCUMENTS) as DocumentName[])('match the text of %s', async (name) => {
     expect(await versionProblem(DOCUMENTS[name], VERSIONS[name])).toBeNull()
+  })
+
+  it('keep the first version of each text', () => {
+    for (const versions of Object.values(VERSIONS)) {
+      expect(versions.length).toBeGreaterThan(1)
+      expect(versions[0].date).toBe('2026-11-24')
+    }
   })
 
   it('catch a change to the text without a new date', async () => {
