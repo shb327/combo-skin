@@ -1,6 +1,6 @@
 # 036: Redesign "Let's talk"
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -135,7 +135,28 @@ None.
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `TalkSection.test.tsx:20` |
+| 2 | `TalkSection.test.tsx:55`, and `:74` for a second click |
+| 3 | `TalkSection.test.tsx:86`, with a clipboard that refuses and with none |
+| 4 | `TalkSection.test.tsx:26` |
+| 5 | `TalkSection.test.tsx:42` |
+| 6 | `legal.test.ts:51`, and the fixtures' diff: five changed lines, as in Legal texts |
+| 7 | `legal.test.ts:92` and `:96`; `LegalPages.test.tsx:38` |
+| 8 | `legal.test.ts:56`; the search finds nothing |
+| 9 | The built site in Chrome at 390, 768, 1024, 1280 and 1440 px, and at 375 px |
+| 10 | The same, with the Tab key |
+| 11 | The same five widths with reduced motion: no animation runs, and a click moves nothing |
+| 12 | Lint, 569 tests and the build pass; the workflow's build checks find nothing |
+
+No deviations from the requirements or the design. Notes:
+
+- On phones the two buttons have less padding, as "Copy address" keeps room for "Couldn't copy": they share one line from 375 px, and wrap onto two on a narrower phone.
+- `Search.test.tsx` found the search results as the last list on the page. The section's rows are a list too, so it now looks inside the header.
+- The new legal versions are dated 12 December 2026. If they go live on another day, change the date in `updated.json` and in `LegalPages.test.tsx`; the hashes stay.
+
+Follow-ups, for the specs of the two forms: give the row its open state (Design, Taking a form later), say in the Terms how to send a combo, and change "no forms" in the Privacy Policy's "In short".
 
 ## Audit
 
