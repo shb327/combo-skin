@@ -1,6 +1,6 @@
 # 037: Change the Karambit's Gold Gem seed
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** api (the pattern groups and their import)
@@ -154,7 +154,55 @@ None. On 12 December the owner approved the draft with the recommended answer to
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `api/tests/patterns/test_data.py:113` `test_the_owners_own_picks`; the diff of `groups.json` is that one line |
+| 2 | `test_data.py:247` `test_gold_gem_karambit_changes_on_mains_groups` |
+| 3 | `api/tests/patterns/test_import.py:211` `test_a_changed_seed_moves_the_combos_that_use_it` (knife and glove cases) |
+| 4 | `test_import.py:264` `test_the_other_seeds_of_a_moved_combo_stay` |
+| 5 | `test_import.py:276` `test_other_combos_are_left_as_they_are` |
+| 6 | `test_import.py:306` `test_a_combo_moved_on_both_items_is_one_change` |
+| 7 | `test_import.py:333` `test_an_edit_from_before_the_import_is_refused`; `admin/src/pages/EditComboPage.test.tsx:55`, unchanged |
+| 8 | `test_import.py:360` `test_check_names_the_moves_and_writes_nothing` |
+| 9 | `test_import.py:77` `test_imported_groups_are_frozen` (name, kind, finish, removed seed), `:378` `test_a_refused_file_moves_nothing` |
+| 10 | `test_import.py:438` `test_the_summary_names_removals_and_moves` |
+| 11 | `api/tests/screenshots/test_queue.py:611` `test_a_changed_example_seed_makes_only_the_moved_combos_due` |
+| 12 | `test_queue.py:656` `test_a_worker_drawing_a_moved_combo_starts_again` |
+| 13 | `api/tests/combos/test_races.py:274` `test_a_seed_change_waits_for_an_edit_being_saved` |
+| 14 | The grep lists only `test_data.py` and `test_queue.py` |
+| 15 | `api/README.md`, "Imported groups are frozen" and "Changing an example seed"; the three comments; the note in spec 020, Deviations |
+| 16 | Manual, 2026-12-12, below |
+| 17 | The commands below |
+
+**Notes.**
+
+- **A fault the stack check found.** The first run of criterion 16 failed: started on the branch's image, the import stopped with `NoReferencedTableError` and the API did not start. Saving a combo needs the `admins` table, which combos refer to, and `python -m combo_api.patterns` did not load it. The test suite loads the whole app, so it passed, and `--check` saves nothing, so it passed too. `importer.py` now imports that model, and `test_import.py:442` `test_the_command_alone_knows_every_table_it_writes` checks the command in its own process. No requirement or design changed.
+- **No lock with `--check`.** The check reads the combos without `FOR UPDATE`, since it saves nothing.
+
+**Stack check (criterion 16), 2026-12-12.** A separate Compose project with its own ports, images and `api/.env` from `api/.env.example`, started from main's code: 13 groups imported. Through the API, a test admin made 11 combos and a test worker gave each a screenshot, so all 11 were `done`. Then, with this branch's image:
+
+- `import --check` printed `0 inserted, 1 updated, 12 unchanged, 0 removed (check only: nothing written)` and `gold-gem: karambit's seed changed from 896 to 939, 5 combos moved`, with their ids. No combo changed.
+- `docker compose up -d --wait` printed the same five ids from `patterns`, and the API came up healthy.
+
+| Combo | Knife seeds | Version | Screenshot |
+| --- | --- | --- | --- |
+| Linked, published (two) | 896 → 939 | 1 → 2 | due, retaken with 939 |
+| Linked, draft | 896 → 939 | 1 → 2 | due, retaken with 939 |
+| Linked, unpublished, with 900 too | 896, 900 → 900, 939 | 1 → 2 | due, retaken with 900, its lowest |
+| Linked, with 5 too | 5, 896 → 5, 939 | 1 → 2 | still done: drawn with 5 |
+| Linked, the owner's own seed 731 | unchanged | 1 | still done |
+| 896 without the link | unchanged | 1 | still done |
+| 896 on both items without the link | unchanged | 1 | still done |
+| 896 on the gloves, another knife | unchanged | 1 | still done |
+| Gold Gem on the M9 Bayonet | unchanged | 1 | still done |
+| Blue Gem | unchanged | 1 | still done |
+
+- An edit of the draft sent with the version read before the import got 409 `version_conflict`.
+- After the four retakes every combo was `done`. `GET /admin/pattern-groups` gave 939 for the Karambit, and a second import printed `13 unchanged`.
+
+**Commands (criterion 17), 2026-12-12.** In `api/`: `ruff format --check .` (145 files already formatted), `ruff check .` (all checks passed), `mypy` (no issues in 135 source files), `pytest` (607 passed), `openapi --check`, `catalog export-website --check` and `patterns export-website --check` exit 0. Nothing changed in `website/` or `deploy/`, only the comment in `admin/`, and `RENDER_REVISION` is unchanged. They ran in an existing virtual environment that matches the lockfile, not a fresh `uv sync`.
+
+**After the merge.** Rebuilding the owner's stack runs the import there, which moves the linked combos. Reload open dashboard pages afterwards, and publish once the moved combos have their new screenshots.
 
 ## Audit
 
