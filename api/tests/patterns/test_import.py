@@ -2,6 +2,8 @@
 uses may be left out and is then removed (spec 035), and that a changed example seed moves the
 combos that use it (spec 037)."""
 
+import subprocess
+import sys
 from typing import Any
 
 import pytest
@@ -435,3 +437,17 @@ async def test_a_refused_file_moves_nothing(
 )
 def test_the_summary_names_removals_and_moves(counts: Counts, check: bool, line: str) -> None:
     assert summary(counts, check) == line
+
+
+def test_the_command_alone_knows_every_table_it_writes() -> None:
+    """Saving a moved combo needs every table combos refer to. The other tests load the whole
+    app; `python -m combo_api.patterns` loads only itself."""
+    script = (
+        "import combo_api.patterns.__main__\n"
+        "from combo_api.db import Base\n"
+        "assert 'combos' in {table.name for table in Base.metadata.sorted_tables}\n"
+    )
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", script], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr

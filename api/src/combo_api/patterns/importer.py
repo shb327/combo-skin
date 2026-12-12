@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, and_, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+import combo_api.admins.models  # noqa: F401  (combos refer to admins; saving one needs the table)
 from combo_api.admins import clock
 from combo_api.catalog.models import Finish, ItemType
 from combo_api.combos.models import Combo
