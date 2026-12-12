@@ -23,7 +23,7 @@ describe("the home page's Let's talk section", () => {
     expect(talk().getByRole('link', { name: 'Email us' })).toHaveAttribute('href', 'mailto:contact@combo.skin')
   })
 
-  it('shows Submit a Combo and Report a Bug as coming soon, with nothing to click', () => {
+  it('shows Submit a Combo and Report a Bug with an arrow, which lead nowhere yet', () => {
     renderSite('/')
     const rows = talk().getAllByRole('listitem')
     expect(rows).toHaveLength(2)
@@ -32,7 +32,8 @@ describe("the home page's Let's talk section", () => {
     expect(within(rows[1]).getByRole('heading', { name: 'Report a Bug' })).toBeInTheDocument()
     expect(rows[1]).toHaveTextContent('Found something broken? Let us know.')
     for (const row of rows) {
-      expect(within(row).getByText('Soon')).toBeInTheDocument()
+      expect(row.querySelector('[data-arrow]')).toBeInTheDocument()
+      expect(row).not.toHaveTextContent(/soon/i)
       expect(row.querySelector('a, button, [tabindex]')).toBeNull()
     }
     expect(talk().getAllByRole('link')).toHaveLength(1)

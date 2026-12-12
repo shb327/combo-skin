@@ -1,8 +1,8 @@
 /** The home page's last section: the invitation to partners, who reach us by email, and the two
- * things that will each get a form, marked "Soon" until then (spec 036). The address is never
+ * things that will each get a form and lead nowhere until then (spec 036). The address is never
  * written here: "Email us" opens it and "Copy address" copies it. */
 import { useEffect, useId, useState } from 'react'
-import { FiAlertCircle, FiCheck, FiCopy, FiMail, FiPlusCircle, FiX } from 'react-icons/fi'
+import { FiAlertCircle, FiArrowRight, FiCheck, FiCopy, FiMail, FiPlusCircle, FiX } from 'react-icons/fi'
 import { CONTACT_EMAIL } from '@/contact'
 
 /** How long "Copy address" shows what came of a click. */
@@ -16,7 +16,7 @@ const SECONDARY = `${BUTTON} px-3 md:px-4`
 const REST = 'text-white/80 hover:text-white focus-visible:text-white'
 const RESULT = 'bg-white/10 text-white'
 
-const SOON = [
+const FORMS = [
   { icon: FiPlusCircle, title: 'Submit a Combo', line: "Got a great pair? We'd love to feature it." },
   { icon: FiAlertCircle, title: 'Report a Bug', line: 'Found something broken? Let us know.' },
 ]
@@ -49,19 +49,27 @@ export function TalkSection() {
       </div>
 
       <ul className="mt-2 md:mt-4 grid gap-2 md:gap-4 xl:grid-cols-2">
-        {SOON.map(({ icon: Icon, title, line }) => (
-          <li key={title} className="flex items-center gap-4 md:gap-5 rounded-lg bg-white/3 px-4 py-5 md:py-7 md:pr-7 md:pl-5">
-            <span aria-hidden="true" className="hidden md:flex size-11 shrink-0 items-center justify-center text-white/45">
+        {FORMS.map(({ icon: Icon, title, line }) => (
+          // Not a link or a button: there is nothing to open yet.
+          <li
+            key={title}
+            className="group flex items-center gap-4 md:gap-5 rounded-lg bg-white/6 px-4 py-5 md:py-7 md:pr-7 md:pl-5 transition-colors duration-200 hover:bg-white/10"
+          >
+            <span aria-hidden="true" className="hidden md:flex size-11 shrink-0 items-center justify-center text-accent">
               <Icon className="size-6" />
             </span>
             <div className="flex-1 min-w-0">
-              <h3 className="text-[17px] md:text-xl font-medium text-white/80">{title}</h3>
+              <h3 className="text-[17px] md:text-xl font-medium text-white">{title}</h3>
               <p className="mt-1 text-sm md:text-base text-white/60 text-balance">{line}</p>
             </div>
-            <p className="flex shrink-0 items-center gap-2 font-mono text-[11px] md:text-xs tracking-[0.08em] text-white/55 uppercase">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-white/35" />
-              Soon
-            </p>
+            {/* The arrow of the hero's "Browse by" links. */}
+            <span
+              aria-hidden="true"
+              data-arrow
+              className="flex size-9 md:size-11 shrink-0 items-center justify-center rounded-lg bg-white/8 text-white transition-[translate,background-color,color] duration-200 group-hover:bg-accent group-hover:text-black motion-safe:group-hover:translate-x-[3px]"
+            >
+              <FiArrowRight className="size-[18px] md:size-5" strokeWidth={2.25} />
+            </span>
           </li>
         ))}
       </ul>
