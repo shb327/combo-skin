@@ -8,7 +8,7 @@
 
 ## Summary
 
-The Report a Bug row at the end of the home page gets its form: a window with a name, an optional contact and a description. The site has no server and the back office is never on the internet, so a report first lands in a small Cloudflare Worker with a D1 database. The local API collects it from there, and the dashboard gets a Reports page to read it on.
+The Report a Bug row at the end of the home page gets its form: a window with a description and an optional contact. The site has no server and the back office is never on the internet, so a report first lands in a small Cloudflare Worker with a D1 database. The local API collects it from there, and the dashboard gets a Reports page to read it on.
 
 ## Goals and non-goals
 
@@ -50,8 +50,8 @@ Checked in Cloudflare's documentation on 12 December 2026: the Workers free plan
 **The form**
 
 - R1. Report a Bug is a button. The whole row opens the form, and the row keeps its look; keyboard focus shows its hover look. Submit a Combo doesn't change.
-- R2. The form is a window over the page: centred, 600 px wide from 768 px, and filling the screen below. It has Name, Contact (optional) and What went wrong?, one line about what else is sent with a link to the Privacy Policy, and Send report. From 768 px it also has Cancel.
-- R3. Name and description are required. A missing one is marked with a line under it ("Add a name. A nickname is fine.", "Tell us what went wrong."), and the first one gets the focus. Nothing is sent.
+- R2. The form is a window over the page: centred, 600 px wide from 768 px, and filling the screen below. It has What went wrong? and Contact (optional), one line about what else is sent with a link to the Privacy Policy, and Send report. From 768 px it also has Cancel.
+- R3. Only the description is required. Without it, the field is marked, gets the focus and a line under it ("Tell us what went wrong."), and nothing is sent.
 - R4. While it sends, the button says "Sending…" and a second press does nothing.
 - R5. "Thanks, your report is in" shows only after the Worker has confirmed that the report is stored.
 - R6. Anything else shows why at the top of the form, and everything typed stays:
@@ -64,7 +64,7 @@ Checked in Cloudflare's documentation on 12 December 2026: the Workers free plan
 
 - R7. Sending the same report again after a failure stores it once, even if the first try did arrive.
 - R8. Close, Cancel, Escape and a click outside the window close it. What was typed is kept in memory for the visit and is there when the form opens again, until it's sent. Leaving or reloading the page with unsent text asks first. The Privacy Policy opens in a new tab.
-- R9. The form works by keyboard alone. Focus starts in Name, or on the window's title on touch screens, so the keyboard doesn't open by itself. Focus stays in the window and goes back to the row on closing. Errors and the result are announced to screen readers.
+- R9. The form works by keyboard alone. Focus starts in What went wrong?, or on the window's title on touch screens, so the keyboard doesn't open by itself. Focus stays in the window and goes back to the row on closing. Errors and the result are announced to screen readers.
 - R10. On a phone with the keyboard open, every field and the Send button can be scrolled into view, and the page behind doesn't move. Nothing in the window is animated, so reduced motion changes nothing.
 - R11. The form is in the page's main code, so it opens offline too.
 
@@ -85,7 +85,7 @@ Checked in Cloudflare's documentation on 12 December 2026: the Workers free plan
 
 **The dashboard**
 
-- R21. A Reports page lists reports, newest first, filtered by New, Done and All, starting on New. Each shows when it was sent, the name, the contact, the description with its line breaks, the browser, and the screen and window size. All of it is plain text: nothing in it is a link.
+- R21. A Reports page lists reports, newest first, filtered by New, Done and All, starting on New. Each shows when it was sent, the description with its line breaks, the contact, the browser, and the screen and window size. All of it is plain text: nothing in it is a link.
 - R22. A report can be marked done, marked new again, and deleted after a confirmation.
 - R23. The navigation shows the number of new reports beside Reports, and Home has a box with it. Both update when a page opens and after each action, not on a timer, which would keep the session alive.
 - R24. The page says when reports were last collected and has Collect now. If the last try failed, the page and Home say so and why: the inbox didn't answer, it refused the token, it answered something unexpected, or saving failed. With collecting off, the page says so.
@@ -109,6 +109,7 @@ Mac                                        │
 | Decision | Chosen | Alternatives rejected, and why |
 | --- | --- | --- |
 | The form's look (owner's choice) | A window like the 3D one | A side panel in the banner's green, and a form laid out like an email |
+| What the form asks (owner's choice) | A description and an optional contact | A name too: it makes the form longer, and a contact is enough to answer |
 | Where reports land | A separate Worker on the route `combo.skin/api/*`. The browser sees its own site: no CSP change, no CORS | A Pages Function: it would ship with every publish and merge deploy, whose tokens and tooling would then carry server code, and a rollback could remove it. A subdomain: a new host in the CSP and the Privacy Policy, CORS and a preflight. It's the fallback if the route doesn't work in front of Pages |
 | Storage | D1, tied to the EU | KV: no atomic limits. Queues: no list to look at, and a shorter life. Email: it isn't part of this |
 | One visitor | HMAC-SHA-256 of the UTC date and the address (the /64 for IPv6), with a key derived from the Worker's secret. Counted in D1, in the same transaction that stores the report. The code changes each day, so a visitor's count starts again at midnight UTC | Cloudflare's rate limiting binding: only 10 or 60 seconds, and not exact. A plain hash: an IPv4 address can be found from it by trying them all |
@@ -121,7 +122,7 @@ Mac                                        │
 | Where the token lives | On the Worker, a secret that can't be read back. On the Mac, `api/.env`, with the API's other secrets | The Keychain: the API runs in a container and can't read it |
 | Updating the Worker | A new `inbox` command of `combo_publish`, run by the owner, with its own Cloudflare token from the Keychain | Deploying it on merge: CI would need a stronger token. wrangler's login: the repository never uses it |
 | Its settings | A file of its own, `deploy/inbox.toml` (gitignored) | `publish.toml`: the checkout that runs the nightly backup refuses settings it doesn't know, so adding one before the merge would stop the backups |
-| Browser and screen | Sent, and the form says so. The browser's own description (its `User-Agent`), and the size of the screen and the window | Asking for them in the form: three fields are enough |
+| Browser and screen | Sent, and the form says so. The browser's own description (its `User-Agent`), and the size of the screen and the window | Asking for them in the form: it should stay two fields |
 | Backups | Reports are in the nightly dump (owner's choice) | Leaving them out: deleting would be complete at once, but a broken disk would lose them |
 
 ### Names
@@ -192,7 +193,7 @@ Shown as they will read. Both get a new version in `updated.json`, dated the day
 
 **A new section before "When you email us", "When you report a bug":**
 
-> If you send the Report a Bug form, we receive the name you give (a nickname is fine), your contact if you add one, your description, the date and time, what your browser reports about itself (its name, version and operating system), and the size of your screen and browser window.
+> If you send the Report a Bug form, we receive your description, your contact if you add one, the date and time, what your browser reports about itself (its name, version and operating system), and the size of your screen and browser window.
 >
 > - **Why:** to find and fix the problem, and to write to you about it if you left a contact.
 > - **Legal basis:** our legitimate interest in fixing the site and answering messages sent to us (Article 6(1)(f) GDPR).
@@ -211,7 +212,7 @@ Shown as they will read. Both get a new version in `updated.json`, dated the day
 
 **"Your rights", the second paragraph:**
 
-> We keep no request logs and can't tell who a visitor is from the statistics, so we usually can't find data about a visit. If you tell us the email address you wrote from, we can find your emails. If you tell us the name or contact you gave in a bug report and roughly when you sent it, we can find the report. When we delete a report, copies stay in our backups until those expire; we use backups only to restore our data.
+> We keep no request logs and can't tell who a visitor is from the statistics, so we usually can't find data about a visit. If you tell us the email address you wrote from, we can find your emails. If you tell us the contact you gave in a bug report, or what you wrote and roughly when, we can find the report. When we delete a report, copies stay in our backups until those expire; we use backups only to restore our data.
 
 **"Children":**
 
@@ -236,9 +237,8 @@ Every answer is JSON with `Cache-Control: no-store` and `nosniff`, and no CORS h
 ```json
 {
   "id": "<random UUID>",
-  "name": "…",
-  "contact": "…",
   "description": "…",
+  "contact": "…",
   "screen": { "width": 1440, "height": 900, "scale": 2 },
   "window": { "width": 1440, "height": 789 },
   "topic": ""
@@ -248,9 +248,8 @@ Every answer is JSON with `Cache-Control: no-store` and `nosniff`, and no CORS h
 | Field | Limit |
 | --- | --- |
 | The whole body | 32 KiB, counted while reading |
-| `name` | 1 to 80 characters, one line |
-| `contact` | 0 to 200 characters, one line |
 | `description` | 1 to 4,000 characters |
+| `contact` | 0 to 200 characters, one line |
 | `screen`, `window` | Whole numbers from 0 to 100,000; `scale` from 0 to 10. Each may be left out |
 | `topic` | The hidden field: must be empty |
 | Anything else | Refused |
@@ -296,7 +295,7 @@ Two settings, both empty in `.env.example`: `INBOX_URL`, an origin (`https`, or 
 
 | Table | Columns |
 | --- | --- |
-| `submissions` | `id` uuid (primary key), `kind` (`bug`), `name`, `contact` (may be null), `body`, `details` jsonb (browser, screen, window), `received_at`, `collected_at`, `done_at` (null while new) |
+| `submissions` | `id` uuid (primary key), `kind` (`bug`), `body`, `contact` (may be null), `details` jsonb (browser, screen, window), `received_at`, `collected_at`, `done_at` (null while new) |
 | `removed_submissions` | `id` uuid (primary key), `removed_at` |
 | `submission_collection` | One row: `last_tried_at`, `last_collected_at`, `last_error`, `unreadable` |
 
@@ -315,7 +314,7 @@ New error codes: `report_not_found`, `collecting_off`. `PublicCombo` and `ComboC
 - S1. Every limit on a report is checked by the Worker, and again by the API before saving. The form's own checks are only for the visitor.
 - S2. Only a page of the site can post: the `Origin` must match exactly and the body must be JSON, so another site's page is refused by the browser or the Worker. A program can pretend to be the site; the limits are what holds it.
 - S3. Reports are shown as text only, in the dashboard and nowhere else. No link, image or HTML is made from one, and text direction in one can't affect the page around it.
-- S4. No report text, name, contact, browser description, IP address or token is ever logged, by the Worker, the API or PostgreSQL, also when something fails. Worker logs are off. The API's engine hides statement values, and the collector logs ids, counts and kinds of error only.
+- S4. No report text, contact, browser description, IP address or token is ever logged, by the Worker, the API or PostgreSQL, also when something fails. Worker logs are off. The API's engine hides statement values, and the collector logs ids, counts and kinds of error only.
 - S5. An IP address is never stored. Its code is never stored with a report, returned by a route or collected.
 - S6. The token is compared in constant time. It can only list and remove reports. It's never in git, the website, the dashboard, a URL, an answer or an error message.
 - S7. The API sends the token only to `INBOX_URL`'s origin and follows no redirect. An answer is read up to 4 MB, within 10 seconds.
@@ -329,13 +328,13 @@ New error codes: `report_not_found`, `collecting_off`. `PublicCombo` and `ComboC
 **The form**
 
 1. The Report a Bug row has one button, named after its title. Clicking anywhere on the row opens a dialog named "Report a Bug". Submit a Combo still has no link or button.
-2. Sending an empty form makes no request, shows both messages of R3, marks both fields invalid and focuses Name. With a name only, it focuses the description.
+2. Sending without a description makes no request, shows the message of R3, marks the field invalid and focuses it. A contact alone isn't enough, and a description alone is.
 3. A valid form sends one request to `/api/submissions/bug` with the body above. Two presses, or Enter and a press, send one.
 4. "Thanks, your report is in" shows after a 201 `stored`. An HTML page with status 200, a 404, a 405 and a 500 each show the failure.
 5. Offline, after 15 seconds without an answer, and for each limit, the message of R6 shows and the fields keep their values.
 6. Sending again unchanged uses the same id; after an edit, a new one.
 7. Closing in each of the four ways and opening again shows what was typed. After a sent report the form is empty. Leaving with unsent text asks first, and without any it doesn't.
-8. Focus: Name on opening (the title on a touch screen), inside the window with Tab, Done after sending, and the row after closing.
+8. Focus: What went wrong? on opening (the title on a touch screen), inside the window with Tab, Done after sending, and the row after closing.
 9. At 390, 768 and 1440 px the window looks as chosen, nothing overflows, and the result and errors are announced. With a phone's keyboard open, Send can be reached and the page behind stays still.
 10. `focusLook.test.ts` passes, and `inputZoom.test.ts` covers the new fields, the description too.
 
