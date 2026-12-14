@@ -1,6 +1,6 @@
 # 038: Report a Bug
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (website, deploy, api, admin)
@@ -408,7 +408,56 @@ None. The owner's approval covers the choices in Design, the limits (R13), how l
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+`receive`, `collect` and `logs` are the files of `deploy/inbox/test/`; `test_collector.py`, `test_inbox.py`, `test_routes.py` and `test_whole_path.py` are in `api/tests/submissions/`.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `TalkSection.test.tsx:26`, `ReportBug.test.tsx:45`; a click at the row's corner, in Chrome |
+| 2 | `ReportBug.test.tsx:62` |
+| 3 | `ReportBug.test.tsx:86` and `:106` |
+| 4 | `ReportBug.test.tsx:134` and `:160` |
+| 5 | `ReportBug.test.tsx:160`, `:176` and `:186` |
+| 6 | `ReportBug.test.tsx:203` |
+| 7 | `ReportBug.test.tsx:223`, `:243` and `:266`; leaving also in Chrome |
+| 8 | `ReportBug.test.tsx:223` and `:280`; the Tab order in Chrome |
+| 9 | Chrome at 390, 768 and 1440 px, with the site's security headers; Safari on an iPhone 17 simulator with the keyboard open, and a report sent from it; `ReportBug.test.tsx:306` |
+| 10 | `focusLook.test.ts`, `inputZoom.test.ts` |
+| 11 | `receive:22` and `:52` |
+| 12 | `receive:73`, `:86`, `:110`, `:114`, `:126` and `:141` |
+| 13 | `receive:175`, `:199` and `:210` |
+| 14 | `receive:165` |
+| 15 | `receive:219` |
+| 16 | `collect:90` |
+| 17 | `collect:22`, `:44`, `:67` and `:102` |
+| 18 | `test_whole_path.py:128` |
+| 19 | `test_collector.py:60`, `:80` and `:107` |
+| 20 | `test_collector.py:117` |
+| 21 | `test_collector.py:154`, `test_routes.py:140` |
+| 22 | `test_inbox.py:86` to `:130`, `test_collector.py:191` and `:202` |
+| 23 | `test_collector.py:221` |
+| 24 | `test_settings.py` (the three inbox tests), `test_collector.py:277` |
+| 25 | `ReportsPage.test.tsx`, `HomePage.test.tsx:65`, `test_routes.py` |
+| 26 | `ReportsPage.test.tsx:131` |
+| 27 | `api/tests/combos/test_guard.py`, which lists every admin route |
+| 28 | `logs:9`, `test_whole_path.py:128`, `test_collector.py:80`; PostgreSQL's own log by hand, with a save that a trigger refused |
+| 29 | `deploy/tests/test_inbox.py:46` to `:155`; a dry run with the real wrangler |
+| 30 | `deploy/tests/test_inbox.py:205` to `:228` |
+| 31 | `deploy/tests/test_headers.py`; the file has no change |
+| 32 | `legal.test.ts`, `LegalPages.test.tsx`, and the fixtures compared with Legal texts |
+| 33 | Website 606 tests, dashboard 456, API 670, deploy 299, Worker 41; lint, types, builds and `gitleaks` pass |
+| 34 | The Worker, API, website and dashboard together on ports of their own: sent, collected, read, marked done and deleted |
+
+Notes:
+
+- The stack of criterion 34 ran directly on the machine, not in Compose, with PostgreSQL 14. So the API's image, `host.docker.internal` and PostgreSQL 18 were not tried there. CI builds the image and runs the tests on PostgreSQL 18. `tests/screenshots/test_s3.py`, which needs the storage service, was not run locally either.
+- A `publish --preview` doesn't check the inbox (R25 is about what goes live): it's on a `pages.dev` address, where the form never works.
+- The Worker reads the visitors' limits before it counts what waits, so a program that goes on asking can't use up D1's free reads.
+- The website reaches the inbox through the same client as its data files, which until now could only read (`website/src/api/client.ts`).
+- Both legal versions are dated 14 December 2026. If they go live on another day, change the date in `updated.json` and in `LegalPages.test.tsx`; the hashes stay.
+
+Not checked until the owner runs the steps of Going live: that the Worker's route answers in front of Pages, and that a database tied to the EU is free. The runbook stops at each if it isn't so.
+
+Follow-up: Submit a Combo, for its own spec. It can use the window, the Worker, the collector and the dashboard's list (Names).
 
 ## Audit
 
