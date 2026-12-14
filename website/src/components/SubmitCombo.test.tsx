@@ -77,6 +77,17 @@ describe('Submit a Combo', () => {
     expect(button('Karambit | Doppler (Ruby)')).toHaveAttribute('aria-current', 'true')
   })
 
+  it('scrolls the types from edge to edge of the window, without a scroll bar', async () => {
+    const { user } = await openForm({ known: false })
+    await user.click(button('Choose a knife'))
+    // jsdom lays nothing out: the negative margins undo the picker's padding, and the row's own
+    // padding is inside what scrolls.
+    const types = within(form()).getByRole('group', { name: 'Types' })
+    expect(types).toHaveClass('[scrollbar-width:none]', '[&::-webkit-scrollbar]:hidden')
+    expect(picker('Choose a knife')).toHaveClass('px-2', 'md:px-6')
+    expect(types).toHaveClass('-mx-2', 'px-4', 'md:-mx-6', 'md:px-8')
+  })
+
   it('goes back from the picker to the form, not to the page', async () => {
     const { user } = await openForm()
     await user.click(button('Choose a knife'))

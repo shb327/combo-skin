@@ -102,7 +102,7 @@ Checked in Cloudflare's documentation on 12 December 2026: the Workers free plan
 
 - R28. On the dev server the Submit a Combo row opens its form, as Report a Bug does. In a build the row is text with nothing behind it, as today, and the form isn't in the bundle.
 - R29. The form is the same window, with the same fields, buttons, messages and behaviour (R2, R4, R8, R9, R10). It has two tiles, Choose gloves and Choose a knife, then Description (optional), Contact (optional) and Send combo. It asks for no name.
-- R30. A tile opens the playground's picker in the window, in place of the form. Choosing, its close button, Escape and a click outside the window go back to the form, with the focus on the tile. A chosen tile shows the finish's picture, type and name, and opens the picker again on it.
+- R30. A tile opens the playground's picker in the window, in place of the form. Choosing, its close button, Escape and a click outside the window go back to the form, with the focus on the tile. A chosen tile shows the finish's picture, type and name, and opens the picker again on it. The picker's row of types has no scroll bar, here and in the playground, and here it scrolls from one edge of the window to the other.
 - R31. Both tiles are required. Without one, the tile is marked, gets the focus, and a line under the tiles says what to choose.
 - R32. If the pair is already on the site, a notice under the tiles says so, with a link to that combo in a new tab. The description then asks "Why submit it anyway?" and is required ("Tell us why, as we already have this one."). The form gives no examples of reasons. What was typed stays when the question changes. While the site's combos load, or if they can't, there is no notice.
 - R33. Send combo sends nothing. It shows "Thanks, your combo is in", so that screen can be seen.
@@ -469,13 +469,13 @@ None. The owner's approval covers the choices in Design, the limits (R13), how l
 | 30 | `deploy/tests/test_inbox.py:205` to `:228` |
 | 31 | `deploy/tests/test_headers.py`; the file has no change |
 | 32 | `legal.test.ts`, `LegalPages.test.tsx`, and the fixtures compared with Legal texts |
-| 33 | Website 616 tests, dashboard 456, API 670, deploy 299, Worker 41; lint, types, builds and `gitleaks` pass |
+| 33 | Website 617 tests, dashboard 456, API 670, deploy 299, Worker 41; lint, types, builds and `gitleaks` pass |
 | 34 | The Worker, API, website and dashboard together on ports of their own: sent, collected, read, marked done and deleted |
 | 35 | `SubmitCombo.test.tsx:48`, `TalkSection.test.tsx:26`; a build searched for four of the form's texts, none found |
-| 36 | `SubmitCombo.test.tsx:59` and `:80`; with a real mouse and Escape in Chrome |
-| 37 | `SubmitCombo.test.tsx:98` and `:113` |
-| 38 | `SubmitCombo.test.tsx:127`, `:153` and `:162`; the live site's own combos in Chrome |
-| 39 | `SubmitCombo.test.tsx:173` |
+| 36 | `SubmitCombo.test.tsx:59`, `:80` and `:91`; with a real mouse and Escape in Chrome; the row of types also in WebKit with scroll bars always shown |
+| 37 | `SubmitCombo.test.tsx:109` and `:124` |
+| 38 | `SubmitCombo.test.tsx:138`, `:164` and `:173`; the live site's own combos in Chrome |
+| 39 | `SubmitCombo.test.tsx:184` |
 | 40 | Chrome at 390, 768 and 1440 px: empty, without a pair, choosing, on the site, without a reason, and sent |
 
 Notes:

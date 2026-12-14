@@ -133,7 +133,9 @@ export function Picker({
     const row = chips.current
     const chosen = row?.querySelector('[aria-pressed="true"]')
     if (!row || !chosen) return
-    row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - 8
+    // As far from the edge as the first type is.
+    const inset = parseFloat(getComputedStyle(row).paddingLeft) || 0
+    row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - inset
   }, [])
 
   // A press anywhere else in the window closes it; the choice buttons toggle it themselves.
@@ -232,7 +234,16 @@ export function Picker({
           className="w-full min-h-11 roomy:min-h-9 px-3 rounded-lg bg-white/10 text-white text-base roomy:text-sm placeholder:text-white/40 hover:bg-white/15 focus:bg-white/15 focus:outline-none"
         />
       </div>
-      <div ref={chips} role="group" aria-label="Types" className="flex gap-1.5 overflow-x-auto px-2 py-2 shrink-0">
+      {/* From one edge of the picker to the other: the padding scrolls away with the first type. */}
+      <div
+        ref={chips}
+        role="group"
+        aria-label="Types"
+        className={
+          'flex gap-1.5 overflow-x-auto py-2 shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ' +
+          (fills ? '-mx-2 px-4 md:-mx-6 md:px-8' : 'px-2')
+        }
+      >
         {chip(null, 'All')}
         {types.map((type) => chip(type.id, type.name))}
       </div>
