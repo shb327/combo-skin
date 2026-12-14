@@ -1,7 +1,7 @@
-/** Submit a Combo (spec 038, R28 to R33): gloves and a knife from the playground's picker, which
- * opens in the window in place of the form, a description, and an optional contact. A pair the
- * site has gets a notice, and a question why it's sent anyway. Not connected yet: it sends
- * nothing, and opens only on the dev server. */
+/** Submit a Combo (specs 038 and 039): gloves and a knife from the playground's picker, which opens
+ * in the window in place of the form, a description, and an optional contact, sent to the inbox
+ * Worker at the site's own address. A pair the site has gets a notice, and a question why it's sent
+ * anyway. */
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { FiInfo, FiPlus } from 'react-icons/fi'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -9,14 +9,15 @@ import { copyUrl, pictureUrl } from '@/api/images'
 import { finishCombosQuery } from '@/api/queries'
 import { useApi } from '@/api/useApi'
 import { CatalogImage } from '@/components/CatalogImage'
-import { Actions, FIELD, FieldError, LINK, Label } from '@/forms/fields'
+import { Failure } from '@/forms/Failure'
+import { Actions, FIELD, FieldError, LINK, Label, Trap } from '@/forms/fields'
 import { FormWindow } from '@/forms/FormWindow'
 import { touchFirst } from '@/forms/keyboard'
 import { Result } from '@/forms/Result'
 import { MAX_CONTACT, MAX_DESCRIPTION, hasText } from '@/forms/submission'
 import { Picker, type Side } from '@/viewer/Picker'
 import { kindOf, lookUp, type Pick } from '@/viewer/pair'
-import { comboSubmission, deliverCombo } from './comboSubmission'
+import { comboBody, comboSubmission } from './comboSubmission'
 
 const TILES: Record<Side, { name: string; empty: string }> = {
   gloves: { name: 'Gloves', empty: 'Choose gloves' },
@@ -93,7 +94,8 @@ function Tile({
 }
 
 export function SubmitCombo({ onClose }: { onClose(byKeyboard: boolean): void }) {
-  const { draft, phase } = comboSubmission.use()
+  const api = useApi()
+  const { draft, phase, failure } = comboSubmission.use()
   const { gloves, knife } = draft
   const onSite = useComboOnSite(gloves, knife)
   const [picking, setPicking] = useState<Side | null>(null)
@@ -134,7 +136,7 @@ export function SubmitCombo({ onClose }: { onClose(byKeyboard: boolean): void })
       description.current?.focus()
       return
     }
-    void comboSubmission.send(deliverCombo)
+    void comboSubmission.send((id, draft) => api.submit('combo', { id, ...comboBody(draft) }))
   }
   const close = (byKeyboard: boolean) => {
     // Out of the picker first, back to the form.
@@ -182,6 +184,7 @@ export function SubmitCombo({ onClose }: { onClose(byKeyboard: boolean): void })
       </Result>
       {!sent && (
         <form noValidate onSubmit={submit} className="relative flex-1 flex flex-col px-4 pt-4 pb-6 md:px-8 md:pb-8">
+          {failure && <Failure reason={failure} what="combo" kept="picked or typed" />}
           <div className="grid grid-cols-2 gap-2 md:gap-4">
             {tile('gloves')}
             {tile('knife')}
@@ -239,7 +242,8 @@ export function SubmitCombo({ onClose }: { onClose(byKeyboard: boolean): void })
               className={`${FIELD} text-base h-12`}
             />
           </div>
-          <Actions send="Send combo" sending={sending} onCancel={close} />
+          <Trap value={draft.topic} onChange={(topic) => comboSubmission.write({ topic })} />
+          <Actions send={failure ? 'Try again' : 'Send combo'} sending={sending} onCancel={close} />
         </form>
       )}
     </FormWindow>

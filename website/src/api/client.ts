@@ -2,7 +2,7 @@
  * data files on its own origin, deployed with it: `/data/<kind>/<type>/<finish>.json` (the
  * combos of one finish) and `/data/combo-counts.json`. GET requests without credentials, and
  * none outside `/data/` on the site's origin. The forms send to the inbox Worker, on the same
- * origin: one POST to `/api/submissions/<form>` (spec 038). */
+ * origin: one POST to `/api/submissions/<form>` (specs 038 and 039). */
 import type { components } from './schema'
 
 export type PublicCombo = components['schemas']['PublicCombo']
@@ -30,7 +30,7 @@ export class OutsideOriginError extends Error {
 }
 
 /** The site's forms. */
-export type FormKind = 'bug'
+export type FormKind = 'bug' | 'combo'
 
 /** Why a form was not taken: the visitor's own limit, an inbox that takes none now, or anything
  * else, from no connection to an answer that isn't the inbox's. */

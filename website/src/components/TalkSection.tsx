@@ -1,7 +1,6 @@
-/** The home page's last section: the invitation to partners, who reach us by email, Report a Bug,
- * whose row opens its form, and Submit a Combo, whose form isn't connected yet and opens on the dev
- * server only (spec 038). The address is never written here: "Email us" opens it and "Copy address" copies
- * it. */
+/** The home page's last section: the invitation to partners, who reach us by email, and Submit a
+ * Combo and Report a Bug, whose rows open their forms (specs 038 and 039). The address is never
+ * written here: "Email us" opens it and "Copy address" copies it. */
 import { useEffect, useId, useRef, useState, type ComponentType, type RefObject } from 'react'
 import type { IconType } from 'react-icons'
 import { FiAlertCircle, FiArrowRight, FiCheck, FiCopy, FiMail, FiPlusCircle, FiX } from 'react-icons/fi'
@@ -51,8 +50,7 @@ export function TalkSection() {
       </div>
 
       <ul className="mt-2 md:mt-4 grid gap-2 md:gap-4 xl:grid-cols-2">
-        {/* A build drops the form with this test: it would send nothing (spec 038, R28). */}
-        {import.meta.env.DEV ? <FormRow {...SUBMIT} form={SubmitCombo} /> : <Row {...SUBMIT} />}
+        <FormRow {...SUBMIT} form={SubmitCombo} />
         <FormRow {...REPORT} form={ReportBug} />
       </ul>
     </section>
@@ -65,8 +63,8 @@ interface RowText {
   line: string
 }
 
-/** One of the two rows. With `onOpen`, its title is a button that covers the whole row; without, it
- * is text. The button's layer is above the arrow, which slides on hover and would take the click.
+/** One of the two rows. With `onOpen`, its title is a button that covers the whole row; without, as
+ * when its form is turned off (deploy/README.md, Turning a form off), it is text. The button's layer is above the arrow, which slides on hover and would take the click.
  * Focus shows as the hover's look. */
 function Row({
   icon: Icon,

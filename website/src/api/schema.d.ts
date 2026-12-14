@@ -301,47 +301,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/reports/collect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Collect Reports
-         * @description Collect from the inbox now. A failure is in the summary, as for a round of the API's
-         *     own.
-         */
-        post: operations["collect_reports"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/reports/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Report Summary
-         * @description How many reports are new, and how collecting them goes.
-         */
-        get: operations["report_summary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/reports/{report_id}": {
         parameters: {
             query?: never;
@@ -361,7 +320,7 @@ export interface paths {
         head?: never;
         /**
          * Update Report
-         * @description Mark a report done, or new again. Done twice keeps the first date.
+         * @description Mark a report new, in progress or done. The status it has already keeps its date.
          */
         patch: operations["update_report"];
         trace?: never;
@@ -407,6 +366,109 @@ export interface paths {
          */
         post: operations["request_screenshots"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/submissions/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect Submissions
+         * @description Collect from the inbox now. A failure is in the summary, as for a round of the API's
+         *     own.
+         */
+        post: operations["collect_submissions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/submissions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Submission Summary
+         * @description How many reports and suggested pairs are new, and how collecting them goes.
+         */
+        get: operations["submission_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Suggestions
+         * @description Suggested pairs, 50 at a time, the one with the newest message first. A pair is new while
+         *     any of its messages is.
+         */
+        get: operations["list_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/suggestions/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Suggestions
+         * @description Resolve messages, or mark them new again. Those that are so already keep their date, and
+         *     ids that are gone are ignored.
+         */
+        post: operations["resolve_suggestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/suggestions/{suggestion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Suggestion
+         * @description Delete one message. Its id alone is kept, so collecting can't bring it back.
+         */
+        delete: operations["remove_suggestion"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1035,7 +1097,7 @@ export interface components {
              * Detail
              * @enum {string}
              */
-            detail: "claim_expired" | "collecting_off" | "combo_exists" | "combo_not_found" | "combo_published" | "csrf_failed" | "default_agent_missing" | "inputs_changed" | "internal_error" | "invalid_credentials" | "job_not_found" | "not_authenticated" | "origin_not_allowed" | "report_not_found" | "too_large" | "too_many_attempts" | "unsupported_media_type" | "version_conflict" | "worker_exists" | "worker_not_found";
+            detail: "claim_expired" | "collecting_off" | "combo_exists" | "combo_not_found" | "combo_published" | "csrf_failed" | "default_agent_missing" | "inputs_changed" | "internal_error" | "invalid_credentials" | "job_not_found" | "not_authenticated" | "origin_not_allowed" | "report_not_found" | "suggestion_not_found" | "too_large" | "too_many_attempts" | "unsupported_media_type" | "version_conflict" | "worker_exists" | "worker_not_found";
         };
         /** Existing */
         Existing: {
@@ -1304,6 +1366,34 @@ export interface components {
              */
             status: "ok";
         };
+        /** NewestMessage */
+        NewestMessage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+        };
+        /**
+         * OwnCombo
+         * @description The owner's combo of a suggested pair.
+         */
+        OwnCombo: {
+            /** Id */
+            id: string;
+            /** Rating */
+            rating: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "unpublished";
+        };
         /** PatternGroupOut */
         PatternGroupOut: {
             /** Finish Slug */
@@ -1390,10 +1480,20 @@ export interface components {
              */
             reason: "shutting_down" | "gpu_unavailable";
         };
-        /** ReportDone */
-        ReportDone: {
-            /** Done */
-            done: boolean;
+        /** ReportChange */
+        ReportChange: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "in_progress" | "done";
+        };
+        /** ReportCounts */
+        ReportCounts: {
+            /** In Progress */
+            in_progress: number;
+            /** New */
+            new: number;
         };
         /** ReportOut */
         ReportOut: {
@@ -1403,8 +1503,6 @@ export interface components {
             contact: string | null;
             /** Description */
             description: string;
-            /** Done At */
-            done_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -1416,6 +1514,11 @@ export interface components {
              */
             received_at: string;
             screen: components["schemas"]["Size"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "in_progress" | "done";
             window: components["schemas"]["Size"] | null;
         };
         /** ReportPage */
@@ -1425,18 +1528,17 @@ export interface components {
             /** Reports */
             reports: components["schemas"]["ReportOut"][];
         };
-        /** ReportSummary */
-        ReportSummary: {
-            /** Collecting */
-            collecting: boolean;
-            /** Last Collected At */
-            last_collected_at: string | null;
-            /** Last Error */
-            last_error: ("unreachable" | "refused" | "bad_answer" | "not_saved") | null;
-            /** New */
-            new: number;
-            /** Unreadable */
-            unreadable: number;
+        /** ResolveRequest */
+        ResolveRequest: {
+            /** Ids */
+            ids: string[];
+            /** Resolved */
+            resolved: boolean;
+        };
+        /** Resolved */
+        Resolved: {
+            /** Changed */
+            changed: number;
         };
         /**
          * Screenshot
@@ -1522,6 +1624,91 @@ export interface components {
             /** Combo Id */
             combo_id: string;
             screenshot: components["schemas"]["Screenshot"];
+        };
+        /** SubmissionSummary */
+        SubmissionSummary: {
+            /** Collecting */
+            collecting: boolean;
+            /** Last Collected At */
+            last_collected_at: string | null;
+            /** Last Error */
+            last_error: ("unreachable" | "refused" | "bad_answer" | "not_saved") | null;
+            reports: components["schemas"]["ReportCounts"];
+            suggestions: components["schemas"]["SuggestionCounts"];
+            /** Unreadable */
+            unreadable: number;
+        };
+        /**
+         * SuggestedFinish
+         * @description What a visitor chose, by its slugs as they were sent.
+         */
+        SuggestedFinish: {
+            /** Finish Slug */
+            finish_slug: string;
+            item: components["schemas"]["SuggestedItem"] | null;
+            /** Type Slug */
+            type_slug: string;
+        };
+        /**
+         * SuggestedItem
+         * @description A finish of the catalog, as a suggestion shows it.
+         */
+        SuggestedItem: {
+            /** Active */
+            active: boolean;
+            /** Display Name */
+            display_name: string;
+            /** Fallback Image Url */
+            fallback_image_url: string;
+            /** Image Url */
+            image_url: string;
+            /** Type Name */
+            type_name: string;
+        };
+        /**
+         * SuggestedPair
+         * @description Everything sent about one pair.
+         */
+        SuggestedPair: {
+            combo: components["schemas"]["OwnCombo"] | null;
+            /** Count */
+            count: number;
+            gloves: components["schemas"]["SuggestedFinish"];
+            knife: components["schemas"]["SuggestedFinish"];
+            /** Messages */
+            messages: components["schemas"]["SuggestionMessage"][];
+            newest: components["schemas"]["NewestMessage"];
+        };
+        /** SuggestionCounts */
+        SuggestionCounts: {
+            /** New */
+            new: number;
+        };
+        /** SuggestionMessage */
+        SuggestionMessage: {
+            /** Contact */
+            contact: string | null;
+            /** Description */
+            description: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+        };
+        /** SuggestionPage */
+        SuggestionPage: {
+            /** More */
+            more: boolean;
+            /** Pairs */
+            pairs: components["schemas"]["SuggestedPair"][];
         };
         /** TypeDetail */
         TypeDetail: {
@@ -2617,7 +2804,7 @@ export interface operations {
     list_reports: {
         parameters: {
             query?: {
-                status?: "new" | "done" | "all";
+                status?: "new" | "in_progress" | "done" | "all";
                 before?: string | null;
             };
             header?: never;
@@ -2669,109 +2856,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description `internal_error` */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    collect_reports: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportSummary"];
-                };
-            };
-            /** @description `not_authenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description `origin_not_allowed` or `csrf_failed` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description `collecting_off` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description `internal_error` */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    report_summary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportSummary"];
-                };
-            };
-            /** @description `not_authenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description `origin_not_allowed` or `csrf_failed` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description `internal_error` */
@@ -2861,7 +2945,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReportDone"];
+                "application/json": components["schemas"]["ReportChange"];
             };
         };
         responses: {
@@ -3079,6 +3163,302 @@ export interface operations {
             };
             /** @description `origin_not_allowed` or `csrf_failed` */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    collect_submissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionSummary"];
+                };
+            };
+            /** @description `not_authenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `origin_not_allowed` or `csrf_failed` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `collecting_off` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    submission_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionSummary"];
+                };
+            };
+            /** @description `not_authenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `origin_not_allowed` or `csrf_failed` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    list_suggestions: {
+        parameters: {
+            query?: {
+                status?: "new" | "resolved" | "all";
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionPage"];
+                };
+            };
+            /** @description `not_authenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `origin_not_allowed` or `csrf_failed` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `suggestion_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    resolve_suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resolved"];
+                };
+            };
+            /** @description `not_authenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `origin_not_allowed` or `csrf_failed` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    remove_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_authenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `origin_not_allowed` or `csrf_failed` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `suggestion_not_found` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,9 +1,19 @@
-/** The Submit a Combo form (spec 038, R28 to R33), which is not connected: it opens on the dev
- * server only, as here, and sends nothing. */
-import { act, screen, waitFor, within } from '@testing-library/react'
+/** The Submit a Combo form: what it asks (spec 038, R28 to R32), and sending it (spec 039). */
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
-import { KARAMBIT_RUBY, MOGUL, combo, fakeApi } from '@/test/fakeApi'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  KARAMBIT_RUBY,
+  MOGUL,
+  combo,
+  deferred,
+  fakeApi,
+  json,
+  pagesFallback,
+  refused,
+  stored,
+  type Reply,
+} from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
 
 const ID = 'aaaaaaaaaaa1'
@@ -42,6 +52,10 @@ function asksBeforeLeaving() {
   window.dispatchEvent(event)
   return event.defaultPrevented
 }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('Submit a Combo', () => {
   // Criterion 35
@@ -121,22 +135,9 @@ describe('Submit a Combo', () => {
     expect(form()).not.toHaveTextContent(THANKS)
   })
 
-  it('thanks for a new pair, and sends nothing', async () => {
-    const { user, api } = await openForm()
-    await pickGloves(user)
-    await pickVanilla(user)
-    await user.click(button('Send combo'))
-    expect(within(form()).getByRole('status')).toHaveTextContent(THANKS)
-    expect(button('Done')).toHaveFocus()
-    expect(api.sent).toEqual([])
-    await user.click(button('Done'))
-    await user.click(row())
-    expect(button('Choose gloves')).toBeInTheDocument()
-  })
-
   // Criterion 38
   it('says that a pair is on the site, and asks why', async () => {
-    const { user } = await openForm()
+    const { user, api } = await openForm()
     await user.type(field(/^Description/), 'They match')
     await pickGloves(user)
     await pickRuby(user)
@@ -155,10 +156,14 @@ describe('Submit a Combo', () => {
     expect(why).toHaveAccessibleDescription('Tell us why, as we already have this one.')
     expect(form()).not.toHaveTextContent(THANKS)
 
+    expect(api.sent).toEqual([])
+
     await user.type(why, 'A better one')
     expect(why).toBeValid()
+    api.reply(stored())
     await user.click(button('Send combo'))
-    expect(form()).toHaveTextContent(THANKS)
+    await waitFor(() => expect(form()).toHaveTextContent(THANKS))
+    expect(api.sent[0].body.description).toBe('A better one')
   })
 
   it('gives no notice for another pair', async () => {
@@ -176,8 +181,9 @@ describe('Submit a Combo', () => {
     await pickRuby(user)
     await waitFor(() => expect(api.requests.some(({ url }) => url.endsWith('/data/gloves/specialist/mogul.json'))).toBe(true))
     expect(form()).not.toHaveTextContent('already on the site')
+    api.reply(stored())
     await user.click(button('Send combo'))
-    expect(form()).toHaveTextContent(THANKS)
+    await waitFor(() => expect(form()).toHaveTextContent(THANKS))
   })
 
   // Criterion 39
@@ -191,5 +197,159 @@ describe('Submit a Combo', () => {
     await user.click(row())
     expect(button('Gloves: Specialist Gloves | Mogul')).toBeInTheDocument()
     expect(field(/^Contact/)).toHaveValue('me on Discord')
+  })
+})
+
+const FAILED = "Your combo wasn't sent. Check your connection and try again. Nothing you picked or typed is lost."
+
+/** The form with Mogul and the vanilla karambit chosen, the next requests answered with `replies`. */
+async function ready(...replies: Reply[]) {
+  const opened = await openForm()
+  await pickGloves(opened.user)
+  await pickVanilla(opened.user)
+  // The site's combos of these gloves, which the form asks for.
+  await waitFor(() => expect(opened.api.requests.some(({ url }) => url.endsWith('/mogul.json'))).toBe(true))
+  opened.api.reply(...replies)
+  return opened
+}
+
+/** Everything that was picked and typed is still there. */
+function expectKept() {
+  expect(button('Gloves: Specialist Gloves | Mogul')).toBeInTheDocument()
+  expect(button('Knife: Karambit | Vanilla')).toBeInTheDocument()
+  expect(field(/^Description/)).toHaveValue('They match')
+  expect(field(/^Contact/)).toHaveValue('me')
+}
+
+describe('sending a combo', () => {
+  // Criterion 2
+  it('sends the pair, the description and the contact, and nothing of the browser', async () => {
+    const { user, api } = await ready(stored())
+    await user.type(field(/^Description/), ' They match{Enter}twice ')
+    await user.type(field(/^Contact/), ' me on Discord ')
+    await user.click(button('Send combo'))
+    expect(api.sent).toHaveLength(1)
+    const [{ url, type, body }] = api.sent
+    expect(url).toBe('http://localhost:3000/api/submissions/combo')
+    expect(type).toBe('application/json')
+    expect(body).toEqual({
+      id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
+      gloves: { type: 'specialist', finish: 'mogul' },
+      knife: { type: 'karambit', finish: 'vanilla' },
+      description: 'They match\ntwice',
+      contact: 'me on Discord',
+      topic: '',
+    })
+    expect(api.requests.at(-1)).toMatchObject({ method: 'POST', credentials: 'omit', redirect: 'error' })
+  })
+
+  it('sends a pair alone, once, and says that it is in only then', async () => {
+    const answer = deferred()
+    const { user, api } = await ready(answer.reply)
+    await user.click(button('Send combo'))
+    expect(button('Sending…')).toHaveAttribute('aria-disabled', 'true')
+    expect(field(/^Description/)).toHaveAttribute('readonly')
+    await user.click(button('Sending…'))
+    fireEvent.submit(form().querySelector('form')!)
+    // The picker stays shut too, so the pair can't change on its way.
+    await user.click(button(/^Gloves:/))
+    expect(picker('Choose gloves')).toBeNull()
+    expect(api.sent).toHaveLength(1)
+    expect(api.sent[0].body).toMatchObject({ description: '', contact: '' })
+    expect(form()).not.toHaveTextContent(THANKS)
+
+    await act(async () => answer.resolve(stored()))
+    expect(within(form()).getByRole('status')).toHaveTextContent(THANKS)
+    expect(button('Done')).toHaveFocus()
+    expect(asksBeforeLeaving()).toBe(false)
+    await user.click(button('Done'))
+    await user.click(row())
+    expect(button('Choose gloves')).toBeInTheDocument()
+    expect(button('Choose a knife')).toBeInTheDocument()
+  })
+
+  // Criteria 3 and 4
+  it.each([
+    ['the site’s page instead of the inbox', pagesFallback()],
+    ['a Worker that does not know combos', refused(404, 'not_found')],
+    ['a refused method', new Response('', { status: 405 })],
+    ['a failing inbox', refused(503, 'unavailable')],
+    ['an error', new Response('oops', { status: 500 })],
+    ['201 with other words', json({ status: 'ok' }, 201)],
+    ['no connection', 'network-error' as const],
+  ])('says it was not sent: %s', async (_, reply) => {
+    const { user } = await ready(reply, stored())
+    await user.type(field(/^Description/), 'They match')
+    await user.type(field(/^Contact/), 'me')
+    await user.click(button('Send combo'))
+    expect(await within(form()).findByRole('alert')).toHaveTextContent(FAILED)
+    expect(form()).not.toHaveTextContent(THANKS)
+    expectKept()
+    await user.click(button('Try again'))
+    await waitFor(() => expect(form()).toHaveTextContent(THANKS))
+  })
+
+  it.each([
+    [429, 'visitor_limit', "You've sent several combos in the last hour. Try again later, or email contact@combo.skin."],
+    [429, 'daily_limit', "We can't take your combo here right now. Please email it to contact@combo.skin."],
+    [503, 'inbox_full', "We can't take your combo here right now. Please email it to contact@combo.skin."],
+  ])('says why for %i %s', async (status, error, words) => {
+    const { user } = await ready(refused(status, error))
+    await user.type(field(/^Description/), 'They match')
+    await user.type(field(/^Contact/), 'me')
+    await user.click(button('Send combo'))
+    const alert = await within(form()).findByRole('alert')
+    expect(alert).toHaveTextContent(words)
+    expect(within(alert).getByRole('link')).toHaveAttribute('href', 'mailto:contact@combo.skin')
+    expectKept()
+  })
+
+  it('gives up after 15 seconds without an answer', async () => {
+    await ready(deferred().reply)
+    vi.useFakeTimers()
+    fireEvent.click(button('Send combo'))
+    await act(async () => vi.advanceTimersByTimeAsync(14_999))
+    expect(button('Sending…')).toBeInTheDocument()
+    await act(async () => vi.advanceTimersByTimeAsync(1))
+    expect(within(form()).getByRole('alert')).toHaveTextContent(FAILED)
+  })
+
+  // Criterion 5
+  it('keeps the id for the same combo, and takes a new one after another pick or an edit', async () => {
+    const { user, api } = await ready(...Array<Reply>(4).fill('network-error'))
+    const send = async (times: number) => {
+      await user.click(await within(form()).findByRole('button', { name: /^(Send combo|Try again)$/ }))
+      await waitFor(() => expect(api.sent).toHaveLength(times))
+      await within(form()).findByRole('alert')
+    }
+    await send(1)
+    await send(2)
+    await pick(user, /^Knife:/, 'karambit fade', 'Karambit | Fade')
+    await send(3)
+    await user.type(field(/^Contact/), 'me')
+    await send(4)
+    const ids = api.sent.map(({ body }) => body.id)
+    expect(ids[1]).toBe(ids[0])
+    expect(new Set(ids).size).toBe(3)
+  })
+
+  // Criterion 6
+  it('hides the field that only programs fill in', async () => {
+    const { user, api } = await ready(refused(422, 'refused'))
+    const trap = form().querySelector<HTMLInputElement>('input[name="topic"]')!
+    expect(trap).toHaveAttribute('tabindex', '-1')
+    expect(trap).toHaveAttribute('autocomplete', 'off')
+    expect(trap.closest('[aria-hidden="true"]')).not.toBeNull()
+    fireEvent.change(trap, { target: { value: 'spam' } })
+    await user.click(button('Send combo'))
+    expect(api.sent[0].body.topic).toBe('spam')
+    expect(await within(form()).findByRole('alert')).toHaveTextContent('Please email it to contact@combo.skin.')
+  })
+
+  // Criterion 7
+  it('has no text about privacy', async () => {
+    await openForm()
+    expect(form()).not.toHaveTextContent(/privacy|personal data/i)
+    expect(within(form()).queryByRole('link')).toBeNull()
   })
 })
