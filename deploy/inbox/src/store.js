@@ -9,32 +9,47 @@ const KEPT = 90 * DAY
 const PAGE = 50
 export const MAX_REMOVE = 50
 
+/** Which of the visitors' limits is reached, and whether the id is stored already. Reads a few
+ * index rows only: a program that goes on asking must not use up the day's reads. */
+async function reached(db, { id, visitor, now }) {
+  const found = await db
+    .prepare(
+      `SELECT (SELECT count(*) FROM submissions WHERE id = ?1) AS stored,
+              (SELECT count(*) FROM attempts WHERE visitor = ?2 AND at > ?3 - ${HOUR}) AS visitor,
+              (SELECT count(*) FROM attempts WHERE at > ?3 - ${DAY}) AS day`,
+    )
+    .bind(id, visitor, now)
+    .first()
+  if (found.stored > 0) return 'stored'
+  if (found.visitor >= PER_VISITOR) return 'visitor_limit'
+  return found.day >= PER_DAY ? 'daily_limit' : null
+}
+
 /** Stores a submission and counts it, both or neither. Returns the limit that refused it, or
  * null when it's stored, now or before. The limits are part of the insert, so submissions that
  * arrive together can't pass one between them. */
-export async function store(db, { id, kind, body, visitor, now }) {
-  const counts = `
-    (SELECT count(*) FROM attempts WHERE visitor = ?1 AND at > ?2 - ${HOUR}) AS visitor,
-    (SELECT count(*) FROM attempts WHERE at > ?2 - ${DAY}) AS day,
-    (SELECT count(*) FROM submissions) AS waiting`
-  // The last statement sees the insert, so "before" is asked first.
-  const [before, , , after] = await db.batch([
-    db.prepare(`SELECT ${counts}`).bind(visitor, now),
-    db
-      .prepare(
-        `INSERT INTO submissions (id, kind, body, received_at)
-         SELECT ?3, ?4, ?5, ?2 FROM (SELECT ${counts})
-         WHERE visitor < ${PER_VISITOR} AND day < ${PER_DAY} AND waiting < ${WAITING}
-         ON CONFLICT (id) DO NOTHING`,
-      )
-      .bind(visitor, now, id, kind, JSON.stringify(body)),
-    db.prepare('INSERT INTO attempts (visitor, at) SELECT ?1, ?2 WHERE changes() = 1').bind(visitor, now),
-    db.prepare('SELECT count(*) AS stored FROM submissions WHERE id = ?1').bind(id),
-  ])
-  if (after.results[0].stored === 1) return null
-  const found = before.results[0]
-  if (found.visitor >= PER_VISITOR) return 'visitor_limit'
-  return found.day >= PER_DAY ? 'daily_limit' : 'inbox_full'
+export async function store(db, submission) {
+  const { id, kind, body, visitor, now } = submission
+  let limit = await reached(db, submission)
+  if (limit === null) {
+    const [inserted] = await db.batch([
+      db
+        .prepare(
+          `INSERT INTO submissions (id, kind, body, received_at)
+           SELECT ?3, ?4, ?5, ?2
+           WHERE (SELECT count(*) FROM attempts WHERE visitor = ?1 AND at > ?2 - ${HOUR}) < ${PER_VISITOR}
+             AND (SELECT count(*) FROM attempts WHERE at > ?2 - ${DAY}) < ${PER_DAY}
+             AND (SELECT count(*) FROM submissions) < ${WAITING}
+           ON CONFLICT (id) DO NOTHING`,
+        )
+        .bind(visitor, now, id, kind, JSON.stringify(body)),
+      db.prepare('INSERT INTO attempts (visitor, at) SELECT ?1, ?2 WHERE changes() = 1').bind(visitor, now),
+    ])
+    if (inserted.meta.changes > 0) return null
+    // Another one took the last place meanwhile, or the inbox is full.
+    limit = (await reached(db, submission)) ?? 'inbox_full'
+  }
+  return limit === 'stored' ? null : limit
 }
 
 /** The oldest submissions after a place in the list, and how many wait in all. */

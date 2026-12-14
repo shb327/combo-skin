@@ -38,6 +38,7 @@ export async function startInbox({ token = TOKEN, migrate = true } = {}) {
     return { status: answer.status, headers: answer.headers, text, json: JSON.parse(text) }
   }
   return {
+    db: DB,
     call,
     /** Sends a report the way the site does. */
     post: (body, { ip = '203.0.113.9', headers = {}, path = '/api/submissions/bug' } = {}) =>

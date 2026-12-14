@@ -1,6 +1,7 @@
 /** Spec 038, criteria 11 to 15: what the Worker stores, what it refuses, and its limits. */
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, test } from 'node:test'
+import { store } from '../src/store.js'
 import { visitorCode } from '../src/visitor.js'
 import { SITE, TOKEN, report, startInbox } from './support.mjs'
 
@@ -226,4 +227,29 @@ test('counts one IPv6 network as one visitor', async () => {
   assert.notEqual(await code('203.0.113.9'), await code('203.0.113.9', new Date('2026-12-15T10:00:00Z')))
   assert.notEqual(await code('203.0.113.9'), await code('203.0.113.9', day, 'another-token'))
   assert.match(await code('203.0.113.9'), /^[0-9a-f]{64}$/)
+})
+
+test('reads only a few rows for a visitor over the limit, however many wait', async () => {
+  await many('submissions', 'id, kind, body, received_at', "'id' || i, 'bug', '{}', unixepoch()", 900)
+  for (let i = 0; i < 5; i++) assert.equal((await inbox.post(report())).status, 201)
+  let read = 0
+  const db = {
+    prepare: (sql) => {
+      const statement = inbox.db.prepare(sql)
+      return {
+        bind: (...values) => ({
+          first: async () => {
+            const all = await statement.bind(...values).all()
+            read += all.meta.rows_read
+            return all.results[0]
+          },
+        }),
+      }
+    },
+    batch: () => assert.fail('asked for the insert'),
+  }
+  const [{ visitor }] = await inbox.rows('attempts')
+  const limit = await store(db, { id: crypto.randomUUID(), visitor, now: Math.floor(Date.now() / 1000) })
+  assert.equal(limit, 'visitor_limit')
+  assert.ok(read > 0 && read < 20, `${read} rows`)
 })
