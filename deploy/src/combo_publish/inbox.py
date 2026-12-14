@@ -1,6 +1,6 @@
 """`inbox`: deploys the Worker that takes what visitors send from the site's forms, and checks
-that it answers at the site's address (spec 038). A publish and a merge deploy run the same
-check, so the forms never go live without it."""
+that it answers at the site's address and knows every form (specs 038 and 039). A publish and a
+merge deploy run the same check, so no form goes live without it."""
 
 import json
 import re
@@ -22,6 +22,8 @@ FOLDER = Path("deploy") / "inbox"
 CONFIG = "wrangler.json"
 PARTS = ("src", "migrations")
 ROUTE = "/api/submissions"
+# The site's forms by their kind, and what the Worker takes from each.
+FORMS = {"bug": "bug reports", "combo": "combos"}
 UUID = re.compile(r"^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 UNSET = "00000000-0000-0000-0000-000000000000"
 TRIES = 5
@@ -113,8 +115,8 @@ def run(deps: Deps, *, dry_run: bool, check_only: bool) -> None:
     settings = load(deps.inbox_settings_path)
     if check_only:
         check(deps.http, settings.site_origin, deps.sleep)
-        _check_route(deps.http, settings.site_origin)
-        out.print(f"The inbox answers at {settings.site_origin}/api/, and the home page loads.")
+        _check_home(deps.http, settings.site_origin)
+        out.print(f"{_answers(settings.site_origin)} The home page loads.")
         return
     token = None if dry_run else deps.secret(settings.token_service)
     with deps.workdir() as work:
@@ -141,7 +143,11 @@ def run(deps: Deps, *, dry_run: bool, check_only: bool) -> None:
     except NoToken:
         out.print(NEXT)
         return
-    out.print(f"The inbox answers at {settings.site_origin}/api/.")
+    out.print(_answers(settings.site_origin))
+
+
+def _answers(site_origin: str) -> str:
+    return f"The inbox answers at {site_origin}/api/ and takes {' and '.join(FORMS.values())}."
 
 
 class NoInbox(CommandError):
@@ -165,26 +171,48 @@ def _error(answer: Response) -> str | None:
 
 
 def check(http: Http, site_origin: str, sleep: Callable[[float], None]) -> None:
-    """Stops unless the inbox answers at the site's address: asked for what waits without the
-    token, it says so, as nothing else there would."""
+    """Stops unless the inbox answers at the site's address and takes what every form sends."""
+    problem = _problem(http, site_origin)
+    for _ in range(TRIES - 1):
+        if problem is None:
+            return
+        sleep(WAIT_S)
+        problem = _problem(http, site_origin)
+    if problem is not None:
+        raise problem
+
+
+def _problem(http: Http, site_origin: str) -> NoInbox | None:
+    """What is wrong with the inbox, if anything. Asking stores nothing there."""
     url = f"{site_origin}{ROUTE}"
-    problem = NoInbox("")
-    for attempt in range(TRIES):
-        try:
-            answer = http.get(url)
-        except HttpError as error:
-            problem = NoInbox(str(error))
-        else:
+    # An empty body: a Worker that knows the form finds no JSON in it.
+    headers = {
+        "Origin": site_origin,
+        "Content-Type": "application/json",
+        "Content-Length": "0",
+    }
+    try:
+        # Asked for what waits without the token, it says so, as nothing else there would.
+        answer = http.get(url)
+        said = _error(answer)
+        if said == "unavailable":
+            return NoToken(NEXT)
+        if answer.status != 401 or said != "not_authenticated":
+            return NoInbox(f"What answers {url} ({answer.status}) isn't the inbox")
+        for kind, sent in FORMS.items():
+            answer = http.send("POST", f"{url}/{kind}", headers)
             said = _error(answer)
-            if answer.status == 401 and said == "not_authenticated":
-                return
-            if said == "unavailable":
-                problem = NoToken(NEXT)
-            else:
-                problem = NoInbox(f"What answers {url} ({answer.status}) isn't the inbox")
-        if attempt < TRIES - 1:
-            sleep(WAIT_S)
-    raise problem
+            if said == "not_found":
+                return NoInbox(f"The inbox at {url} doesn't take {sent}: deploy the Worker first")
+            if said == "origin_not_allowed":
+                return NoInbox(
+                    "The inbox refuses the site's origin: check site_origin, and deploy it"
+                )
+            if said != "invalid_json":
+                return NoInbox(f"What answers {url}/{kind} ({answer.status}) isn't the inbox")
+    except HttpError as error:
+        return NoInbox(str(error))
+    return None
 
 
 def require(http: Http, site_origin: str, sleep: Callable[[float], None]) -> None:
@@ -198,21 +226,8 @@ def require(http: Http, site_origin: str, sleep: Callable[[float], None]) -> Non
         ) from error
 
 
-def _check_route(http: Http, site_origin: str) -> None:
-    """The inbox takes the site's own requests, and the site is still there beside it."""
-    url = f"{site_origin}{ROUTE}/bug"
-    # An empty body: refused as no JSON, after the origin was accepted.
-    headers = {
-        "Origin": site_origin,
-        "Content-Type": "application/json",
-        "Content-Length": "0",
-    }
-    answer = http.send("POST", url, headers)
-    said = _error(answer)
-    if said == "origin_not_allowed":
-        raise CommandError("The inbox refuses the site's origin: check site_origin, and deploy it")
-    if said != "invalid_json":
-        raise CommandError(f"What answers a report at {url} ({answer.status}) isn't the inbox")
+def _check_home(http: Http, site_origin: str) -> None:
+    """The site is still there beside the inbox."""
     home = http.get(f"{site_origin}/")
     if home.status != 200 or home.content_type != "text/html":
         raise CommandError(f"The site's home page answers {home.status}")

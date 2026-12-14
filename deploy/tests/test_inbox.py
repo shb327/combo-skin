@@ -2,6 +2,7 @@
 deploy while the inbox Worker doesn't answer."""
 
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -9,7 +10,7 @@ from typing import Any
 import pytest
 
 from combo_publish.http import HttpError, Response
-from combo_publish.inbox import InboxSettings, load
+from combo_publish.inbox import FORMS, InboxSettings, load
 from combo_publish.settings import SettingsError
 from tests.support import ACCOUNT, INBOX_TOKEN, INBOX_URL, World, combo, json_response
 
@@ -54,6 +55,7 @@ def test_it_makes_the_tables_then_deploys_on_the_site_s_route(ready: World) -> N
     for call in (tables, worker):
         assert call["files"] == [
             "migrations/0001_submissions.sql",
+            "migrations/0002_limits_by_kind.sql",
             "src/kinds.js",
             "src/store.js",
             "src/visitor.js",
@@ -167,9 +169,12 @@ def test_the_check_asks_the_site_s_own_address(ready: World) -> None:
     assert result.code == 0, result.err
     assert deploys(ready) == []
     asked = dict(ready.http.requests)
-    assert set(asked) == {INBOX_URL, f"POST {INBOX_URL}/bug", "https://combo.skin/"}
-    assert asked[f"POST {INBOX_URL}/bug"]["Origin"] == "https://combo.skin"
-    assert "authorization" not in {name.lower() for name in asked[INBOX_URL]}
+    forms = [f"POST {INBOX_URL}/{kind}" for kind in ("bug", "combo")]
+    assert set(asked) == {INBOX_URL, *forms, "https://combo.skin/"}
+    for form in forms:
+        assert asked[form]["Origin"] == "https://combo.skin"
+    assert "authorization" not in {name.lower() for sent in asked.values() for name in sent}
+    assert "takes bug reports and combos" in result.out
 
 
 @pytest.mark.parametrize(
@@ -189,6 +194,55 @@ def test_the_check_stops_at_anything_else(
     result = ready.run("inbox", "--check")
     assert result.code == 1
     assert said in result.err
+
+
+# Spec 039, criterion 31: every form of the site has its kind at the Worker.
+
+# What the Worker of spec 038 says about a combo.
+UNKNOWN = json_response({"error": "not_found"}, 404)
+
+
+@pytest.mark.parametrize(("kind", "named"), [("bug", "bug reports"), ("combo", "combos")])
+@pytest.mark.parametrize(
+    "command", [("publish",), ("deploy-code", "build", "--out", "{out}"), ("inbox", "--check")]
+)
+def test_a_form_the_inbox_does_not_take_stops_a_deploy(
+    ready: World, command: tuple[str, ...], kind: str, named: str
+) -> None:
+    ready.add(combo("a", ("specialist", "mogul"), ("karambit", "fade")))
+    assert ready.run("publish").code == 0
+    deployments = len(list((ready.root / "deployments").iterdir()))
+    ready.http.override[f"{INBOX_URL}/{kind}"] = UNKNOWN
+    out = ready.root / "out"
+    result = ready.run(*[part.format(out=out) for part in command])
+    assert result.code == 1
+    assert f"doesn't take {named}" in result.err
+    assert len(list((ready.root / "deployments").iterdir())) == deployments
+    assert not out.exists()
+
+
+def test_after_a_deploy_it_waits_for_the_new_worker(ready: World) -> None:
+    """Cloudflare can answer with the old one for a moment."""
+    answers = [UNKNOWN, UNKNOWN]
+
+    def late() -> Response:
+        return answers.pop() if answers else json_response({"error": "invalid_json"}, 400)
+
+    ready.http.override[f"{INBOX_URL}/combo"] = late
+    result = ready.run("inbox")
+    assert result.code == 0, result.err
+    assert answers == []
+    assert "takes bug reports and combos" in result.out
+
+
+def test_the_check_and_the_worker_know_every_form_of_the_site() -> None:
+    client = (INBOX.parents[1] / "website" / "src" / "api" / "client.ts").read_text()
+    [union] = re.findall(r"^export type FormKind = (.+)$", client, re.MULTILINE)
+    site = set(re.findall(r"'([a-z]+)'", union))
+    worker = set(re.findall(r"\['([a-z]+)', \w+\]", (INBOX / "src" / "kinds.js").read_text()))
+    assert site
+    assert site <= set(FORMS)
+    assert set(FORMS) == worker
 
 
 # Criterion 30
