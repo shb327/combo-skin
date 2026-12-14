@@ -1,6 +1,6 @@
 # 039: Submit a Combo
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (website, deploy, api, admin)
@@ -374,7 +374,58 @@ None. The owner's approval covers the choices in Design, the limits (R8), the "!
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+`combo` and `logs` are files of `deploy/inbox/test/`. `test_combos.py`, `test_suggestions.py`, `test_routes.py`, `test_migration.py` and `test_whole_path.py` are in `api/tests/submissions/`.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `TalkSection.test.tsx:26`, `SubmitCombo.test.tsx:62`; a click in the row's corner in a build, in Chrome |
+| 2 | `SubmitCombo.test.tsx:226` and `:246` |
+| 3 | `SubmitCombo.test.tsx:246` and `:272` |
+| 4 | `SubmitCombo.test.tsx:272`, `:292` and `:307` |
+| 5 | `SubmitCombo.test.tsx:318` |
+| 6 | `SubmitCombo.test.tsx:337` |
+| 7 | `SubmitCombo.test.tsx:123` to `:190`, and `:350` |
+| 8 | Chrome at 390, 768 and 1440 px: empty, offline, at each limit, and sent |
+| 9 | Safari on an iPhone 17 Pro simulator with the keyboard open: the picker's search and last finish, both fields, Send combo, a failure, and a combo sent; `SubmitCombo.test.tsx:371` and `:391` |
+| 10 | `combo:25` and `:46` |
+| 11 | `combo:62`, `:94` and `:101` |
+| 12 | `combo:128`, `:136`, `:156` and `:164` |
+| 13 | `receive.test.mjs`, `collect.test.mjs` and `logs.test.mjs` |
+| 14 | `combo:183` and `:206`; the old Worker's local database with the new one, by hand |
+| 15 | `test_whole_path.py:165` |
+| 16 | `test_combos.py:47`, `test_suggestions.py:197` |
+| 17 | `test_combos.py:82` |
+| 18 | `test_combos.py:103`, `:117` and `:132` |
+| 19 | `test_migration.py:44` |
+| 20 | `test_suggestions.py:69` and `:113`, `SuggestionsPage.test.tsx:40`, `:78` and `:99` |
+| 21 | `test_suggestions.py:171`, `SuggestionsPage.test.tsx:125` |
+| 22 | `SuggestionsPage.test.tsx:68` and `:141` |
+| 23 | `test_suggestions.py:231`, `:254` and `:270`, `SuggestionsPage.test.tsx:161` to `:200` |
+| 24 | `SuggestionsPage.test.tsx:235` |
+| 25 | `test_routes.py:95`, `test_migration.py:44`, `ReportsPage.test.tsx:45` and `:67` |
+| 26 | `HomePage.test.tsx:41` and `:66`, `SuggestionsPage.test.tsx:271`, `ReportsPage.test.tsx:208` and `:218` |
+| 27 | `SuggestionsPage.test.tsx:258` to `:282`, `ReportsPage.test.tsx:170` to `:194`, `test_routes.py:195` |
+| 28 | Chrome at 390, 768, 1024 and 1440 px, with text without spaces and a pair the catalog doesn't know |
+| 29 | `api/tests/combos/test_guard.py`, `test_routes.py:135`, `test_suggestions.py:148` and `:270` |
+| 30 | `logs:14`, `test_whole_path.py:165`, `test_combos.py:157`, `api/tests/test_compose.py:61`; the stack of 35, with saves that a trigger and a constraint refused |
+| 31 | `deploy/tests/test_inbox.py:167`, `:209`, `:224` and `:238` |
+| 32 | `deploy/tests/test_headers.py`; `PublicCombo`, `ComboCounts` and `Item` compared with `main` |
+| 33 | `legal.test.ts`, `LegalPages.test.tsx`; the fixtures were made from Legal texts |
+| 34 | Website 634 tests, dashboard 476, API 716, deploy 307, Worker 79; lint, types, builds and `gitleaks` pass |
+| 35 | A Compose project, Worker, website and dashboard of their own: sent, read, added on the add page, shown as one the owner has, resolved; a report through its three statuses |
+
+Notes:
+
+- Going live was tried on the stack of 35 in its order, with the API and the Worker of spec 038 first. The new form on the old Worker said that nothing was sent, and kept everything. After the Worker's update the waiting report was still there. The old API collected it and counted the combo as unreadable. After the API's update the combo arrived, and both older reports kept their status.
+- `GET /admin/suggestions` also gives each pair's `newest` message, its id and date: with 50 messages sent at most, the list can't tell it by itself. `POST /admin/suggestions/resolve` answers with how many messages changed.
+- A row that breaks a constraint was in PostgreSQL's log with everything in it, for bug reports too. The checks before saving keep such a row from getting that far, but S3 allows no exception: the Compose stack's database now logs errors without their details. The next rebuild makes its container again; the data is in its volume.
+- On an iPhone the keyboard covered the field that was tapped, as this form is longer than Report a Bug. The window now brings that field into view, and a failure too. Both forms have it, as it's in the window they share.
+- Criterion 13: three places in the tests of bug reports changed, for the `kind` the attempts now have, the kind the limits are asked for, and an unknown kind that can't be called `combo` any more.
+- Home's test and those of the Reports page changed with R19 to R23, and the summary and Collect now with their routes.
+- The site's main code grows from 463 to 477 kB (147 to 151 kB compressed), as the form and the picker are now in it.
+- Both legal versions are dated 15 December 2026, as two versions can't have one day. If they go live on another day, change the date in `updated.json` and in `LegalPages.test.tsx`; the hashes stay.
+
+Not checked until the owner runs the steps of Going live: the migration and the Worker at Cloudflare itself.
 
 ## Audit
 
