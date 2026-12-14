@@ -43,10 +43,21 @@ SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any], Any]] = {
     ("POST", "/admin/screenshots/request"): ("/admin/screenshots/request", {}, {"ids": [ID]}),
     ("GET", "/admin/pattern-groups"): ("/admin/pattern-groups", {}, None),
     ("GET", "/admin/reports"): ("/admin/reports", {}, None),
-    ("GET", "/admin/reports/summary"): ("/admin/reports/summary", {}, None),
-    ("PATCH", "/admin/reports/{report_id}"): (f"/admin/reports/{UNKNOWN}", {}, {"done": True}),
+    ("PATCH", "/admin/reports/{report_id}"): (f"/admin/reports/{UNKNOWN}", {}, {"status": "done"}),
     ("DELETE", "/admin/reports/{report_id}"): (f"/admin/reports/{UNKNOWN}", {}, None),
-    ("POST", "/admin/reports/collect"): ("/admin/reports/collect", {}, None),
+    ("GET", "/admin/suggestions"): ("/admin/suggestions", {}, None),
+    ("POST", "/admin/suggestions/resolve"): (
+        "/admin/suggestions/resolve",
+        {},
+        {"ids": [UNKNOWN], "resolved": True},
+    ),
+    ("DELETE", "/admin/suggestions/{suggestion_id}"): (
+        f"/admin/suggestions/{UNKNOWN}",
+        {},
+        None,
+    ),
+    ("GET", "/admin/submissions/summary"): ("/admin/submissions/summary", {}, None),
+    ("POST", "/admin/submissions/collect"): ("/admin/submissions/collect", {}, None),
 }
 SESSION_ROUTES = {
     ("POST", "/admin/login"),

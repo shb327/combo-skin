@@ -1,4 +1,5 @@
-"""Spec 038, criteria 24 and 25 (the API's side), and 27: the admin routes for reports."""
+"""Spec 038, criteria 24 and 25 (the API's side), and 27, and spec 039, criteria 25 to 27 and 29:
+the admin routes for reports, and the state of collecting."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -12,7 +13,15 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from combo_api.submissions.models import RemovedSubmission, Submission
 from tests.combos.support import logged_in
-from tests.submissions.support import FakeInbox, row, waiting_report
+from tests.submissions.support import (
+    GLOVES,
+    KNIFE,
+    FakeInbox,
+    row,
+    suggestion,
+    waiting_combo,
+    waiting_report,
+)
 
 pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("committed", "admin")]
 
@@ -58,7 +67,7 @@ async def test_the_list(admin_client: AsyncClient, db_session: AsyncSession) -> 
         "screen": {"width": 1440, "height": 900, "scale": 2},
         "window": {"width": 1440, "height": 789, "scale": None},
         "received_at": full.received_at.isoformat().replace("+00:00", "Z"),
-        "done_at": None,
+        "status": "new",
     }
     assert [one["id"] for one in (await listed(admin_client, status="done"))["reports"]] == [
         str(done.id)
@@ -83,25 +92,62 @@ async def test_the_list_goes_on_after_50(
     assert (missing.status_code, missing.json()) == (404, {"detail": "report_not_found"})
 
 
-async def test_done_and_new_again(admin_client: AsyncClient, db_session: AsyncSession) -> None:
+async def test_a_report_goes_through_its_statuses(
+    admin_client: AsyncClient, db_session: AsyncSession
+) -> None:
     one = row()
     await add(db_session, one)
     headers = await logged_in(admin_client)
     url = f"/admin/reports/{one.id}"
-    done = await admin_client.patch(url, json={"done": True}, headers=headers)
-    assert done.status_code == 200
-    at = done.json()["done_at"]
-    assert at is not None
-    # Done twice keeps the first date, so it's kept no longer.
-    again = await admin_client.patch(url, json={"done": True}, headers=headers)
-    assert again.json()["done_at"] == at
-    new = await admin_client.patch(url, json={"done": False}, headers=headers)
-    assert new.json()["done_at"] is None
-    for body in ({}, {"done": "yes"}, {"done": True, "body": "x"}):
+
+    async def mark(status: str) -> tuple[datetime | None, datetime | None]:
+        response = await admin_client.patch(url, json={"status": status}, headers=headers)
+        assert response.status_code == 200, response.text
+        assert response.json()["status"] == status
+        for name in ("new", "in_progress", "done"):
+            found = (await listed(admin_client, status=name))["reports"]
+            assert len(found) == (1 if name == status else 0), name
+        await db_session.refresh(one)
+        return one.started_at, one.done_at
+
+    started, done = await mark("in_progress")
+    assert started is not None
+    assert done is None
+    # The status it has already keeps its date, so a done report is kept no longer.
+    assert await mark("in_progress") == (started, None)
+    _, done = await mark("done")
+    assert done is not None
+    assert await mark("done") == (started, done)
+    assert await mark("new") == (None, None)
+    _, done = await mark("done")
+    assert done is not None
+    started, done = await mark("in_progress")
+    assert started is not None
+    assert done is None
+
+    for body in ({}, {"status": "old"}, {"done": True}, {"status": "done", "body": "x"}):
         assert (await admin_client.patch(url, json=body, headers=headers)).status_code == 422
     missing = f"/admin/reports/{uuid.uuid4()}"
-    response = await admin_client.patch(missing, json={"done": True}, headers=headers)
+    response = await admin_client.patch(missing, json={"status": "done"}, headers=headers)
     assert (response.status_code, response.json()) == (404, {"detail": "report_not_found"})
+
+
+async def test_a_suggestion_is_no_report(
+    admin_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    one = suggestion()
+    await add(db_session, one)
+    headers = await logged_in(admin_client)
+    assert (await listed(admin_client, status="all"))["reports"] == []
+    url = f"/admin/reports/{one.id}"
+    missing = (404, {"detail": "report_not_found"})
+    changed = await admin_client.patch(url, json={"status": "done"}, headers=headers)
+    assert (changed.status_code, changed.json()) == missing
+    gone = await admin_client.delete(url, headers=headers)
+    assert (gone.status_code, gone.json()) == missing
+    after = await admin_client.get("/admin/reports", params={"before": str(one.id)})
+    assert (after.status_code, after.json()) == missing
+    assert len((await db_session.scalars(select(Submission))).all()) == 1
 
 
 async def test_delete_keeps_the_id_only(
@@ -122,31 +168,41 @@ async def test_delete_keeps_the_id_only(
 async def test_the_summary_without_collecting(
     admin_client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    await add(db_session, row(), row(), row(done_at=datetime.now(UTC)))
+    now = datetime.now(UTC)
+    await add(
+        db_session,
+        *(row(), row(), row(started_at=now), row(done_at=now), row(started_at=now, done_at=now)),
+        # Two new pairs: one sent twice, one resolved once and sent again.
+        *(suggestion(), suggestion()),
+        *(suggestion(knife=GLOVES, done_at=now), suggestion(knife=GLOVES)),
+        suggestion(gloves=KNIFE, done_at=now),
+    )
     headers = await logged_in(admin_client)
-    response = await admin_client.get("/admin/reports/summary")
+    response = await admin_client.get("/admin/submissions/summary")
     assert response.status_code == 200
     assert response.json() == {
-        "new": 2,
+        "reports": {"new": 2, "in_progress": 1},
+        "suggestions": {"new": 2},
         "collecting": False,
         "last_collected_at": None,
         "last_error": None,
         "unreadable": 0,
     }
-    off = await admin_client.post("/admin/reports/collect", headers=headers)
+    off = await admin_client.post("/admin/submissions/collect", headers=headers)
     assert (off.status_code, off.json()) == (409, {"detail": "collecting_off"})
 
 
 async def test_collect_now(app: FastAPI, admin_client: AsyncClient, committed: AsyncEngine) -> None:
-    inbox = FakeInbox(waiting_report(), waiting_report(kind="combo"))
+    inbox = FakeInbox(waiting_report(), waiting_combo(), waiting_report(kind="combo"))
     app.state.inbox = inbox
     headers = await logged_in(admin_client)
-    response = await admin_client.post("/admin/reports/collect", headers=headers)
+    response = await admin_client.post("/admin/submissions/collect", headers=headers)
     assert response.status_code == 200
     summary = response.json()
     assert summary["last_collected_at"] is not None
     assert {**summary, "last_collected_at": None} == {
-        "new": 1,
+        "reports": {"new": 1, "in_progress": 0},
+        "suggestions": {"new": 1},
         "collecting": True,
         "last_collected_at": None,
         "last_error": None,

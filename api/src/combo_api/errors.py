@@ -19,6 +19,7 @@ ErrorCode = Literal[
     "not_authenticated",
     "origin_not_allowed",
     "report_not_found",
+    "suggestion_not_found",
     "too_large",
     "too_many_attempts",
     "unsupported_media_type",

@@ -34,6 +34,7 @@ from combo_api.screenshots import worker_routes as screenshots_worker
 from combo_api.screenshots.storage import S3Storage, Storage
 from combo_api.screenshots.workers import check_request, is_worker_path
 from combo_api.settings import Settings, load_settings
+from combo_api.submissions import reports, suggestions
 from combo_api.submissions import routes as submissions
 from combo_api.submissions.collector import keep_collecting
 from combo_api.submissions.inbox import HttpInbox
@@ -271,6 +272,8 @@ def create_app(
     app.include_router(screenshots_admin.router)
     app.include_router(screenshots_worker.router)
     app.include_router(submissions.router)
+    app.include_router(reports.router)
+    app.include_router(suggestions.router)
     # Innermost first: errors become responses before the CORS layers see them.
     app.add_middleware(InternalErrors)
     app.add_middleware(AdminCors)
