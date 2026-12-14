@@ -344,7 +344,7 @@ A suggested combo is stored with its pair's slugs as they were sent, and matched
 
 Submissions are deleted 90 days after they were marked done or resolved, and 12 months after they were sent. Without `INBOX_URL` and `INBOX_TOKEN` the API collects nothing, and everything else works.
 
-Nothing of a submission is ever logged: the engine hides the values of a failed statement, and the collector logs counts, ids and kinds of error only.
+Nothing of a submission is ever logged: the engine hides the values of a failed statement, the collector logs counts, ids and kinds of error only, and the Compose stack's PostgreSQL leaves the details of an error, which hold the whole row, out of its log.
 
 ## OpenAPI snapshot
 

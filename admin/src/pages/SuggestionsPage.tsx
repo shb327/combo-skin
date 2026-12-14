@@ -82,12 +82,12 @@ export function SuggestionsPage() {
           // last row takes what is left. Below, it follows its entry.
           <ul
             aria-label="Suggested pairs"
-            className="mt-3 grid rounded-lg border border-white/10 lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[27.5rem_minmax(0,1fr)]"
+            className="mt-3 grid overflow-clip rounded-lg border border-white/10 lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[27.5rem_minmax(0,1fr)]"
             style={{ gridTemplateRows: `repeat(${pairs.length}, auto) 1fr` }}
           >
             {pairs.map((pair, i) => (
               <Fragment key={keyOf(pair)}>
-                <li className="min-w-0 lg:col-start-1 lg:border-r lg:border-white/10">
+                <li className="min-w-0 lg:col-start-1">
                   <SuggestionEntry
                     pair={pair}
                     open={i === open}
@@ -97,7 +97,7 @@ export function SuggestionsPage() {
                   />
                 </li>
                 {i === open && (
-                  <li className="min-w-0 lg:col-start-2 lg:row-start-1 lg:-row-end-1">
+                  <li className="min-w-0 lg:col-start-2 lg:row-start-1 lg:-row-end-1 lg:border-l lg:border-white/10">
                     <div className="lg:sticky lg:top-0">
                       <SuggestionDetail pair={pair} busy={busy} onDelete={setDeleting} />
                     </div>

@@ -58,6 +58,14 @@ def keys(env: str) -> set[str]:
     return {line.split("=", 1)[0] for line in env.splitlines() if "=" in line and line[0] != "#"}
 
 
+def test_the_database_logs_no_rows(tmp_path: Path) -> None:
+    """A row that breaks a constraint is in the error's DETAIL, with what a visitor wrote."""
+    result = config(tmp_path, example())
+    assert result.returncode == 0, result.stderr
+    command = json.loads(result.stdout)["services"]["db"]["command"]
+    assert command == ["postgres", "-c", "log_error_verbosity=terse"]
+
+
 def test_each_container_gets_only_its_settings(tmp_path: Path) -> None:
     result = config(tmp_path, example())
     assert result.returncode == 0, result.stderr
