@@ -94,6 +94,7 @@ jobs:
       - run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/admin/workers)" -eq 401
       - run: test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/worker/jobs/claim)" -eq 401
       - run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/admin/pattern-groups)" -eq 401
+      - run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/admin/reports)" -eq 401
       # The pattern group import is safe to re-run, and the committed file passes its check.
       - run: docker compose run --rm patterns
       - run: docker compose run --rm patterns python -m combo_api.patterns import --check

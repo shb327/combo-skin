@@ -1,0 +1,79 @@
+name: inbox
+
+on:
+  push:
+  pull_request:
+
+# The Worker behind the site's forms (spec 038), tested on wrangler's local emulator: no
+# Cloudflare account, no secrets. Nothing here deploys it; the owner does (deploy/README.md).
+permissions:
+  contents: read
+
+concurrency:
+  group: inbox-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: deploy/package-lock.json
+      - run: npm ci
+      - run: npm run test:inbox
+      # It builds as it will be deployed.
+      - run: npx wrangler deploy --dry-run --config inbox/wrangler.json
+
+  # A report posted to the Worker, collected by the API into PostgreSQL, and gone from the Worker.
+  path:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      db:
+        image: postgres:18@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+        env:
+          POSTGRES_USER: combo
+          POSTGRES_PASSWORD: change-me
+          POSTGRES_DB: combo
+        ports:
+          - 54320:5432
+        options: >-
+          --health-cmd "pg_isready -U combo -d combo"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: deploy/package-lock.json
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.6"
+          enable-cache: true
+          cache-dependency-glob: api/uv.lock
+      - run: npm ci
+        working-directory: deploy
+      # Placeholder values, for the database above.
+      - run: cp .env.example .env
+        working-directory: api
+      - run: uv sync --locked
+        working-directory: api
+      - run: uv run pytest tests/submissions/test_whole_path.py
+        working-directory: api
+        env:
+          INBOX_REQUIRED: "1"
