@@ -1,6 +1,6 @@
 # 038: Report a Bug
 
-**Status:** Draft
+**Status:** Approved
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (website, deploy, api, admin)
