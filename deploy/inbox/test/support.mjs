@@ -10,6 +10,9 @@ export const SITE = 'https://example.com'
 const WORKER = 'http://localhost'
 export const TOKEN = 'test-token-'.padEnd(48, 'x')
 
+const MIGRATIONS = readdirSync(`${ROOT}migrations`).sort()
+
+/** `migrate: false` leaves the database without tables, and a number takes the first ones only. */
 export async function startInbox({ token = TOKEN, migrate = true } = {}) {
   const server = createTestHarness({
     root: ROOT,
@@ -25,12 +28,14 @@ export async function startInbox({ token = TOKEN, migrate = true } = {}) {
   await server.listen()
   const worker = server.getWorker()
   const { DB } = await worker.getEnv()
-  if (migrate) {
-    for (const file of readdirSync(`${ROOT}migrations`).sort()) {
+  const apply = async (files) => {
+    for (const file of files) {
       const sql = readFileSync(`${ROOT}migrations/${file}`, 'utf8').replace(/--.*$/gm, '')
       for (const statement of sql.split(';')) if (statement.trim()) await DB.prepare(statement).run()
     }
   }
+  const first = migrate === true ? MIGRATIONS.length : Number(migrate)
+  await apply(MIGRATIONS.slice(0, first))
 
   const call = async (path, init = {}) => {
     const answer = await server.fetch(`${WORKER}${path}`, { redirect: 'manual', ...init })
@@ -40,6 +45,8 @@ export async function startInbox({ token = TOKEN, migrate = true } = {}) {
   return {
     db: DB,
     call,
+    /** The migrations `migrate` left out. */
+    migrateOn: () => apply(MIGRATIONS.slice(first)),
     /** Sends a report the way the site does. */
     post: (body, { ip = '203.0.113.9', headers = {}, path = '/api/submissions/bug' } = {}) =>
       call(path, {
@@ -82,6 +89,16 @@ export const report = (changes = {}) => ({
   contact: 'someone on Discord',
   screen: { width: 1440, height: 900, scale: 2 },
   window: { width: 1440, height: 789 },
+  topic: '',
+  ...changes,
+})
+
+export const combo = (changes = {}) => ({
+  id: crypto.randomUUID(),
+  gloves: { type: 'sport', finish: 'vice' },
+  knife: { type: 'butterfly', finish: 'doppler-phase-2' },
+  description: 'The same pink.',
+  contact: 'someone on Discord',
   topic: '',
   ...changes,
 })

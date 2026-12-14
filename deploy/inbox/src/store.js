@@ -2,7 +2,8 @@
 
 const HOUR = 3600
 const DAY = 24 * HOUR
-const PER_VISITOR = 5 // an hour
+// The limits hold for each kind apart: one form never uses up the other's.
+const PER_VISITOR = { bug: 5, combo: 10 } // an hour
 const PER_DAY = 100
 const WAITING = 1000
 const KEPT = 90 * DAY
@@ -11,17 +12,17 @@ export const MAX_REMOVE = 50
 
 /** Which of the visitors' limits is reached, and whether the id is stored already. Reads a few
  * index rows only: a program that goes on asking must not use up the day's reads. */
-async function reached(db, { id, visitor, now }) {
+async function reached(db, { id, kind, visitor, now }) {
   const found = await db
     .prepare(
       `SELECT (SELECT count(*) FROM submissions WHERE id = ?1) AS stored,
-              (SELECT count(*) FROM attempts WHERE visitor = ?2 AND at > ?3 - ${HOUR}) AS visitor,
-              (SELECT count(*) FROM attempts WHERE at > ?3 - ${DAY}) AS day`,
+              (SELECT count(*) FROM attempts WHERE kind = ?4 AND visitor = ?2 AND at > ?3 - ${HOUR}) AS visitor,
+              (SELECT count(*) FROM attempts WHERE kind = ?4 AND at > ?3 - ${DAY}) AS day`,
     )
-    .bind(id, visitor, now)
+    .bind(id, visitor, now, kind)
     .first()
   if (found.stored > 0) return 'stored'
-  if (found.visitor >= PER_VISITOR) return 'visitor_limit'
+  if (found.visitor >= PER_VISITOR[kind]) return 'visitor_limit'
   return found.day >= PER_DAY ? 'daily_limit' : null
 }
 
@@ -37,13 +38,15 @@ export async function store(db, submission) {
         .prepare(
           `INSERT INTO submissions (id, kind, body, received_at)
            SELECT ?3, ?4, ?5, ?2
-           WHERE (SELECT count(*) FROM attempts WHERE visitor = ?1 AND at > ?2 - ${HOUR}) < ${PER_VISITOR}
-             AND (SELECT count(*) FROM attempts WHERE at > ?2 - ${DAY}) < ${PER_DAY}
-             AND (SELECT count(*) FROM submissions) < ${WAITING}
+           WHERE (SELECT count(*) FROM attempts WHERE kind = ?4 AND visitor = ?1 AND at > ?2 - ${HOUR}) < ${PER_VISITOR[kind]}
+             AND (SELECT count(*) FROM attempts WHERE kind = ?4 AND at > ?2 - ${DAY}) < ${PER_DAY}
+             AND (SELECT count(*) FROM submissions WHERE kind = ?4) < ${WAITING}
            ON CONFLICT (id) DO NOTHING`,
         )
         .bind(visitor, now, id, kind, JSON.stringify(body)),
-      db.prepare('INSERT INTO attempts (visitor, at) SELECT ?1, ?2 WHERE changes() = 1').bind(visitor, now),
+      db
+        .prepare('INSERT INTO attempts (visitor, at, kind) SELECT ?1, ?2, ?3 WHERE changes() = 1')
+        .bind(visitor, now, kind),
     ])
     if (inserted.meta.changes > 0) return null
     // Another one took the last place meanwhile, or the inbox is full.

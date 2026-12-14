@@ -15,14 +15,14 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import ValidationError
-from sqlalchemy import delete, or_, select, text
+from sqlalchemy import and_, delete, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from combo_api.admins import clock
 from combo_api.submissions.inbox import CollectError, Inbox, InboxError
 from combo_api.submissions.models import Collection, RemovedSubmission, Submission
-from combo_api.submissions.schemas import Waiting
+from combo_api.submissions.schemas import WAITING, Waiting
 
 logger = logging.getLogger("combo_api.submissions")
 
@@ -69,7 +69,7 @@ def read_page(page: dict[str, Any], after: int) -> tuple[list[Waiting], int, int
             raise InboxError("bad_answer")
         after = place
         try:
-            found.append(Waiting.model_validate(item))
+            found.append(WAITING.validate_python(item))
         except ValidationError:
             unreadable += 1
     return found, unreadable, after
@@ -88,9 +88,9 @@ async def save(engine: AsyncEngine, items: list[Waiting]) -> int:
             {
                 "id": item.id,
                 "kind": item.kind,
-                "body": item.body.description,
+                "body": item.body.description or "",
                 "contact": item.body.contact,
-                "details": item.body.model_dump(include={"browser", "screen", "window"}),
+                "details": item.body.details(),
                 "received_at": item.received_at,
                 "collected_at": now,
             }
@@ -143,10 +143,11 @@ async def collect(engine: AsyncEngine, inbox: Inbox) -> None:
         logger.warning("collecting submissions failed error=%s", error)
 
 
-async def forget(db: AsyncSession, submission_id: UUID) -> bool:
-    """Deletes a submission and keeps its id. False when there is none. The caller commits."""
+async def forget(db: AsyncSession, kind: str, submission_id: UUID) -> bool:
+    """Deletes a submission of this kind and keeps its id. False when there is none. The caller
+    commits."""
     await lock_saving(db)
-    return bool(await _forget(db, Submission.id == submission_id))
+    return bool(await _forget(db, and_(Submission.kind == kind, Submission.id == submission_id)))
 
 
 async def _forget(db: AsyncSession, which: Any) -> int:

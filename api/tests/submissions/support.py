@@ -33,6 +33,28 @@ def waiting_report(**changes: Any) -> dict[str, Any]:
     }
 
 
+GLOVES = {"type": "sport", "finish": "vice"}
+KNIFE = {"type": "butterfly", "finish": "doppler-phase-2"}
+
+
+def waiting_combo(**changes: Any) -> dict[str, Any]:
+    """A suggested combo as the Worker lists it, without its place."""
+    body = {
+        "gloves": GLOVES,
+        "knife": KNIFE,
+        "description": "The same pink.",
+        "contact": "someone on Discord",
+    }
+    known = {name: changes.pop(name) for name in list(changes) if name not in body}
+    return {
+        "id": str(uuid.uuid4()),
+        "kind": "combo",
+        "received_at": "2026-12-15T10:00:00Z",
+        "body": {**body, **changes},
+        **known,
+    }
+
+
 class FakeInbox:
     """What waits, in order; `fail` raises before or after a step, like a connection that breaks
     there."""
@@ -82,6 +104,15 @@ def row(**changes: Any) -> Submission:
         "details": {"browser": "TestBrowser/1.0", "screen": None, "window": None},
         "received_at": now - timedelta(hours=1),
         "collected_at": now,
+        "started_at": None,
         "done_at": None,
     }
     return Submission(**{**values, **changes})
+
+
+def suggestion(
+    gloves: dict[str, str] = GLOVES, knife: dict[str, str] = KNIFE, **changes: Any
+) -> Submission:
+    """A stored message about a pair."""
+    details = {"gloves": gloves, "knife": knife}
+    return row(**{"kind": "combo", "body": "Nice", "details": details, **changes})

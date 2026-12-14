@@ -2,7 +2,7 @@
 
 [![deploy](https://github.com/shb327/combo-skin/actions/workflows/deploy.yml/badge.svg)](https://github.com/shb327/combo-skin/actions/workflows/deploy.yml)
 
-The live site has no server. This folder holds the command that publishes it from the back office Mac, the merge deploys that put each merge to `main` live from GitHub Actions on the data already live, the inbox that takes what visitors send from the site's forms, and the nightly database backup. The designs are spec 021 ([`docs/specs/021-serverless-publish.md`](../docs/specs/021-serverless-publish.md)), spec 026 ([`docs/specs/026-deploy-on-merge.md`](../docs/specs/026-deploy-on-merge.md)) and spec 038 ([`docs/specs/038-report-a-bug.md`](../docs/specs/038-report-a-bug.md)); why static publishing beat a server is in [`docs/static-publishing.md`](../docs/static-publishing.md).
+The live site has no server. This folder holds the command that publishes it from the back office Mac, the merge deploys that put each merge to `main` live from GitHub Actions on the data already live, the inbox that takes what visitors send from the site's forms, and the nightly database backup. The designs are spec 021 ([`docs/specs/021-serverless-publish.md`](../docs/specs/021-serverless-publish.md)), spec 026 ([`docs/specs/026-deploy-on-merge.md`](../docs/specs/026-deploy-on-merge.md)), spec 038 ([`docs/specs/038-report-a-bug.md`](../docs/specs/038-report-a-bug.md)) and spec 039 ([`docs/specs/039-submit-a-combo.md`](../docs/specs/039-submit-a-combo.md)); why static publishing beat a server is in [`docs/static-publishing.md`](../docs/static-publishing.md).
 
 ```text
 Mac (never on the internet)                          Cloudflare
@@ -35,13 +35,13 @@ uv run --project deploy python -m combo_publish <command>
 | `deploy-code build --dry-run` | What a merge deploy of `origin/main` (or `--ref <commit>`) would do: downloads the live data, checks its schema against the commit's, builds and checks the site, and checks its images on the image host. Needs no credential, and writes nothing (Merge deploys). |
 | `prune-images` | Deletes public images no production publish has used for 30 days. `--dry-run` lists them. `--now <combo id>` deletes one combo's images at once (Removing content now). |
 | `backup` | Dumps the database, keeps it on the Mac and copies it to the backup bucket (Backups). |
-| `inbox` | Creates the inbox's tables and deploys its Worker (The inbox). `--dry-run` builds it and changes nothing. `--check` checks that it answers at the site's address. |
+| `inbox` | Creates the inbox's tables and deploys its Worker (The inbox). `--dry-run` builds it and changes nothing. `--check` checks that it answers at the site's address and takes what every form sends. |
 
 Only one `publish` or `prune-images` runs at a time; a second one stops and names the one that is running. Images are deleted only by a successful production publish or by `prune-images`. `deploy-code release` runs only in CI (Merge deploys).
 
 ## What a publish does
 
-1. Takes the lock, runs `git fetch`, resolves the tip of `origin/main`, and checks that the inbox answers at the site's address: without it the site's forms would send nowhere, so it stops. A production publish never takes `--ref`, and the checkout it runs from is not changed: files, branch, index and stash stay as they are.
+1. Takes the lock, runs `git fetch`, resolves the tip of `origin/main`, and checks that the inbox answers at the site's address and takes what every form sends: without it the site's forms would send nowhere, so it stops. A production publish never takes `--ref`, and the checkout it runs from is not changed: files, branch, index and stash stay as they are.
 2. Writes that commit's files to a temporary folder outside the repository with `git archive`.
 3. Compares the running API's public schemas (`PublicCombo`, `ComboCounts` and everything they reference, in its `/openapi.json`) with the built commit's `api/openapi.json`, ignoring titles and descriptions. If they differ, it stops and names them: the stack was not rebuilt since a merge changed them. Rebuild it first with `docker compose up -d --wait --build`.
 4. Exports the published combos from the local API's public routes: `GET /combo-counts`, then the combos route of each finish with combos. It writes `/data/combo-counts.json` and one `/data/<kind>/<type>/<finish>.json` per finish in the built catalog (`[]` without combos), in exactly the API's shape, with image URLs moved from the local bucket to `https://img.combo.skin`, and `/data/manifest.json`: the data version, when and with which commit the data was exported, the site, image and viewer origins, the SHA-256 of every other data file, and each finish's link-preview image (below). Merge deploys rely on it. A URL anywhere else, or a field the public schema does not list, stops the publish. If a list's length differs from its count (combos edited mid-publish), it exports once more, then stops with "Combos changed while publishing; run it again."
@@ -98,7 +98,7 @@ The `deploy` workflow ([`.github/workflows/deploy.yml`](../.github/workflows/dep
 1. `check` (this package's checks) and `website` (the website workflow, called) must pass. `gate` reads the switch.
 2. `build-site`, with no Cloudflare credential, runs `deploy-code build`:
    - downloads `/data/manifest.json` from the production address and every file it lists, checking each one's SHA-256 (a publish landing mid-download starts it over once);
-   - checks that the inbox answers at the site's address, and stops if it doesn't;
+   - checks that the inbox answers at the site's address and takes what every form sends, and stops if it doesn't;
    - compares the public schemas (`PublicCombo`, `ComboCounts` and what they reference) of the data's export commit with the merged commit's `api/openapi.json`, and stops if they differ;
    - fits the data to the merged catalog: a new finish gets `[]`, an empty finish that left the catalog is dropped, and one with combos stops the run; every other file stays byte for byte;
    - checks anonymously on the image host that every catalog copy is there (one missing is a warning: the site shows the game's picture until the next publish, and that finish's page uses the site's own preview image);
@@ -122,7 +122,7 @@ The run summary's first line says what happened. Whatever stops a run leaves pro
 | `Needs a publish from the Mac: …` | red | `publish`. The reason names it: a public schema change, a finish with combos leaving the catalog, missing preview images, no manifest yet, or rolled-back data. |
 | `Paused: production is rolled back to deployment …` | red | Run the workflow by hand on `main` to deploy anyway, or `publish`. |
 | `Failed: …` | red | Read the reason. "A publish went live during this run; run it again." and "A deployment went live during this run; run it again." mean a re-run is enough. |
-| `Failed: The site's forms have nowhere to send to, …` | red | The inbox Worker doesn't answer: `inbox --check` (The inbox), then run the workflow again. |
+| `Failed: The site's forms have nowhere to send to, …` | red | The inbox Worker doesn't answer, or it's older than one of the forms: `inbox --check`, deploy it if needed (The inbox), then run the workflow again. |
 | `Not deployed: the website checks failed.` (or another job) | red | Fix `main`. |
 
 GitHub sends its usual email for a failed run.
@@ -155,7 +155,7 @@ Once, after spec 026 is merged. Nothing in the repository changes GitHub or Clou
 
 ## The inbox
 
-What visitors send from the site's forms, today bug reports, lands in a small Cloudflare Worker with a D1 database, at the site's own address under `/api/` (spec 038). Nothing reaches the Mac: its API asks the Worker for new reports every 5 minutes while it runs, saves them in PostgreSQL, and then has the Worker remove them. The dashboard's Reports page shows them.
+What visitors send from the site's forms, bug reports and suggested combos, lands in a small Cloudflare Worker with a D1 database, at the site's own address under `/api/` (specs 038 and 039). Nothing reaches the Mac: its API asks the Worker for what is new every 5 minutes while it runs, saves it in PostgreSQL, and then has the Worker remove it. The dashboard shows it on Reports and Suggestions.
 
 | Part | Where |
 | --- | --- |
@@ -164,13 +164,13 @@ What visitors send from the site's forms, today bug reports, lands in a small Cl
 | The Cloudflare token that deploys it | The Keychain item `combo-skin-inbox`: Account › Workers Scripts › Edit, Account › D1 › Edit, and Zone › Workers Routes › Edit |
 | The token the Mac collects with | The Worker's secret `COLLECT_TOKEN`, which can't be read back, and `INBOX_TOKEN` in `api/.env`. It can only list and remove reports |
 
-It keeps to Cloudflare's free plan. Limits: 5 reports an hour from one visitor, 100 in 24 hours from everyone, and 1,000 waiting. A report nobody collects is deleted after 90 days. Its logs are off, and it has no `workers.dev` address.
+It keeps to Cloudflare's free plan. Limits, for each form apart: 5 reports or 10 combos an hour from one visitor, 100 in 24 hours from everyone, and 1,000 waiting. What nobody collects is deleted after 90 days. Its logs are off, and it has no `workers.dev` address.
 
 The forms work only at the site's own address: on a `pages.dev` address, sending fails and says so.
 
 ### Setting it up
 
-Once, in this order. Steps 1 to 6 come **before** the merge that brings the form, from that branch's checkout: every merge to `main` goes live by itself. A merge deploy and a publish stop if the inbox doesn't answer.
+Once, in this order. Steps 1 to 6 come **before** the merge that brings the form, from that branch's checkout: every merge to `main` goes live by itself. A merge deploy and a publish stop if the inbox doesn't answer, or doesn't take what one of the site's forms sends.
 
 1. **Database.** Storage & databases › D1 SQL database › Create database. Give it a name, and under Data location choose Specify jurisdiction › European Union: it can't be changed later, and the Privacy Policy says so. If it asks for a paid plan, stop. Copy the database id.
 2. **Cloudflare token.** My Profile › API Tokens › Create Token › Custom token. Permissions: Account › Workers Scripts › Edit, Account › D1 › Edit, Zone › Workers Routes › Edit. Account Resources: the one account. Zone Resources: the `combo.skin` zone only. Add it to the Keychain, typing it at the prompt:
@@ -197,7 +197,7 @@ Once, in this order. Steps 1 to 6 come **before** the merge that brings the form
    ```
 
    Paste it in Workers & Pages › the Worker › Settings › Variables and Secrets › Add: type Secret, name `COLLECT_TOKEN`, then Deploy. Paste it in `api/.env` too, as in step 8, before copying anything else.
-6. **Check.** It asks the site's own address: the Worker answers, refuses a request without the token and a report without a body, and the home page still loads.
+6. **Check.** It asks the site's own address: the Worker answers, refuses a request without the token, knows every form (it's sent an empty body for each, which stores nothing), and the home page still loads.
 
    ```bash
    uv run --project deploy python -m combo_publish inbox --check
@@ -221,17 +221,45 @@ Steps 5 and 8 with a new one, then restart the API: `docker compose up -d --wait
 
 ### Changing the Worker
 
-After a change in `deploy/inbox/`, run `inbox --dry-run` and `inbox` by hand, before the merge if the site or the API needs the change. Merges never deploy it. Its secret stays.
+After a change in `deploy/inbox/`, run `inbox --dry-run` and `inbox` by hand, before the merge if the site or the API needs the change. Merges never deploy it. Its secret stays, and so does what waits in it.
 
-### Deleting a report on request
+A form with a kind of its own (spec 039 was the first) goes live in this order. Steps 1 to 3 come **before** the merge, from that branch's checkout:
 
-Find it on the Reports page by the contact or the text the person gives, and delete it. It's gone from the dashboard at once. Answer that copies stay in the backups until they expire, up to 12 months (Backups), and at Cloudflare for at most 7 days if it was collected in the last week.
+1. **Settings.** Copy `deploy/inbox.toml` from the main checkout, and run `npm ci` in `deploy/`.
+2. **Worker.** `inbox --dry-run`, then `inbox`: it changes the tables and deploys the Worker. It ends by naming what the inbox takes; `inbox --check` says it again at any time.
 
-### Turning the form off
+   ```bash
+   uv run --project deploy python -m combo_publish inbox --dry-run
+   ```
 
-Take it off the page, not back out of the history: in `website/src/components/TalkSection.tsx`, show Report a Bug as plain text, like Submit a Combo, and merge that. Reverting the whole merge would leave the local database with a migration the code doesn't know. Keep the Worker: deploys go on checking for it.
+   ```bash
+   uv run --project deploy python -m combo_publish inbox
+   ```
 
-To stop taking reports at once, delete the Worker's secret `COLLECT_TOKEN`. The form then says that nothing was sent, reports already there wait, and deploys stop until it's set again.
+3. **Dates.** If a legal text changed, its new version in `website/src/legal/updated.json` has the day of the merge.
+4. **Merge.** The merge deploy asks the Worker for every form's kind, and puts the form live. If it stops at that, do step 2 and run the workflow again.
+5. **The Mac.** Make a backup first, then update the main checkout and rebuild the stack, which runs the migrations. The dashboard and the API belong together, so reload the dashboard after it.
+
+   ```bash
+   uv run --project deploy python -m combo_publish backup
+   ```
+
+   ```bash
+   docker compose up -d --wait --build
+   ```
+
+   Until then what the new form sends waits in the inbox, for up to 90 days. The API that doesn't know it leaves it there, goes on collecting the rest, and the dashboard counts it as unreadable.
+6. **A real one.** Send one from the site, then Collect now in the dashboard, read it, and delete it.
+
+### Deleting a report or a combo on request
+
+Find it on Reports or Suggestions by the contact or the text the person gives, and delete it; on Suggestions, delete the one message, not the whole pair. If the person is named on the Credits page, take the name off there too (`website/README.md`, Legal pages). It's gone from the dashboard at once. Answer that copies stay in the backups until they expire, up to 12 months (Backups), and at Cloudflare for at most 7 days if it was collected in the last week.
+
+### Turning a form off
+
+Take it off the page, not back out of the history: in `website/src/components/TalkSection.tsx`, use `Row` in place of `FormRow` for it, without its `form`, which shows it as plain text, and merge that. The other form goes on working. Reverting the whole merge would leave the local database with a migration the code doesn't know. Keep the Worker as it is: deploys go on checking that it takes both.
+
+To stop both forms at once, delete the Worker's secret `COLLECT_TOKEN`. They then say that nothing was sent, what is already there waits, and deploys stop until it's set again.
 
 ## Runbooks
 

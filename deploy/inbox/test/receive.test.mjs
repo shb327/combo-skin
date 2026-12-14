@@ -43,7 +43,7 @@ test('stores a report with exactly its fields, and no address', async () => {
     window: sent.window,
   })
   const [attempt] = await inbox.rows('attempts')
-  assert.deepEqual(Object.keys(attempt), ['visitor', 'at'])
+  assert.deepEqual(Object.keys(attempt), ['visitor', 'at', 'kind'])
   const stored = JSON.stringify([row, attempt])
   assert.ok(!stored.includes('203.0.113.9'))
   assert.ok(!JSON.stringify(row).includes(attempt.visitor))
@@ -150,7 +150,8 @@ test('refuses a body over 32 KiB', async () => {
 test('answers 404 for anything else under /api/', async () => {
   for (const [path, method] of [
     ['/api/', 'GET'],
-    ['/api/submissions/combo', 'POST'],
+    ['/api/submissions/idea', 'POST'],
+    ['/api/submissions/combo', 'GET'],
     ['/api/submissions/bug', 'GET'],
     ['/api/submissions/bug', 'OPTIONS'],
     ['/api/submissions/__proto__', 'POST'],
@@ -249,7 +250,7 @@ test('reads only a few rows for a visitor over the limit, however many wait', as
     batch: () => assert.fail('asked for the insert'),
   }
   const [{ visitor }] = await inbox.rows('attempts')
-  const limit = await store(db, { id: crypto.randomUUID(), visitor, now: Math.floor(Date.now() / 1000) })
+  const limit = await store(db, { id: crypto.randomUUID(), kind: 'bug', visitor, now: Math.floor(Date.now() / 1000) })
   assert.equal(limit, 'visitor_limit')
   assert.ok(read > 0 && read < 20, `${read} rows`)
 })

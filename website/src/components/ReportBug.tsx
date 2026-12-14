@@ -1,10 +1,9 @@
 /** Report a Bug (spec 038): a description and an optional contact, sent to the inbox Worker at
  * the site's own address with the browser's sizes. */
 import { useId, useRef, useState, type FormEvent } from 'react'
-import type { SubmitFailure } from '@/api/client'
 import { useApi } from '@/api/useApi'
-import { CONTACT_EMAIL } from '@/contact'
-import { Actions, FIELD, FieldError, FormError, LINK, Label, Trap } from '@/forms/fields'
+import { Failure } from '@/forms/Failure'
+import { Actions, FIELD, FieldError, Label, Trap } from '@/forms/fields'
 import { FormWindow } from '@/forms/FormWindow'
 import { Result } from '@/forms/Result'
 import { MAX_CONTACT, MAX_DESCRIPTION, hasText } from '@/forms/submission'
@@ -29,26 +28,6 @@ const body = ({ description, contact, topic }: BugDraft) => ({
   topic,
   ...sizes(),
 })
-
-function Failure({ reason }: { reason: SubmitFailure }) {
-  const address = (
-    <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>
-      {CONTACT_EMAIL}
-    </a>
-  )
-  switch (reason) {
-    case 'visitor_limit':
-      return <FormError>You've sent several reports in the last hour. Try again later, or email {address}.</FormError>
-    case 'closed':
-      return <FormError>We can't take your report here right now. Please email it to {address}.</FormError>
-    default:
-      return (
-        <FormError>
-          Your report wasn't sent. Check your connection and try again. Nothing you typed is lost.
-        </FormError>
-      )
-  }
-}
 
 export function ReportBug({ onClose }: { onClose(byKeyboard: boolean): void }) {
   const api = useApi()
@@ -81,7 +60,7 @@ export function ReportBug({ onClose }: { onClose(byKeyboard: boolean): void }) {
       </Result>
       {!sent && (
         <form noValidate onSubmit={submit} className="relative flex-1 flex flex-col px-4 pt-4 pb-6 md:px-8 md:pb-8">
-          {failure && <Failure reason={failure} />}
+          {failure && <Failure reason={failure} what="report" kept="typed" />}
           <Label htmlFor={`${id}-description`}>What went wrong?</Label>
           <textarea
             ref={description}

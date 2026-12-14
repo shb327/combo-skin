@@ -1,5 +1,6 @@
-"""Spec 038, criterion 18: a report posted to the real Worker, in wrangler's local mode, is in
-PostgreSQL after one collection and gone from the Worker. No account and no network.
+"""Spec 038, criterion 18, and spec 039, criterion 15: a report and a combo posted to the real
+Worker, in wrangler's local mode, are in PostgreSQL after one collection and gone from the Worker.
+No account and no network.
 
 Needs the pinned wrangler (`npm ci` in deploy/): skipped without it, but in the `inbox` workflow,
 which sets INBOX_REQUIRED.
@@ -46,10 +47,10 @@ class Worker:
     url: str
     output: Path
 
-    def post(self, report: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    def post(self, sent: dict[str, Any], kind: str = "bug") -> tuple[int, dict[str, Any]]:
         request = urllib.request.Request(  # noqa: S310
-            f"{self.url}/api/submissions/bug",
-            data=json.dumps(report).encode(),
+            f"{self.url}/api/submissions/{kind}",
+            data=json.dumps(sent).encode(),
             headers={
                 "Origin": SITE,
                 "Content-Type": "application/json",
@@ -159,6 +160,41 @@ async def test_a_report_travels_from_the_worker_to_postgresql(
     written = worker.output.read_text()
     assert written
     assert "MARK" not in written
+
+
+async def test_a_combo_travels_beside_a_report(committed: AsyncEngine, worker: Worker) -> None:
+    text = "MARK-TEXT 😀\n<b>two</b>\t'; DROP TABLE submissions; --"
+    combo = {
+        "id": str(uuid.uuid4()),
+        "gloves": {"type": "mark-slug", "finish": "vice"},
+        "knife": {"type": "butterfly", "finish": "doppler-phase-2"},
+        "description": text,
+        "contact": "MARK-CONTACT",
+        "topic": "",
+    }
+    pair = {name: combo[name] for name in ("gloves", "knife")}
+    alone = {"id": str(uuid.uuid4()), **pair}
+    report = {"id": str(uuid.uuid4()), "description": "Short"}
+    assert worker.post(combo, "combo") == (201, {"status": "stored"})
+    assert worker.post(report) == (201, {"status": "stored"})
+    assert worker.post(alone, "combo") == (201, {"status": "stored"})
+    assert worker.post({**alone, "knife": "MARK-TEXT"}, "combo")[0] == 422
+
+    inbox = HttpInbox(worker.url, TOKEN)
+    await collector.collect(committed, inbox)
+    by_id = {str(row.id): row for row in await stored(committed)}
+    assert set(by_id) == {combo["id"], alone["id"], report["id"]}
+    saved = by_id[str(combo["id"])]
+    assert (saved.kind, saved.body, saved.contact) == ("combo", text, "MARK-CONTACT")
+    assert saved.details == pair
+    assert (by_id[str(alone["id"])].body, by_id[str(alone["id"])].contact) == ("", None)
+    assert by_id[str(report["id"])].kind == "bug"
+    assert (await inbox.waiting(0)) == {"items": [], "waiting": 0}
+
+    # Criterion 30: the Worker's own output.
+    written = worker.output.read_text()
+    assert written
+    assert "mark" not in written.lower()
 
 
 async def test_a_wrong_token_collects_nothing(committed: AsyncEngine, worker: Worker) -> None:

@@ -23,7 +23,7 @@ describe("the home page's Let's talk section", () => {
     expect(talk().getByRole('link', { name: 'Email us' })).toHaveAttribute('href', 'mailto:contact@combo.skin')
   })
 
-  it('shows Submit a Combo and Report a Bug with an arrow; in a build only Report a Bug opens something', () => {
+  it('shows Submit a Combo and Report a Bug with an arrow, each a button, in a build too', () => {
     vi.stubEnv('DEV', false)
     renderSite('/')
     const rows = talk().getAllByRole('listitem')
@@ -36,12 +36,16 @@ describe("the home page's Let's talk section", () => {
       expect(row.querySelector('[data-arrow]')).toBeInTheDocument()
       expect(row).not.toHaveTextContent(/soon/i)
     }
-    expect(rows[0].querySelector('a, button, [tabindex]')).toBeNull()
-    const button = within(rows[1]).getByRole('button', { name: 'Report a Bug' })
-    expect(button).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(button).toHaveAccessibleDescription('Found something broken? Let us know.')
+    for (const [i, name, line] of [
+      [0, 'Submit a Combo', "Got a great pair? We'd love to feature it."],
+      [1, 'Report a Bug', 'Found something broken? Let us know.'],
+    ] as const) {
+      const button = within(rows[i]).getByRole('button', { name })
+      expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+      expect(button).toHaveAccessibleDescription(line)
+    }
     expect(talk().getAllByRole('link')).toHaveLength(1)
-    expect(talk().getAllByRole('button')).toHaveLength(2)
+    expect(talk().getAllByRole('button')).toHaveLength(3)
   })
 
   it("keeps the rows' buttons over the arrow, which would take the click as it slides on hover", () => {

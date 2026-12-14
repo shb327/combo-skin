@@ -16,7 +16,7 @@ In Counter-Strike 2, players equip cosmetic gloves and knives, each available in
 - **Make your own combo**: the home page's playground shows Sport Gloves | Hedge Maze with Karambit | Vanilla in 3D in its own section, then swaps the gloves or the knife for any finish and changes each one's float and pattern, in the same 3D view (see Combo playground).
 - **See what a combo is** on the home page: ten featured pairs, each a render of the gloves holding the knife, change every 5 s (see Home hero).
 - **Search** gloves and knives by name from the top bar; on a phone, over the whole page.
-- **Report a bug** from the bottom of the home page, without an account (see Report a Bug).
+- **Suggest a combo** or **report a bug** from the bottom of the home page, without an account (see Report a Bug and Submit a Combo).
 - **Read the Terms of Usage, the Privacy Policy and the Credits** at `/terms`, `/privacy` and `/credits` (see Legal pages).
 
 Combos come from the Combo Skin API ([`api/`](../api/README.md)): they are entered in the admin dashboard, and only published combos are shown. The live site has no server: the publish command ([`deploy/`](../deploy/README.md)) builds it with the published combos inside it as static data files and deploys it to Cloudflare Pages (see Publishing). Each card shows the combo's in-game screenshot, drawn by a screenshot worker and watermarked by the API; a combo without one yet, or whose screenshot fails to load, shows the catalog pictures of its gloves and knife instead.
@@ -73,13 +73,13 @@ The last row of the home page opens a form with a description and an optional co
 
 To try it, run the Worker on this machine (`npm run dev:inbox` in `deploy/`): the dev and preview servers send `/api/` there. The Worker accepts the dev server's address, `http://localhost:5173`. Without it, sending fails and the form says so.
 
-## Submit a Combo, not connected
+## Submit a Combo
 
-The form is built and sends nothing yet (spec 038, R28 to R33). On the dev server the Submit a Combo row opens it; in a build the row is text and the form isn't in the bundle, so visitors don't see it.
+The row beside Report a Bug opens a form to suggest gloves and a knife (specs 038 and 039). It sends the pair's slugs, a description and an optional contact to the same inbox (`POST /api/submissions/combo`), and nothing about the browser. Sending, failures, ids and the draft work as in Report a Bug.
 
 - **The form** (`src/components/SubmitCombo.tsx`) is made of the same parts as Report a Bug (`src/forms/`). Its two tiles open the playground's picker in the window.
-- **A pair the site has** gets a notice with a link to it, and the description then asks why to submit it anyway. It's looked up in the data file of the gloves' finish.
-- **To connect it**, send the draft in `deliverCombo` (`src/components/comboSubmission.ts`), show the failures as `ReportBug.tsx` does, and open it in builds too (`TalkSection.tsx`). The Worker, the API and the dashboard need a `combo` kind first, and the Privacy Policy a text for it.
+- **A pair the site has** gets a notice with a link to it, and the description then asks why to submit it anyway. It's looked up in the data file of the gloves' finish. Only the form has this rule: the inbox and the API take a pair without a description.
+- **Nothing is published by itself.** Suggestions wait in the dashboard until the owner resolves them.
 
 ## Screenshots
 
@@ -176,10 +176,11 @@ The link-preview image of a combos page is its best-rated combo's screenshot as 
 The Terms of Usage, the Privacy Policy and the Credits page (spec 023) are data in `src/legal/`, rendered by `src/pages/legal/LegalDocumentView.tsx`.
 
 - **Who runs the site** is one setting, `src/legal/operator.ts`: the name both texts and the footer use, the privacy contact, and `legalIdentity`, `null` until the owner chooses to be named. Setting it to a name and address puts "run by <name>, <address>" in both texts.
-- **The contact address**, `src/contact.ts`, is for partnerships and security reports. Both texts name it, and the home page's last section (`src/components/TalkSection.tsx`, spec 036) opens or copies it without writing it. That section's Submit a Combo leads nowhere until its form exists; Report a Bug opens one (see Report a Bug).
+- **The contact address**, `src/contact.ts`, is for partnerships and security reports. Both texts name it, and the home page's last section (`src/components/TalkSection.tsx`, spec 036) opens or copies it without writing it. Its Submit a Combo and Report a Bug open the site's forms.
 - **Changing a text** needs a new version: add its date and the SHA-256 of its text to `src/legal/updated.json`. The tests fail on a changed text without one, and compare both texts with the wording approved in the spec (`src/legal/fixtures/`).
 - **A new host** in the site's CSP (`deploy/tests/golden/_headers`) fails a test until the Privacy Policy names it (`PRIVACY_HOSTS`).
 - **Pattern guides** on Credits come from `src/data/pattern-guides.json`, written from the pattern groups' sources by the API's `uv run python -m combo_api.patterns export-website`; never edit it by hand. Credits' licence texts match `THIRD_PARTY_NOTICES.md` (a test checks).
+- **Credit for a combo idea.** The Terms promise it to people who ask and give a name. Once the combo is published, add the name they gave to `COMBO_IDEAS_FROM` (`src/legal/credits.ts`), which shows the section on Credits, and only then resolve the suggestion: its contact is deleted 90 days later. Never use an email address as the name; without a name, ask for one. A name that is removed later stays in this repository's history, as the Privacy Policy says.
 - **`/licences.txt`** is written by the build (`scripts/licences.ts`): every npm package with code in the bundle, its version, licence and licence text. The dev server doesn't serve it.
 
 ## Data

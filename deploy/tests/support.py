@@ -498,14 +498,17 @@ class FakeHttp:
 
     def send(self, method: str, url: str, headers: Mapping[str, str] | None = None) -> Response:
         self.requests.append((f"{method} {url}", dict(headers or {})))
-        self.sent.append((method, url))
+        # Asking the inbox whether it takes a form changes nothing anywhere.
+        asks = url in (f"{INBOX_URL}/bug", f"{INBOX_URL}/combo")
+        if not asks:
+            self.sent.append((method, url))
         if method == "HEAD":
             answer = self._get(url, headers)
             return Response(answer.status, b"", answer.headers)
         if url in self.override:
             replaced = self.override[url]
             return replaced() if callable(replaced) else replaced
-        if url == "https://combo.skin/api/submissions/bug":
+        if asks:
             # An empty body from the site's origin: the Worker finds no JSON in it.
             return json_response({"error": "invalid_json"}, 400)
         return self.world.pages_send(method, url)

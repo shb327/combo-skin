@@ -120,7 +120,7 @@ async def test_a_deleted_report_never_comes_back(committed: AsyncEngine) -> None
     inbox.fail["remove"] = InboxError("unreachable")
     await collector.collect(committed, inbox)
     async with AsyncSession(committed) as db:
-        assert await collector.forget(db, uuid.UUID(report["id"]))
+        assert await collector.forget(db, "bug", uuid.UUID(report["id"]))
         await db.commit()
     await collector.collect(committed, inbox)
     assert await stored(committed) == []

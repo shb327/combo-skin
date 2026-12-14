@@ -333,16 +333,18 @@ uv run python -m combo_api.screenshots sweep           # delete them
 
 ## Submissions
 
-What visitors send from the website's forms, today bug reports, waits in the inbox, a small Cloudflare Worker at the site's address (spec 038; [`deploy/README.md`](../deploy/README.md), The inbox). The API collects it when it starts and every 5 minutes, or at once with `POST /admin/reports/collect`:
+What visitors send from the website's forms, bug reports and suggested combos, waits in the inbox, a small Cloudflare Worker at the site's address (specs 038 and 039; [`deploy/README.md`](../deploy/README.md), The inbox). The API collects it when it starts and every 5 minutes, or at once with `POST /admin/submissions/collect`:
 
 1. It asks for the oldest 50, checks each one again, and saves the new ones in PostgreSQL.
 2. Only then it asks the inbox to remove them, and goes on with the next 50.
 
-A report's id is made by the form, so stopping anywhere loses nothing and saves nothing twice. A deleted report leaves its id behind for 100 days, so it can't come back. One the API can't read stays in the inbox and is counted. Only one collection runs at a time, held by a database lock.
+A submission's id is made by the form, so stopping anywhere loses nothing and saves nothing twice. A deleted one leaves its id behind for 100 days, so it can't come back. One the API can't read stays in the inbox and is counted. Only one collection runs at a time, held by a database lock.
 
-Reports are deleted 90 days after they were marked done, and 12 months after they were sent. Without `INBOX_URL` and `INBOX_TOKEN` the API collects nothing, and everything else works.
+A suggested combo is stored with its pair's slugs as they were sent, and matched to the catalog and the combos when it's read. So a pair the catalog doesn't know is kept and shown, also one sent as gloves that is a knife, and `GET /admin/suggestions` always says whether there is a combo of the pair now. Nothing makes a combo from a suggestion.
 
-Nothing of a report is ever logged: the engine hides the values of a failed statement, and the collector logs counts, ids and kinds of error only.
+Submissions are deleted 90 days after they were marked done or resolved, and 12 months after they were sent. Without `INBOX_URL` and `INBOX_TOKEN` the API collects nothing, and everything else works.
+
+Nothing of a submission is ever logged: the engine hides the values of a failed statement, the collector logs counts, ids and kinds of error only, and the Compose stack's PostgreSQL leaves the details of an error, which hold the whole row, out of its log.
 
 ## OpenAPI snapshot
 
@@ -410,9 +412,12 @@ A missing or invalid setting stops startup with an error that names the variable
 | `POST /admin/screenshots/request` | Ask for new screenshots of up to 500 combos (`{"ids": [...]}`); clears their failed attempts. `{"changed": n}` |
 | `GET`, `POST /admin/workers` | List screenshot workers; create one with `{"name"}` (201 with its token, once; 409 `worker_exists`) |
 | `POST /admin/workers/{id}/revoke` | Revoke a worker; 404 `worker_not_found` |
-| `GET /admin/reports` | Bug reports, newest first, 50 at a time: `status` (`new`, the default, `done` or `all`) and `before`, the id of the last one shown. |
-| `GET /admin/reports/summary`, `POST /admin/reports/collect` | How many are new and how collecting goes; collect now (409 `collecting_off` without an inbox) |
-| `PATCH`, `DELETE /admin/reports/{id}` | Mark one done or new again (`{"done": true}`); delete it. 404 `report_not_found` |
+| `GET /admin/reports` | Bug reports, newest first, 50 at a time: `status` (`new`, the default, `in_progress`, `done` or `all`) and `before`, the id of the last one shown. |
+| `PATCH`, `DELETE /admin/reports/{id}` | Set its `status` (`{"status": "in_progress"}`); delete it. 404 `report_not_found` |
+| `GET /admin/suggestions` | Suggested pairs with their messages and the combo there is of each, 50 at a time: `status` (`new`, the default, `resolved` or `all`) and `before`, the `newest` id of the last pair shown. |
+| `POST /admin/suggestions/resolve` | Resolve up to 50 messages, or mark them new again: `{"ids": [...], "resolved": true}` |
+| `DELETE /admin/suggestions/{id}` | Delete one message. 404 `suggestion_not_found` |
+| `GET /admin/submissions/summary`, `POST /admin/submissions/collect` | How many reports and suggested pairs are new and how collecting goes; collect now (409 `collecting_off` without an inbox) |
 | `GET /worker/me`, `POST /worker/jobs/claim`, `PUT /worker/jobs/{job}/screenshot`, `POST /worker/jobs/{job}/fail`, `POST /worker/jobs/{job}/release` | Worker routes, with a worker token (see Screenshots) |
 | `GET /docs`, `GET /openapi.json` | Interactive docs and the schema, unless `DOCS_ENABLED=false`. |
 
@@ -430,7 +435,7 @@ A missing or invalid setting stops startup with an error that names the variable
 | `src/combo_api/combos/` | Combo, knife order and screenshot settings tables, admin and public endpoints, catalog checks, batches, agents |
 | `src/combo_api/admins/` | Admin tables, accounts command, passwords, sessions, rate limits, `require_admin` and login endpoints |
 | `src/combo_api/screenshots/` | Storage (S3 and in memory), screenshot tables, workers and `require_worker`, render inputs and the queue, uploads, images and the watermark logo, admin and worker endpoints, commands |
-| `src/combo_api/submissions/` | Requests to the inbox, the collector and how long submissions are kept, submission tables and the admin endpoints for bug reports |
+| `src/combo_api/submissions/` | Requests to the inbox, the collector and how long submissions are kept, submission tables and the admin endpoints for bug reports and suggested combos |
 | `migrations/` | Alembic environment and revisions |
 | `tests/` | pytest suite |
 | `Dockerfile` | Production image: non-root, runtime dependencies only |

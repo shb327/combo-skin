@@ -18,6 +18,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { ScreenshotsPage } from './pages/ScreenshotsPage'
+import { SuggestionsPage } from './pages/SuggestionsPage'
 import { TypePage } from './pages/TypePage'
 
 /** A page mounted afresh for each path, so its form starts from that path's values. */
@@ -55,6 +56,7 @@ export function App({ api, queryClient }: { api: Api; queryClient: QueryClient }
                 <Route path="combos/:id" element={<ByPath><EditComboPage /></ByPath>} />
                 <Route path="knife-order" element={<KnifeOrderPage />} />
                 <Route path="screenshots" element={<ScreenshotsPage />} />
+                <Route path="suggestions" element={<SuggestionsPage />} />
                 <Route path="reports" element={<ReportsPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>

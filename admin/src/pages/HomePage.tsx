@@ -8,9 +8,6 @@ import { useCatalog, useComboWrites, useCombos, useDraftCount, useFinish, type A
 import type { ScreenshotState } from '../combos/queries'
 import { SECONDARY } from '../combos/styles'
 import { ConfirmDialog, QueryState } from '../combos/ui'
-import { CollectError } from '../reports/CollectError'
-import { newReports } from '../reports/messages'
-import { useReportSummary } from '../reports/queries'
 
 const DIRECTIONS = [
   { to: '/gloves', label: 'By gloves', text: 'Start from a pair of gloves and find the knives that go with it.' },
@@ -88,23 +85,6 @@ function ScreenshotCounts() {
   )
 }
 
-/** How many bug reports are new, and whether collecting them fails. */
-function Reports() {
-  const summary = useReportSummary()
-  return (
-    <div className="mt-6 rounded-lg border border-white/10 p-5">
-      <h2 className="font-semibold">Bug reports</h2>
-      <p className="mt-1 text-sm text-white/70">
-        {summary.data ? newReports(summary.data.new) : summary.error ? "The reports can't be counted." : 'Counting reports…'}
-      </p>
-      {summary.data && <CollectError summary={summary.data} />}
-      <Link to="/reports" className={`${SECONDARY} mt-3 inline-block`}>
-        Read reports
-      </Link>
-    </div>
-  )
-}
-
 export function HomePage() {
   useTitle('Home')
   const api = useApi()
@@ -159,7 +139,6 @@ export function HomePage() {
         ))}
       </ul>
       <Statistics />
-      <Reports />
       <div className="mt-6 rounded-lg border border-white/10 p-5">
         <h2 className="font-semibold">Drafts</h2>
         <p className="mt-1 text-sm text-white/70">

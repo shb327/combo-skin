@@ -1,11 +1,12 @@
 /** A fake of the API for tests: a `fetch` function that routes by method and path, answers
  * with bodies typed from the generated schema, and records every request. Login and session
  * routes, the catalog, combos, agents, the default agent and pattern groups (through
- * `ComboStore`), and bug reports (through `ReportStore`). Usernames, passwords and tokens here are
+ * `ComboStore`), bug reports (through `ReportStore`) and suggested combos
+ * (through `SuggestionStore`). Usernames, passwords and tokens here are
  * placeholders. */
 import type { components } from '../api/schema'
 import { ComboStore, catalogAnswer, type Answer, type Kind } from './fakeCatalog'
-import { ReportStore } from './fakeReports'
+import { ReportStore, SuggestionStore } from './fakeSubmissions'
 
 type AdminSession = components['schemas']['AdminSession']
 type ErrorBody = components['schemas']['Error']
@@ -46,10 +47,13 @@ export type Route =
   | 'POST /admin/workers'
   | 'POST /admin/workers/{id}/revoke'
   | 'GET /admin/reports'
-  | 'GET /admin/reports/summary'
-  | 'POST /admin/reports/collect'
   | 'PATCH /admin/reports/{id}'
   | 'DELETE /admin/reports/{id}'
+  | 'GET /admin/suggestions'
+  | 'POST /admin/suggestions/resolve'
+  | 'DELETE /admin/suggestions/{id}'
+  | 'GET /admin/submissions/summary'
+  | 'POST /admin/submissions/collect'
 
 const FIXED = new Set([
   '/admin/me',
@@ -68,8 +72,10 @@ const FIXED = new Set([
   '/admin/screenshots/request',
   '/admin/workers',
   '/admin/reports',
-  '/admin/reports/summary',
-  '/admin/reports/collect',
+  '/admin/suggestions',
+  '/admin/suggestions/resolve',
+  '/admin/submissions/summary',
+  '/admin/submissions/collect',
   '/gloves',
   '/knives',
 ])
@@ -86,6 +92,9 @@ export function routeOf(method: string, pathname: string): { route: Route; param
   }
   if (parts[0] === 'admin' && parts[1] === 'reports' && parts.length === 3) {
     return { route: `${method} /admin/reports/{id}` as Route, params: [parts[2]] }
+  }
+  if (parts[0] === 'admin' && parts[1] === 'suggestions' && parts.length === 3) {
+    return { route: `${method} /admin/suggestions/{id}` as Route, params: [parts[2]] }
   }
   if ((parts[0] === 'gloves' || parts[0] === 'knives') && parts.length <= 3) {
     const pattern = ['', parts[0], '{type}', '{finish}'].slice(0, parts.length + 1).join('/')
@@ -132,6 +141,7 @@ export class FakeApi {
   username = USERNAME
   store = new ComboStore()
   reports = new ReportStore()
+  suggestions = new SuggestionStore(this.store)
   expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString()
   private tokens = 0
   private queued = new Map<Route, Reply[]>()
@@ -240,6 +250,10 @@ export class FakeApi {
     }
   }
 
+  private summary(): components['schemas']['SubmissionSummary'] {
+    return { reports: this.reports.counts(), suggestions: this.suggestions.counts(), ...this.reports.state }
+  }
+
   private combos(route: Route, body: never, params: string[], query: URLSearchParams): Answer {
     const store = this.store
     const by = this.username
@@ -286,14 +300,20 @@ export class FakeApi {
         return store.revokeWorker(Number(params[0]))
       case 'GET /admin/reports':
         return this.reports.list(query)
-      case 'GET /admin/reports/summary':
-        return [200, this.reports.summary()]
-      case 'POST /admin/reports/collect':
-        return this.reports.collect()
       case 'PATCH /admin/reports/{id}':
         return this.reports.update(params[0], body)
       case 'DELETE /admin/reports/{id}':
         return this.reports.remove(params[0])
+      case 'GET /admin/suggestions':
+        return this.suggestions.list(query)
+      case 'POST /admin/suggestions/resolve':
+        return this.suggestions.resolve(body)
+      case 'DELETE /admin/suggestions/{id}':
+        return this.suggestions.remove(params[0])
+      case 'GET /admin/submissions/summary':
+        return [200, this.summary()]
+      case 'POST /admin/submissions/collect':
+        return this.reports.collect() ? [200, this.summary()] : [409, { detail: 'collecting_off' }]
       default:
         return [404, { detail: 'Not Found' }]
     }

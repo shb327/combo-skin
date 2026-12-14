@@ -722,6 +722,7 @@
               "not_authenticated",
               "origin_not_allowed",
               "report_not_found",
+              "suggestion_not_found",
               "too_large",
               "too_many_attempts",
               "unsupported_media_type",
@@ -1575,6 +1576,55 @@
         "title": "Live",
         "type": "object"
       },
+      "NewestMessage": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "received_at"
+        ],
+        "title": "NewestMessage",
+        "type": "object"
+      },
+      "OwnCombo": {
+        "description": "The owner's combo of a suggested pair.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "unpublished"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "rating"
+        ],
+        "title": "OwnCombo",
+        "type": "object"
+      },
       "PatternGroupOut": {
         "properties": {
           "finish_slug": {
@@ -1813,18 +1863,41 @@
         "title": "Release",
         "type": "object"
       },
-      "ReportDone": {
+      "ReportChange": {
         "additionalProperties": false,
         "properties": {
-          "done": {
-            "title": "Done",
-            "type": "boolean"
+          "status": {
+            "enum": [
+              "new",
+              "in_progress",
+              "done"
+            ],
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
-          "done"
+          "status"
         ],
-        "title": "ReportDone",
+        "title": "ReportChange",
+        "type": "object"
+      },
+      "ReportCounts": {
+        "properties": {
+          "in_progress": {
+            "title": "In Progress",
+            "type": "integer"
+          },
+          "new": {
+            "title": "New",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "new",
+          "in_progress"
+        ],
+        "title": "ReportCounts",
         "type": "object"
       },
       "ReportOut": {
@@ -1848,18 +1921,6 @@
             "title": "Description",
             "type": "string"
           },
-          "done_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Done At"
-          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1880,6 +1941,15 @@
               }
             ]
           },
+          "status": {
+            "enum": [
+              "new",
+              "in_progress",
+              "done"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "window": {
             "anyOf": [
               {
@@ -1899,7 +1969,7 @@
           "screen",
           "window",
           "received_at",
-          "done_at"
+          "status"
         ],
         "title": "ReportOut",
         "type": "object"
@@ -1925,58 +1995,42 @@
         "title": "ReportPage",
         "type": "object"
       },
-      "ReportSummary": {
+      "ResolveRequest": {
+        "additionalProperties": false,
         "properties": {
-          "collecting": {
-            "title": "Collecting",
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          },
+          "resolved": {
+            "title": "Resolved",
             "type": "boolean"
-          },
-          "last_collected_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Collected At"
-          },
-          "last_error": {
-            "anyOf": [
-              {
-                "enum": [
-                  "unreachable",
-                  "refused",
-                  "bad_answer",
-                  "not_saved"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Error"
-          },
-          "new": {
-            "title": "New",
-            "type": "integer"
-          },
-          "unreadable": {
-            "title": "Unreadable",
+          }
+        },
+        "required": [
+          "ids",
+          "resolved"
+        ],
+        "title": "ResolveRequest",
+        "type": "object"
+      },
+      "Resolved": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
             "type": "integer"
           }
         },
         "required": [
-          "new",
-          "collecting",
-          "last_collected_at",
-          "last_error",
-          "unreadable"
+          "changed"
         ],
-        "title": "ReportSummary",
+        "title": "Resolved",
         "type": "object"
       },
       "Screenshot": {
@@ -2222,6 +2276,263 @@
           "screenshot"
         ],
         "title": "Stored",
+        "type": "object"
+      },
+      "SubmissionSummary": {
+        "properties": {
+          "collecting": {
+            "title": "Collecting",
+            "type": "boolean"
+          },
+          "last_collected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Collected At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unreachable",
+                  "refused",
+                  "bad_answer",
+                  "not_saved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "reports": {
+            "$ref": "#/components/schemas/ReportCounts"
+          },
+          "suggestions": {
+            "$ref": "#/components/schemas/SuggestionCounts"
+          },
+          "unreadable": {
+            "title": "Unreadable",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reports",
+          "suggestions",
+          "collecting",
+          "last_collected_at",
+          "last_error",
+          "unreadable"
+        ],
+        "title": "SubmissionSummary",
+        "type": "object"
+      },
+      "SuggestedFinish": {
+        "description": "What a visitor chose, by its slugs as they were sent.",
+        "properties": {
+          "finish_slug": {
+            "title": "Finish Slug",
+            "type": "string"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuggestedItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type_slug": {
+            "title": "Type Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_slug",
+          "finish_slug",
+          "item"
+        ],
+        "title": "SuggestedFinish",
+        "type": "object"
+      },
+      "SuggestedItem": {
+        "description": "A finish of the catalog, as a suggestion shows it.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "fallback_image_url": {
+            "title": "Fallback Image Url",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_name",
+          "display_name",
+          "image_url",
+          "fallback_image_url",
+          "active"
+        ],
+        "title": "SuggestedItem",
+        "type": "object"
+      },
+      "SuggestedPair": {
+        "description": "Everything sent about one pair.",
+        "properties": {
+          "combo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnCombo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "gloves": {
+            "$ref": "#/components/schemas/SuggestedFinish"
+          },
+          "knife": {
+            "$ref": "#/components/schemas/SuggestedFinish"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "newest": {
+            "$ref": "#/components/schemas/NewestMessage"
+          }
+        },
+        "required": [
+          "gloves",
+          "knife",
+          "combo",
+          "count",
+          "newest",
+          "messages"
+        ],
+        "title": "SuggestedPair",
+        "type": "object"
+      },
+      "SuggestionCounts": {
+        "properties": {
+          "new": {
+            "title": "New",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "new"
+        ],
+        "title": "SuggestionCounts",
+        "type": "object"
+      },
+      "SuggestionMessage": {
+        "properties": {
+          "contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "contact",
+          "received_at",
+          "resolved_at"
+        ],
+        "title": "SuggestionMessage",
+        "type": "object"
+      },
+      "SuggestionPage": {
+        "properties": {
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestedPair"
+            },
+            "title": "Pairs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pairs",
+          "more"
+        ],
+        "title": "SuggestionPage",
         "type": "object"
       },
       "TypeDetail": {
@@ -3813,6 +4124,7 @@
               "default": "new",
               "enum": [
                 "new",
+                "in_progress",
                 "done",
                 "all"
               ],
@@ -3906,120 +4218,6 @@
         ]
       }
     },
-    "/admin/reports/collect": {
-      "post": {
-        "description": "Collect from the inbox now. A failure is in the summary, as for a round of the API's\nown.",
-        "operationId": "collect_reports",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReportSummary"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "`not_authenticated`"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "`origin_not_allowed` or `csrf_failed`"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "`collecting_off`"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "`internal_error`"
-          }
-        },
-        "summary": "Collect Reports",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/admin/reports/summary": {
-      "get": {
-        "description": "How many reports are new, and how collecting them goes.",
-        "operationId": "report_summary",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReportSummary"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "`not_authenticated`"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "`origin_not_allowed` or `csrf_failed`"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "`internal_error`"
-          }
-        },
-        "summary": "Report Summary",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
     "/admin/reports/{report_id}": {
       "delete": {
         "description": "Delete a report. Its id alone is kept, so collecting can't bring it back.",
@@ -4097,7 +4295,7 @@
         ]
       },
       "patch": {
-        "description": "Mark a report done, or new again. Done twice keeps the first date.",
+        "description": "Mark a report new, in progress or done. The status it has already keeps its date.",
         "operationId": "update_report",
         "parameters": [
           {
@@ -4115,7 +4313,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReportDone"
+                "$ref": "#/components/schemas/ReportChange"
               }
             }
           },
@@ -4398,6 +4596,375 @@
           }
         },
         "summary": "Request Screenshots",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/submissions/collect": {
+      "post": {
+        "description": "Collect from the inbox now. A failure is in the summary, as for a round of the API's\nown.",
+        "operationId": "collect_submissions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`not_authenticated`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`origin_not_allowed` or `csrf_failed`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`collecting_off`"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`internal_error`"
+          }
+        },
+        "summary": "Collect Submissions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/submissions/summary": {
+      "get": {
+        "description": "How many reports and suggested pairs are new, and how collecting them goes.",
+        "operationId": "submission_summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`not_authenticated`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`origin_not_allowed` or `csrf_failed`"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`internal_error`"
+          }
+        },
+        "summary": "Submission Summary",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/suggestions": {
+      "get": {
+        "description": "Suggested pairs, 50 at a time, the one with the newest message first. A pair is new while\nany of its messages is.",
+        "operationId": "list_suggestions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "new",
+              "enum": [
+                "new",
+                "resolved",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`not_authenticated`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`origin_not_allowed` or `csrf_failed`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`suggestion_not_found`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`internal_error`"
+          }
+        },
+        "summary": "List Suggestions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/suggestions/resolve": {
+      "post": {
+        "description": "Resolve messages, or mark them new again. Those that are so already keep their date, and\nids that are gone are ignored.",
+        "operationId": "resolve_suggestions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resolved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`not_authenticated`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`origin_not_allowed` or `csrf_failed`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`internal_error`"
+          }
+        },
+        "summary": "Resolve Suggestions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/suggestions/{suggestion_id}": {
+      "delete": {
+        "description": "Delete one message. Its id alone is kept, so collecting can't bring it back.",
+        "operationId": "remove_suggestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "suggestion_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Suggestion Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`not_authenticated`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`origin_not_allowed` or `csrf_failed`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`suggestion_not_found`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`internal_error`"
+          }
+        },
+        "summary": "Remove Suggestion",
         "tags": [
           "admin"
         ]

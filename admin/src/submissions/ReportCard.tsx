@@ -1,7 +1,26 @@
 import { SECONDARY } from '../combos/styles'
-import type { Report } from './queries'
+import { when } from './messages'
+import type { Report, ReportStatus } from './queries'
 
-const when = (value: string) => new Date(value).toLocaleString()
+const STATUS: Record<ReportStatus, { label: string; className: string; next: [ReportStatus, string][] }> = {
+  new: {
+    label: 'New',
+    className: 'border-accent text-accent',
+    next: [
+      ['in_progress', 'Mark in progress'],
+      ['done', 'Mark done'],
+    ],
+  },
+  in_progress: {
+    label: 'In progress',
+    className: 'border-amber-300/60 text-amber-300',
+    next: [
+      ['done', 'Mark done'],
+      ['new', 'Mark new'],
+    ],
+  },
+  done: { label: 'Done', className: 'border-white/15 text-white/50', next: [['new', 'Mark new']] },
+}
 
 const size = ({ width, height, scale }: NonNullable<Report['screen']>) =>
   `${width} × ${height}${scale === null || scale === undefined ? '' : `, scale ${scale}`}`
@@ -11,15 +30,15 @@ const size = ({ width, height, scale }: NonNullable<Report['screen']>) =>
 export function ReportCard({
   report,
   busy,
-  onDone,
+  onMark,
   onDelete,
 }: {
   report: Report
   busy: boolean
-  onDone(done: boolean): void
+  onMark(status: ReportStatus): void
   onDelete(): void
 }) {
-  const done = report.done_at !== null
+  const { label, className, next } = STATUS[report.status]
   const facts: [string, string, boolean][] = [
     ['Contact', report.contact ?? 'No contact', report.contact !== null],
     ['Browser', report.browser || 'Not sent', report.browser !== ''],
@@ -30,9 +49,7 @@ export function ReportCard({
     <article className="rounded-lg border border-white/10 p-4">
       <div className="flex flex-wrap items-center gap-3 text-sm text-white/70">
         <time dateTime={report.received_at}>{when(report.received_at)}</time>
-        <span className={`rounded-full border px-2 py-0.5 text-xs ${done ? 'border-white/15 text-white/50' : 'border-accent text-accent'}`}>
-          {done ? 'Done' : 'New'}
-        </span>
+        <span className={`rounded-full border px-2 py-0.5 text-xs ${className}`}>{label}</span>
       </div>
       <p className="mt-3">
         <bdi data-text data-written className="whitespace-pre-wrap wrap-anywhere">
@@ -48,9 +65,11 @@ export function ReportCard({
         ))}
       </dl>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={SECONDARY} disabled={busy} onClick={() => onDone(!done)}>
-          {done ? 'Mark new' : 'Mark done'}
-        </button>
+        {next.map(([status, name]) => (
+          <button key={status} type="button" className={SECONDARY} disabled={busy} onClick={() => onMark(status)}>
+            {name}
+          </button>
+        ))}
         <button type="button" className={SECONDARY} disabled={busy} onClick={onDelete}>
           Delete
         </button>

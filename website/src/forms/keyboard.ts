@@ -17,18 +17,27 @@ function scroller(from: EventTarget | null, contents: HTMLElement): HTMLElement 
 /** Keeps a full-screen window's contents in the space a phone's keyboard leaves. The keyboard
  * covers the page without resizing it, and iOS then moves the whole page under a swipe, whatever
  * its overflow: the contents take the height that is left, where it is, and a swipe that would
- * move the page does nothing. Returns what undoes it. */
+ * move the page does nothing. The field that brought the keyboard up is scrolled into that space:
+ * iOS made room for it before the contents shrank. Returns what undoes it. */
 export function holdAboveKeyboard(contents: HTMLElement): (() => void) | undefined {
   const viewport = window.visualViewport
   if (!viewport) return undefined
   let open = false
   let startY = 0
 
+  const reveal = () => {
+    const field = document.activeElement
+    if (open && field && contents.contains(field)) field.scrollIntoView?.({ block: 'nearest' })
+  }
   const fit = () => {
     // Zooming in makes it smaller too.
     open = viewport.scale === 1 && window.innerHeight - viewport.height > KEYBOARD_MIN
     contents.style.height = open ? `${viewport.height}px` : ''
     contents.style.transform = open && viewport.offsetTop > 0 ? `translateY(${viewport.offsetTop}px)` : ''
+  }
+  const resize = () => {
+    fit()
+    reveal()
   }
   const start = (event: TouchEvent) => {
     startY = event.touches[0].clientY
@@ -41,13 +50,15 @@ export function holdAboveKeyboard(contents: HTMLElement): (() => void) | undefin
   }
 
   fit()
-  viewport.addEventListener('resize', fit)
+  viewport.addEventListener('resize', resize)
   viewport.addEventListener('scroll', fit)
+  contents.addEventListener('focusin', reveal)
   contents.addEventListener('touchstart', start, { passive: true })
   contents.addEventListener('touchmove', hold, { passive: false })
   return () => {
-    viewport.removeEventListener('resize', fit)
+    viewport.removeEventListener('resize', resize)
     viewport.removeEventListener('scroll', fit)
+    contents.removeEventListener('focusin', reveal)
     contents.removeEventListener('touchstart', start)
     contents.removeEventListener('touchmove', hold)
   }

@@ -6,7 +6,8 @@ import { LOGIN_PATH } from '../auth/returnPath'
 import { useSession } from '../auth/useSession'
 import { ConfirmDialog } from '../combos/ui'
 import { useDrafts } from '../combos/useDrafts'
-import { keys, useReportSummary } from '../reports/queries'
+import { collectingFails } from '../submissions/messages'
+import { keys, useSubmissionSummary } from '../submissions/queries'
 import logo from '../logo.svg'
 
 const SECTIONS = [
@@ -14,6 +15,7 @@ const SECTIONS = [
   { to: '/gloves', label: 'By gloves', end: false },
   { to: '/knives', label: 'By knife', end: false },
   { to: '/screenshots', label: 'Screenshots', end: false },
+  { to: '/suggestions', label: 'Suggestions', end: false },
   { to: '/reports', label: 'Reports', end: false },
 ]
 
@@ -34,15 +36,18 @@ export function Layout() {
     setMenuPath(location.pathname)
     setMenuOpen(false)
   }
-  // The number of new reports follows each page that opens.
-  const summary = useReportSummary()
+  // The numbers of new submissions follow each page that opens.
+  const summary = useSubmissionSummary()
   const counted = useRef(location.pathname)
   useEffect(() => {
     if (counted.current === location.pathname) return
     counted.current = location.pathname
     void queryClient.invalidateQueries({ queryKey: keys.summary })
   }, [location.pathname, queryClient])
-  const newReports = summary.data?.new ?? 0
+  const submissions: Record<string, number | undefined> = {
+    '/suggestions': summary.data?.suggestions.new,
+    '/reports': summary.data?.reports.new,
+  }
   const username = state.status === 'active' ? state.session.admin.username : ''
 
   async function onLogout() {
@@ -110,9 +115,14 @@ export function Layout() {
                   }
                 >
                   {section.label}
-                  {section.to === '/reports' && newReports > 0 && (
+                  {Boolean(submissions[section.to]) && (
                     <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-background tabular-nums">
-                      {newReports}
+                      {submissions[section.to]}
+                    </span>
+                  )}
+                  {section.to in submissions && collectingFails(summary.data) && (
+                    <span title="Collecting failed" className="ml-2 font-semibold text-red-300">
+                      !
                     </span>
                   )}
                 </NavLink>
