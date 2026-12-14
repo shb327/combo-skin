@@ -1,6 +1,6 @@
 # 039: Submit a Combo
 
-**Status:** Draft
+**Status:** Approved
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (website, deploy, api, admin)
