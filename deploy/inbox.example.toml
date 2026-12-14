@@ -1,0 +1,17 @@
+# The settings of the inbox, the Worker that takes what visitors send from the site's forms
+# (deploy/README.md, The inbox). Copy this file to deploy/inbox.toml (gitignored) and fill it
+# in. None of these is a secret.
+
+# The Cloudflare account that holds the site (32 hex characters, from the account home).
+account_id = "00000000000000000000000000000000"
+
+# The Worker's name, and the D1 database's name and id.
+worker_name = "your-inbox-worker"
+database_name = "your-inbox-database"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# The site's production origin. The Worker answers on its /api/ and takes reports from it only.
+site_origin = "https://combo.skin"
+
+# The Keychain service name of the Cloudflare token that deploys it (optional; the default).
+token_service = "combo-skin-inbox"

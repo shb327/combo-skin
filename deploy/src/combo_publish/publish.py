@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from combo_publish import images, manifest, pages_api, previews, site, state, wrangler
+from combo_publish import images, inbox, manifest, pages_api, previews, site, state, wrangler
 from combo_publish.app import CommandError, Deps, megabytes
 from combo_publish.bucket import ObjectInfo
 from combo_publish.export import Export, export
@@ -79,6 +79,9 @@ def _publish(
         f"Commit {commit[:12]} ({named}) to {target}{', dry run' if dry_run else ''}: "
         f"{git.subject(commit)}"
     )
+    # A preview is on a pages.dev address, where the forms never work.
+    if not preview:
+        inbox.require(deps.http, settings.site_origin, deps.sleep)
     # A merge deploy can go live while this runs; production must not overwrite it unseen.
     token = None if preview or dry_run else deps.secret(settings.pages_token_service)
     live_before = _live_id(deps, settings, token)

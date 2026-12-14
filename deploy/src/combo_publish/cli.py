@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from datetime import date, datetime
 from pathlib import Path
 
-from combo_publish import backup, check, deploy_code, prune, publish, status
+from combo_publish import backup, check, deploy_code, inbox, prune, publish, status
 from combo_publish.app import CommandError, Deps
 from combo_publish.bucket import R2Bucket
 from combo_publish.console import Console
@@ -62,6 +62,9 @@ def parser() -> argparse.ArgumentParser:
     command.add_argument("--dry-run", action="store_true", help="list what would be deleted")
     command.add_argument("--now", metavar="COMBO_ID", help="delete one combo's images now")
     commands.add_parser("backup", help="dump the database and copy it to the backup bucket")
+    command = commands.add_parser("inbox", help="deploy the Worker behind the site's forms")
+    command.add_argument("--dry-run", action="store_true", help="build it; change nothing")
+    command.add_argument("--check", action="store_true", help="check it answers; change nothing")
     command = commands.add_parser(
         "deploy-code", help="deploy the website's code on the live data (merge deploys)"
     )
@@ -85,6 +88,7 @@ def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
     deps = deps or Deps(
         repo=REPO,
         settings_path=REPO / "deploy" / "publish.toml",
+        inbox_settings_path=REPO / "deploy" / "inbox.toml",
         http=UrlHttp(),
         keychain=MacKeychain(),
         buckets=R2Bucket,
@@ -116,6 +120,8 @@ def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
                 prune.run(deps, dry_run=args.dry_run, now=args.now)
             case "backup":
                 backup.run(deps)
+            case "inbox":
+                inbox.run(deps, dry_run=args.dry_run, check_only=args.check)
     except STOPS as error:
         deps.console.error(
             f"{deps.now().isoformat(timespec='seconds')} {error}"
