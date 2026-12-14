@@ -48,11 +48,6 @@ describe('Report a Bug', () => {
     expect(within(form()).getByRole('heading', { name: 'Report a Bug' })).toBeInTheDocument()
     expect(text()).toBeRequired()
     expect(contact()).not.toBeRequired()
-    const policy = within(form()).getByRole('link', { name: 'Privacy Policy' })
-    // A new tab, so nothing typed is lost.
-    expect(policy).toHaveAttribute('href', '/privacy')
-    expect(policy).toHaveAttribute('target', '_blank')
-    expect(form()).toHaveTextContent('We also get your browser, operating system, and screen and window size.')
   })
 
   // Criterion 2

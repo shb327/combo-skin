@@ -150,14 +150,7 @@ export function ReportBug({ onClose }: { onClose(byKeyboard: boolean): void }) {
             />
           </div>
           <Trap value={draft.topic} onChange={(topic) => bugReport.write({ topic })} />
-          <p className="mt-auto pt-5 text-sm text-white/60">
-            We also get your browser, operating system, and screen and window size. More in the{' '}
-            <a href="/privacy" target="_blank" rel="noopener" className={LINK}>
-              Privacy Policy
-            </a>
-            .
-          </p>
-          <div className="mt-6 flex gap-2 md:justify-end">
+          <div className="mt-auto pt-8 flex gap-2 md:justify-end">
             <button type="button" onClick={(event) => close(event.detail === 0)} className={`${SECONDARY} max-md:hidden`}>
               Cancel
             </button>

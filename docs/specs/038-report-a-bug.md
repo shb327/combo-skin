@@ -50,7 +50,7 @@ Checked in Cloudflare's documentation on 12 December 2026: the Workers free plan
 **The form**
 
 - R1. Report a Bug is a button. The whole row opens the form, and the row keeps its look; keyboard focus shows its hover look. Submit a Combo doesn't change.
-- R2. The form is a window over the page: centred, 600 px wide from 768 px, and filling the screen below. It has What went wrong? and Contact (optional), one line about what else is sent with a link to the Privacy Policy, and Send report. From 768 px it also has Cancel.
+- R2. The form is a window over the page: centred, 600 px wide from 768 px, and filling the screen below. It has What went wrong? and Contact (optional), and Send report. From 768 px it also has Cancel.
 - R3. Only the description is required. Without it, the field is marked, gets the focus and a line under it ("Tell us what went wrong."), and nothing is sent.
 - R4. While it sends, the button says "Sending…" and a second press does nothing.
 - R5. "Thanks, your report is in" shows only after the Worker has confirmed that the report is stored.
@@ -63,7 +63,7 @@ Checked in Cloudflare's documentation on 12 December 2026: the Workers free plan
   | The daily limit, a full inbox, or the hidden field filled in | "We can't take your report here right now. Please email it to contact@combo.skin." |
 
 - R7. Sending the same report again after a failure stores it once, even if the first try did arrive.
-- R8. Close, Cancel, Escape and a click outside the window close it. What was typed is kept in memory for the visit and is there when the form opens again, until it's sent. Leaving or reloading the page with unsent text asks first. The Privacy Policy opens in a new tab.
+- R8. Close, Cancel, Escape and a click outside the window close it. What was typed is kept in memory for the visit and is there when the form opens again, until it's sent. Leaving or reloading the page with unsent text asks first.
 - R9. The form works by keyboard alone. Focus starts in What went wrong?, or on the window's title on touch screens, so the keyboard doesn't open by itself. Focus stays in the window and goes back to the row on closing. Errors and the result are announced to screen readers.
 - R10. On a phone with the keyboard open, every field and the Send button can be scrolled into view, and the page behind doesn't move. Nothing in the window is animated, so reduced motion changes nothing.
 - R11. The form is in the page's main code, so it opens offline too.
@@ -122,7 +122,7 @@ Mac                                        │
 | Where the token lives | On the Worker, a secret that can't be read back. On the Mac, `api/.env`, with the API's other secrets | The Keychain: the API runs in a container and can't read it |
 | Updating the Worker | A new `inbox` command of `combo_publish`, run by the owner, with its own Cloudflare token from the Keychain | Deploying it on merge: CI would need a stronger token. wrangler's login: the repository never uses it |
 | Its settings | A file of its own, `deploy/inbox.toml` (gitignored) | `publish.toml`: the checkout that runs the nightly backup refuses settings it doesn't know, so adding one before the merge would stop the backups |
-| Browser and screen | Sent, and the form says so. The browser's own description (its `User-Agent`), and the size of the screen and the window | Asking for them in the form: it should stay two fields |
+| Browser and screen | Sent; the Privacy Policy says so. The browser's own description (its `User-Agent`), and the size of the screen and the window | Asking for them in the form: it should stay two fields |
 | Backups | Reports are in the nightly dump (owner's choice) | Leaving them out: deleting would be complete at once, but a broken disk would lose them |
 
 ### Names
@@ -413,14 +413,14 @@ None. The owner's approval covers the choices in Design, the limits (R13), how l
 | Criterion | Covered by |
 | --- | --- |
 | 1 | `TalkSection.test.tsx:26`, `ReportBug.test.tsx:45`; `TalkSection.test.tsx:46`; clicks on the arrow, the title, the line and the row's corner in Chrome, at 390, 843, 1160, 1440 and 1980 px |
-| 2 | `ReportBug.test.tsx:62` |
-| 3 | `ReportBug.test.tsx:86` and `:106` |
-| 4 | `ReportBug.test.tsx:134` and `:160` |
-| 5 | `ReportBug.test.tsx:160`, `:176` and `:186` |
-| 6 | `ReportBug.test.tsx:203` |
-| 7 | `ReportBug.test.tsx:223`, `:243` and `:266`; leaving also in Chrome |
-| 8 | `ReportBug.test.tsx:223` and `:280`; the Tab order in Chrome |
-| 9 | Chrome at 390, 768 and 1440 px, with the site's security headers; Safari on an iPhone 17 simulator with the keyboard open, and a report sent from it; `ReportBug.test.tsx:306` |
+| 2 | `ReportBug.test.tsx:57` |
+| 3 | `ReportBug.test.tsx:81` and `:101` |
+| 4 | `ReportBug.test.tsx:129` and `:155` |
+| 5 | `ReportBug.test.tsx:155`, `:171` and `:181` |
+| 6 | `ReportBug.test.tsx:198` |
+| 7 | `ReportBug.test.tsx:218`, `:238` and `:261`; leaving also in Chrome |
+| 8 | `ReportBug.test.tsx:218` and `:275`; the Tab order in Chrome |
+| 9 | Chrome at 390, 768 and 1440 px, with the site's security headers; Safari on an iPhone 17 simulator with the keyboard open, and a report sent from it; `ReportBug.test.tsx:301` |
 | 10 | `focusLook.test.ts`, `inputZoom.test.ts` |
 | 11 | `receive:22` and `:52` |
 | 12 | `receive:73`, `:86`, `:110`, `:114`, `:126` and `:141` |
@@ -454,6 +454,7 @@ Notes:
 - The Worker reads the visitors' limits before it counts what waits, so a program that goes on asking can't use up D1's free reads.
 - The website reaches the inbox through the same client as its data files, which until now could only read (`website/src/api/client.ts`).
 - Both legal versions are dated 14 December 2026. If they go live on another day, change the date in `updated.json` and in `LegalPages.test.tsx`; the hashes stay.
+- 14 December 2026, the owner's choice: the form no longer has a line about what else is sent, with a link to the Privacy Policy. The policy says it, and every page's footer links to it. R2, R8 and the Design row changed with it.
 
 Not checked until the owner runs the steps of Going live: that the Worker's route answers in front of Pages, and that a database tied to the EU is free. The runbook stops at each if it isn't so.
 
