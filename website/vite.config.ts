@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from "@tailwindcss/vite";
 import * as path from "node:path";
-import { devApiOrigin, imageBaseUrl, viewerOrigin } from "./src/api/origin";
+import { devApiOrigin, devInboxOrigin, imageBaseUrl, viewerOrigin } from "./src/api/origin";
 import { refuseRemovedSettings } from "./scripts/removedSettings";
 import { licencesPlugin } from "./scripts/licences";
 import { dataProxy } from "./src/api/devData";
@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
   })
   // The local API that answers /data/ on the dev and preview servers. Fails, naming the variable.
   const api = devApiOrigin(process.env.DEV_API_BASE_URL ?? env.DEV_API_BASE_URL)
+  // The local inbox Worker that answers /api/ there (deploy/inbox).
+  const inbox = { '/api/': devInboxOrigin(process.env.DEV_INBOX_URL ?? env.DEV_INBOX_URL) }
   // Fails, naming VITE_IMAGE_BASE_URL, our bucket of screenshots and catalog pictures.
   const images = imageBaseUrl(process.env.VITE_IMAGE_BASE_URL ?? env.VITE_IMAGE_BASE_URL)
   // And for VITE_VIEWER_ORIGIN, the 3D viewer shown by "View in 3D".
@@ -50,6 +52,10 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       allowedHosts,
+      proxy: inbox,
+    },
+    preview: {
+      proxy: inbox,
     },
     build: {
       // Every asset is a file: the CSP allows no data: images or fonts.

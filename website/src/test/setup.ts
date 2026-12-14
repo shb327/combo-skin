@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { unstubBrowser } from './viewer'
+import { bugReport } from '@/components/bugReport'
 import { forgetWebGL2 } from '@/viewer/webgl'
 
 // jsdom's dialog has no `showModal` or `close`: stand-ins that keep `open` and, as browsers do,
@@ -36,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   forgetWebGL2()
+  bugReport.reset()
   unstubBrowser()
   vi.unstubAllGlobals()
 })

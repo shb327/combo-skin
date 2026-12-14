@@ -1,7 +1,8 @@
 /** The only module that talks to the network. The site reads its published combos from static
  * data files on its own origin, deployed with it: `/data/<kind>/<type>/<finish>.json` (the
  * combos of one finish) and `/data/combo-counts.json`. GET requests without credentials, and
- * none outside `/data/` on the site's origin. */
+ * none outside `/data/` on the site's origin. The forms send to the inbox Worker, on the same
+ * origin: one POST to `/api/submissions/<form>` (spec 038). */
 import type { components } from './schema'
 
 export type PublicCombo = components['schemas']['PublicCombo']
@@ -28,6 +29,29 @@ export class OutsideOriginError extends Error {
   }
 }
 
+/** The site's forms. */
+export type FormKind = 'bug'
+
+/** Why a form was not taken: the visitor's own limit, an inbox that takes none now, or anything
+ * else, from no connection to an answer that isn't the inbox's. */
+export type SubmitFailure = 'visitor_limit' | 'closed' | 'not_sent'
+
+export class SubmitError extends Error {
+  readonly reason: SubmitFailure
+
+  constructor(reason: SubmitFailure) {
+    super(`Not submitted: ${reason}`)
+    this.name = 'SubmitError'
+    this.reason = reason
+  }
+}
+
+/** How long a form waits for the inbox's answer. */
+const SUBMIT_MS = 15_000
+
+/** The inbox's errors that mean "not here, not now": another try would change nothing. */
+const CLOSED = new Set(['daily_limit', 'inbox_full', 'refused'])
+
 export interface ApiOptions {
   /** The site's own origin, `window.location.origin` in the browser. */
   baseUrl: string
@@ -40,6 +64,9 @@ export interface Api {
   finishCombos(kind: Kind, type: string, finish: string, signal?: AbortSignal): Promise<PublicCombo[]>
   /** The published combo count of every finish that has combos. */
   comboCounts(signal?: AbortSignal): Promise<ComboCounts>
+  /** Sends a form. Returns only once the inbox says it's stored; throws `SubmitError` for
+   * anything else. */
+  submit(kind: FormKind, body: Record<string, unknown>): Promise<void>
 }
 
 /** A type or finish slug, as in the catalog and the site's URLs. */
@@ -97,7 +124,45 @@ export function createApi({ baseUrl, fetch: fetchImpl }: ApiOptions): Api {
     }
   }
 
+  async function post(path: string, body: unknown): Promise<void> {
+    const abort = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        abort.abort()
+        reject(new SubmitError('not_sent'))
+      }, SUBMIT_MS)
+    })
+    const answer = async () => {
+      const response = await send(
+        new Request(`${origin}${path}`, {
+          method: 'POST',
+          credentials: 'omit',
+          redirect: 'error',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: abort.signal,
+        }),
+      )
+      // Pages answers here too, with a page, where the inbox doesn't: only its own words count.
+      const said: unknown = await response.json()
+      if (response.status === 201 && isObject(said) && said.status === 'stored') return
+      const error = isObject(said) ? said.error : undefined
+      if (error === 'visitor_limit') throw new SubmitError('visitor_limit')
+      throw new SubmitError(typeof error === 'string' && CLOSED.has(error) ? 'closed' : 'not_sent')
+    }
+    try {
+      await Promise.race([answer(), late])
+    } catch (error) {
+      throw error instanceof SubmitError ? error : new SubmitError('not_sent')
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   return {
+    submit: (kind, body) => post(`/api/submissions/${kind}`, body),
+
     async finishCombos(kind, type, finish, signal) {
       if (!SLUG.test(type) || !SLUG.test(finish)) throw new ApiError('not_found')
       const data = await read(`${kind}/${type}/${finish}.json`, signal)

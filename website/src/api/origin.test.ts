@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_DEV_API_ORIGIN,
+  DEFAULT_DEV_INBOX_ORIGIN,
   DEFAULT_IMAGE_BASE_URL,
   DEFAULT_VIEWER_ORIGIN,
   checkDevApiOrigin,
   checkImageBaseUrl,
   checkViewerOrigin,
   devApiOrigin,
+  devInboxOrigin,
   imageBaseUrl,
   viewerOrigin,
 } from './origin'
@@ -110,5 +112,18 @@ describe('checkViewerOrigin', () => {
 
   it('still allows plain http on 127.0.0.1 for the viewer only', () => {
     expect(() => checkDevApiOrigin('http://127.0.0.1:8000')).toThrow(/DEV_API_BASE_URL/)
+  })
+})
+
+describe('devInboxOrigin', () => {
+  it('is the local Worker unless it is set', () => {
+    expect(devInboxOrigin(undefined)).toBe(DEFAULT_DEV_INBOX_ORIGIN)
+    expect(devInboxOrigin('')).toBe(DEFAULT_DEV_INBOX_ORIGIN)
+    expect(devInboxOrigin('http://localhost:8737')).toBe('http://localhost:8737')
+  })
+
+  it('refuses anything but an origin, naming the variable', () => {
+    for (const value of ['http://localhost:8787/', 'localhost:8787', 'http://inbox.example.com'])
+      expect(() => devInboxOrigin(value)).toThrow(/DEV_INBOX_URL/)
   })
 })

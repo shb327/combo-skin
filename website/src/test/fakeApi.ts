@@ -23,6 +23,17 @@ export interface Recorded {
   redirect: RequestRedirect
 }
 
+/** A form's request: where it went, its content type, and its body. */
+export interface Sent {
+  url: string
+  type: string | null
+  body: Record<string, unknown>
+}
+
+/** What the inbox Worker answers once a report is stored, and when it refuses one. */
+export const stored = () => json({ status: 'stored' }, 201)
+export const refused = (status: number, error: string) => json({ error }, status)
+
 /** A queued answer: a response, one still to come, or `'network-error'` for a request that never
  * gets one. */
 export type Reply = Response | Promise<Response> | 'network-error'
@@ -63,6 +74,8 @@ export function deferred(): { reply: Promise<Response>; resolve: (response: Resp
 export interface FakeApi {
   fetch: (request: Request) => Promise<Response>
   requests: Recorded[]
+  /** What the forms sent: every POST, also in `requests`. */
+  sent: Sent[]
   /** Each request's abort signal, in the order of `requests`. */
   signals: AbortSignal[]
   /** Answers for the next requests, in order, before any `combos` set for their path. */
@@ -76,6 +89,7 @@ export interface FakeApi {
 
 export function fakeApi(): FakeApi {
   const requests: Recorded[] = []
+  const sent: Sent[] = []
   const signals: AbortSignal[] = []
   const queue: Reply[] = []
   const byPath = new Map<string, PublicCombo[]>()
@@ -83,6 +97,7 @@ export function fakeApi(): FakeApi {
 
   return {
     requests,
+    sent,
     signals,
     reply: (...replies) => queue.push(...replies),
     combos: (page, combos) => byPath.set(dataPath(page), combos),
@@ -93,6 +108,9 @@ export function fakeApi(): FakeApi {
       const { url, method, credentials, redirect } = request
       requests.push({ url, method, credentials, redirect })
       signals.push(request.signal)
+      if (method === 'POST') {
+        sent.push({ url, type: request.headers.get('Content-Type'), body: await request.clone().json() })
+      }
       const next = queue.shift()
       if (next === 'network-error') throw new TypeError('Failed to fetch')
       if (next) return next

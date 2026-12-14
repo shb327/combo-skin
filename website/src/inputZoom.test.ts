@@ -9,11 +9,12 @@ const sources = import.meta.glob(['./**/*.tsx', '!./**/*.test.tsx'], {
 describe('text fields', () => {
   it('have 16 px text on phones, where iOS Safari zooms in on a smaller field', () => {
     const fields = Object.entries(sources).flatMap(([file, text]) =>
-      (text.match(/<input\b[\s\S]*?\/>/g) ?? [])
-        .filter((input) => !/type="range"/.test(input))
-        .map((input) => ({ file, classes: input.match(/className="([^"]*)"/)?.[1].split(' ') ?? [] })),
+      (text.match(/<(?:input|textarea)\b[\s\S]*?\/>/g) ?? [])
+        // A slider, and the forms' hidden field, which nobody types in.
+        .filter((input) => !/type="range"|name="topic"/.test(input))
+        .map((input) => ({ file, classes: input.match(/className=(?:"|\{`)([^"`]*)["`]/)?.[1].split(' ') ?? [] })),
     )
-    expect(fields).toHaveLength(5)
+    expect(fields).toHaveLength(7)
     for (const { file, classes } of fields) {
       expect(classes, file).toContain('text-base')
       // From 768 px wide and 500 px tall, any size.

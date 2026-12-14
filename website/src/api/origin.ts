@@ -6,6 +6,9 @@
 
 /** The local API the dev and preview servers read `/data/` from. Never in the bundle. */
 export const DEFAULT_DEV_API_ORIGIN = 'http://localhost:8000'
+/** The inbox Worker on this machine, where the dev and preview servers send `/api/`. Never in the
+ * bundle. */
+export const DEFAULT_DEV_INBOX_ORIGIN = 'http://localhost:8787'
 /** The public bucket of the Compose stack's local storage service (path-style). */
 export const DEFAULT_IMAGE_BASE_URL = 'http://localhost:9000/local-images'
 /** The viewer's local production build (`vite preview` in the viewer project). */
@@ -69,6 +72,11 @@ export function checkViewerOrigin(value: string): string {
 /** The configured origin, or the local API when the variable is unset or empty. */
 export function devApiOrigin(value: string | undefined): string {
   return value ? checkDevApiOrigin(value) : DEFAULT_DEV_API_ORIGIN
+}
+
+/** The configured inbox, or the local Worker when the variable is unset or empty. */
+export function devInboxOrigin(value: string | undefined): string {
+  return value ? checkOrigin('DEV_INBOX_URL', 'http://localhost:8787', value) : DEFAULT_DEV_INBOX_ORIGIN
 }
 
 /** The configured image base URL, or the local bucket when unset or empty. */
