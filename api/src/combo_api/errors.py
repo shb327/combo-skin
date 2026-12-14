@@ -6,6 +6,7 @@ from typing import Literal
 
 ErrorCode = Literal[
     "claim_expired",
+    "collecting_off",
     "combo_exists",
     "combo_not_found",
     "combo_published",
@@ -17,6 +18,7 @@ ErrorCode = Literal[
     "job_not_found",
     "not_authenticated",
     "origin_not_allowed",
+    "report_not_found",
     "too_large",
     "too_many_attempts",
     "unsupported_media_type",

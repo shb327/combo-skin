@@ -16,6 +16,7 @@ import { HomePage } from './pages/HomePage'
 import { KnifeOrderPage } from './pages/KnifeOrderPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ReportsPage } from './pages/ReportsPage'
 import { ScreenshotsPage } from './pages/ScreenshotsPage'
 import { TypePage } from './pages/TypePage'
 
@@ -54,6 +55,7 @@ export function App({ api, queryClient }: { api: Api; queryClient: QueryClient }
                 <Route path="combos/:id" element={<ByPath><EditComboPage /></ByPath>} />
                 <Route path="knife-order" element={<KnifeOrderPage />} />
                 <Route path="screenshots" element={<ScreenshotsPage />} />
+                <Route path="reports" element={<ReportsPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

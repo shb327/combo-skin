@@ -92,15 +92,19 @@ export function Picker({
   side,
   current,
   focusSearch,
+  fills = false,
   cannotDraw,
   onChoose,
   onClose,
 }: {
   side: Side
-  current: Pick
+  /** What is chosen now, if anything. */
+  current: Pick | null
   /** Put the focus in the search on opening; not on touch-first devices, where it would bring
    * up the on-screen keyboard over the grid. */
   focusSearch: boolean
+  /** It takes the whole of its box, a form's window, instead of its side of the view. */
+  fills?: boolean
   cannotDraw(pick: Pick): boolean
   onChoose(pick: Pick): void
   onClose(): void
@@ -110,7 +114,7 @@ export function Picker({
   const labels = LABELS[side]
   const [query, setQuery] = useState('')
   // The current type's finishes first; typing searches every type.
-  const [filter, setFilter] = useState<string | null>(current.type)
+  const [filter, setFilter] = useState<string | null>(current?.type ?? null)
   const panel = useRef<HTMLElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const chips = useRef<HTMLDivElement>(null)
@@ -129,11 +133,14 @@ export function Picker({
     const row = chips.current
     const chosen = row?.querySelector('[aria-pressed="true"]')
     if (!row || !chosen) return
-    row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - 8
+    // As far from the edge as the first type is.
+    const inset = parseFloat(getComputedStyle(row).paddingLeft) || 0
+    row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - inset
   }, [])
 
   // A press anywhere else in the window closes it; the choice buttons toggle it themselves.
   useEffect(() => {
+    if (fills) return
     const onDown = (event: PointerEvent) => {
       const target = event.target as Element | null
       if (!target || panel.current?.contains(target) || target.closest?.('[data-chooser]')) return
@@ -141,7 +148,7 @@ export function Picker({
     }
     document.addEventListener('pointerdown', onDown)
     return () => document.removeEventListener('pointerdown', onDown)
-  }, [])
+  }, [fills])
 
   const matches = matcher(query)
   const shown = types
@@ -195,11 +202,13 @@ export function Picker({
       tabIndex={-1}
       onKeyDown={onKeyDown}
       className={
-        'absolute inset-0 z-10 flex flex-col bg-background/95 max-md:bg-background max-md:rounded-lg backdrop-blur-sm focus:outline-none ' +
-        (side === 'gloves'
-          ? 'roomy:right-auto roomy:border-r roomy:border-white/10'
-          : 'roomy:left-auto roomy:border-l roomy:border-white/10') +
-        ' roomy:w-[min(52rem,85%)]'
+        'absolute inset-0 z-10 flex flex-col focus:outline-none ' +
+        (fills
+          ? 'px-2 md:px-6 md:pt-4 md:pb-6'
+          : 'bg-background/95 max-md:bg-background max-md:rounded-lg backdrop-blur-sm roomy:w-[min(52rem,85%)] ' +
+            (side === 'gloves'
+              ? 'roomy:right-auto roomy:border-r roomy:border-white/10'
+              : 'roomy:left-auto roomy:border-l roomy:border-white/10'))
       }
     >
       <div className="flex items-center gap-2 px-2 pt-2">
@@ -225,7 +234,16 @@ export function Picker({
           className="w-full min-h-11 roomy:min-h-9 px-3 rounded-lg bg-white/10 text-white text-base roomy:text-sm placeholder:text-white/40 hover:bg-white/15 focus:bg-white/15 focus:outline-none"
         />
       </div>
-      <div ref={chips} role="group" aria-label="Types" className="flex gap-1.5 overflow-x-auto px-2 py-2 shrink-0">
+      {/* From one edge of the picker to the other: the padding scrolls away with the first type. */}
+      <div
+        ref={chips}
+        role="group"
+        aria-label="Types"
+        className={
+          'flex gap-1.5 overflow-x-auto py-2 shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ' +
+          (fills ? '-mx-2 px-4 md:-mx-6 md:px-8' : 'px-2')
+        }
+      >
         {chip(null, 'All')}
         {types.map((type) => chip(type.id, type.name))}
       </div>
@@ -234,7 +252,7 @@ export function Picker({
       ) : (
         <ul className="grid grid-cols-2 roomy:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-1.5 content-start overflow-y-auto px-2 pb-2 min-h-0 flex-1">
           {shown.map((option) => {
-            const chosen = samePick(option.pick, current)
+            const chosen = current !== null && samePick(option.pick, current)
             const unavailable = cannotDraw(option.pick)
             return (
               <li key={`${option.pick.type}.${option.pick.finish}`}>

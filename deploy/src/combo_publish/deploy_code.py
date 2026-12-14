@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from combo_publish import images, pages_api, site, wrangler
+from combo_publish import images, inbox, pages_api, site, wrangler
 from combo_publish.app import CommandError, Deps, megabytes
 from combo_publish.export import (
     COUNTS_FILE,
@@ -240,6 +240,7 @@ def build(deps: Deps, *, ref: str | None, out: Path | None, dry_run: bool) -> No
         f"Live data: {combos} combos, data {manifest.data_version[:12]}, exported "
         f"{manifest.exported_at} with commit {manifest.exported_with[:12]}",
     )
+    inbox.require(deps.http, manifest.origins.site_origin, deps.sleep)
 
     with deps.workdir() as work:
         source = work / "source"

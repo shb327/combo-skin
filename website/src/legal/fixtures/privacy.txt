@@ -2,7 +2,7 @@ Privacy Policy
 
 In short
 
-Combo Skin has no accounts, no forms, no ads and no cookies, and doesn't sell or share data for advertising. Like every website, the services that deliver it see your IP address when you visit. If you email us, we have what you send. This policy explains each of these: what, why, on what legal basis and for how long.
+Combo Skin has no accounts, no ads and no cookies, and doesn't sell or share data for advertising. Like every website, the services that deliver it see your IP address when you visit. If you report a bug or email us, we have what you send. This policy explains each of these: what, why, on what legal basis and for how long.
 
 Who is responsible
 
@@ -34,6 +34,17 @@ We show our own copies of the game's item pictures. If one of ours fails to load
 - Legal basis: our legitimate interest in showing complete pages (Article 6(1)(f) GDPR).
 - Who decides: Valve, as an independent controller, under its own privacy policy. We receive nothing from it.
 
+When you report a bug
+
+If you send the Report a Bug form, we receive your description, your contact if you add one, the date and time, what your browser reports about itself (its name, version and operating system), and the size of your screen and browser window.
+
+- Why: to find and fix the problem, and to write to you about it if you left a contact.
+- Legal basis: our legitimate interest in fixing the site and answering messages sent to us (Article 6(1)(f) GDPR).
+- How long: Cloudflare stores the report until our own computer collects it, for at most 90 days, and can restore it for 7 days after that. We then keep it until 90 days after we've dealt with it, and no longer than 12 months after you sent it; our computer deletes it the next time it's on. Copies in our database backups are deleted within 12 months after that.
+- Your IP address isn't stored with the report. To limit how many reports one visitor can send, we turn it into a code that nobody can turn back without our key, and delete the code within two days. Cloudflare can restore it for 7 days after that. The legal basis is our legitimate interest in protecting the form from abuse (Article 6(1)(f) GDPR).
+
+Sending a report is up to you; nothing on the site needs it. Please don't put passwords, sensitive information or anyone else's personal data in it.
+
 When you email us
 
 If you write to contact@combo.skin or privacy@combo.skin, we receive your email address, your name if you include it, your message and anything you attach.
@@ -55,7 +66,7 @@ Your browser also keeps its usual cache of the files it downloaded, such as pict
 
 Who receives data
 
-- Cloudflare, Inc. delivers the site, the images and the 3D viewer, and runs Web Analytics, as our processor under its Data Processing Addendum, which is part of our agreement with Cloudflare. Cloudflare has servers around the world, and a request is usually handled at the one nearest you. Cloudflare publishes the list of its own sub-processors.
+- Cloudflare, Inc. delivers the site, the images and the 3D viewer, receives bug reports and stores them in the European Union until we collect them, stores our database backups, and runs Web Analytics, as our processor under its Data Processing Addendum, which is part of our agreement with Cloudflare. Cloudflare has servers around the world, and a request is usually handled at the one nearest you. Cloudflare publishes the list of its own sub-processors.
 - Cloudflare also receives the email you send to our combo.skin addresses and forwards it to our mailbox (Cloudflare Email Routing), as our processor.
 - Google provides that mailbox (Gmail). For now it's a personal Gmail account, so Google handles the email in it under its own terms and privacy policy, not under a processing agreement with us. For accounts in the EEA, that's Google Ireland Limited. We'll move to a mailbox with a processing agreement before Combo Skin earns anything.
 - Valve Corporation receives your request when a picture loads from Steam's image server, as an independent controller (see Pictures from Steam).
@@ -64,13 +75,13 @@ We don't sell personal data, don't share it for advertising and don't give it to
 
 Data outside the European Economic Area
 
-Cloudflare is based in the United States and may handle a request, or store our images, outside the EEA. It is certified under the EU-US Data Privacy Framework, which the European Commission has found to give adequate protection, and its Data Processing Addendum includes the European Commission's Standard Contractual Clauses as well, should the Framework lapse. You can ask us for a copy of these safeguards. Google may handle email in the mailbox outside the EEA, under its own terms and safeguards. Valve, also in the United States, handles the picture requests under its own policy.
+Cloudflare is based in the United States and may handle a request, or store our images and database backups, outside the EEA. It is certified under the EU-US Data Privacy Framework, which the European Commission has found to give adequate protection, and its Data Processing Addendum includes the European Commission's Standard Contractual Clauses as well, should the Framework lapse. You can ask us for a copy of these safeguards. Google may handle email in the mailbox outside the EEA, under its own terms and safeguards. Valve, also in the United States, handles the picture requests under its own policy.
 
 Your rights
 
 You have the right to ask us for access to your personal data and a copy of it, to correct it, to delete it, to restrict how we use it, and, where it applies, to receive it in a portable form. You can object at any time to processing based on our legitimate interests, and we'll stop unless we have compelling reasons. To use any of these rights, email privacy@combo.skin. We'll answer within one month.
 
-We keep no request logs and can't tell who a visitor is from the statistics, so we usually can't find data about a visit. If you tell us the email address you wrote from, we can find your emails.
+We keep no request logs and can't tell who a visitor is from the statistics, so we usually can't find data about a visit. If you tell us the email address you wrote from, we can find your emails. If you tell us the contact you gave in a bug report, or what you wrote and roughly when, we can find the report. When we delete a report, copies stay in our backups until those expire; we use backups only to restore our data.
 
 You also have the right to complain to the Polish data protection authority: the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych, uodo.gov.pl), or to the authority in the EU country where you live or work.
 
@@ -80,7 +91,7 @@ We don't make decisions about anyone by automated means, and we don't profile vi
 
 Children
 
-Combo Skin is meant for people aged 16 and over. If you're younger, please don't email us. If we learn we've received an email from someone under 16, we'll delete it.
+Combo Skin is meant for people aged 16 and over. If you're younger, please don't email us or send a bug report. If we learn we've received an email or a report from someone under 16, we'll delete it.
 
 Changes to this policy
 

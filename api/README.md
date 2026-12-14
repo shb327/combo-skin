@@ -65,7 +65,7 @@ cd api
 uv run pytest
 ```
 
-If the database or the storage service is not running, their tests fail rather than skip.
+If the database or the storage service is not running, their tests fail rather than skip. `tests/submissions/test_whole_path.py` also runs the inbox Worker on this machine, with the pinned wrangler of `deploy/` (`npm ci` there); without it, that file is skipped, except in the `inbox` workflow.
 
 ## Lint and type check
 
@@ -331,6 +331,19 @@ uv run python -m combo_api.screenshots sweep           # delete them
 
 `init` sets the bucket policy through the S3 API, so it works the same on any S3 service; it refuses an originals bucket with a policy. `rebuild` gives every screenshot a new version id with the current watermark and deletes its old versions after each commit; originals are untouched, and one that is missing or cannot be decoded is reported and skipped (exit 1). `sweep` only looks at keys under `combos/`. Every screenshot event is logged by the `combo_api.screenshots` logger; tokens and storage credentials never are.
 
+## Submissions
+
+What visitors send from the website's forms, today bug reports, waits in the inbox, a small Cloudflare Worker at the site's address (spec 038; [`deploy/README.md`](../deploy/README.md), The inbox). The API collects it when it starts and every 5 minutes, or at once with `POST /admin/reports/collect`:
+
+1. It asks for the oldest 50, checks each one again, and saves the new ones in PostgreSQL.
+2. Only then it asks the inbox to remove them, and goes on with the next 50.
+
+A report's id is made by the form, so stopping anywhere loses nothing and saves nothing twice. A deleted report leaves its id behind for 100 days, so it can't come back. One the API can't read stays in the inbox and is counted. Only one collection runs at a time, held by a database lock.
+
+Reports are deleted 90 days after they were marked done, and 12 months after they were sent. Without `INBOX_URL` and `INBOX_TOKEN` the API collects nothing, and everything else works.
+
+Nothing of a report is ever logged: the engine hides the values of a failed statement, and the collector logs counts, ids and kinds of error only.
+
 ## OpenAPI snapshot
 
 `openapi.json` is a committed copy of the API schema, used to generate TypeScript types for the website and admin. After changing any route, regenerate it from `api/`:
@@ -366,6 +379,8 @@ Settings come from environment variables. For local use they are read from `api/
 | `STORAGE_ORIGINALS_BUCKET` | yes | | The bucket for originals; never public. |
 | `STORAGE_PUBLIC_BUCKET` | yes | | The bucket for public versions. Must differ from the originals bucket. |
 | `IMAGE_BASE_URL` | yes | | The public bucket's base URL; image URLs are this plus the key. `https`, or plain http on `localhost`; an optional path (path-style locally), no query. |
+| `INBOX_URL` | no | empty | The inbox's origin: the site's own, `https`, or plain http on `localhost` or `host.docker.internal` in development. Set with `INBOX_TOKEN` or not at all. |
+| `INBOX_TOKEN` | no | empty | The token that lists and removes what waits in the inbox, the same as the Worker's secret `COLLECT_TOKEN`; at least 32 characters. Never logged. |
 
 A missing or invalid setting stops startup with an error that names the variable but never shows its value.
 
@@ -395,6 +410,9 @@ A missing or invalid setting stops startup with an error that names the variable
 | `POST /admin/screenshots/request` | Ask for new screenshots of up to 500 combos (`{"ids": [...]}`); clears their failed attempts. `{"changed": n}` |
 | `GET`, `POST /admin/workers` | List screenshot workers; create one with `{"name"}` (201 with its token, once; 409 `worker_exists`) |
 | `POST /admin/workers/{id}/revoke` | Revoke a worker; 404 `worker_not_found` |
+| `GET /admin/reports` | Bug reports, newest first, 50 at a time: `status` (`new`, the default, `done` or `all`) and `before`, the id of the last one shown. |
+| `GET /admin/reports/summary`, `POST /admin/reports/collect` | How many are new and how collecting goes; collect now (409 `collecting_off` without an inbox) |
+| `PATCH`, `DELETE /admin/reports/{id}` | Mark one done or new again (`{"done": true}`); delete it. 404 `report_not_found` |
 | `GET /worker/me`, `POST /worker/jobs/claim`, `PUT /worker/jobs/{job}/screenshot`, `POST /worker/jobs/{job}/fail`, `POST /worker/jobs/{job}/release` | Worker routes, with a worker token (see Screenshots) |
 | `GET /docs`, `GET /openapi.json` | Interactive docs and the schema, unless `DOCS_ENABLED=false`. |
 
@@ -412,6 +430,7 @@ A missing or invalid setting stops startup with an error that names the variable
 | `src/combo_api/combos/` | Combo, knife order and screenshot settings tables, admin and public endpoints, catalog checks, batches, agents |
 | `src/combo_api/admins/` | Admin tables, accounts command, passwords, sessions, rate limits, `require_admin` and login endpoints |
 | `src/combo_api/screenshots/` | Storage (S3 and in memory), screenshot tables, workers and `require_worker`, render inputs and the queue, uploads, images and the watermark logo, admin and worker endpoints, commands |
+| `src/combo_api/submissions/` | Requests to the inbox, the collector and how long submissions are kept, submission tables and the admin endpoints for bug reports |
 | `migrations/` | Alembic environment and revisions |
 | `tests/` | pytest suite |
 | `Dockerfile` | Production image: non-root, runtime dependencies only |

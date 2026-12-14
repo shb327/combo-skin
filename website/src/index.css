@@ -32,6 +32,10 @@
 @theme {
   --color-background: #0A0A0C;
   --color-accent: #00DE12;
+  /* What is wrong in a form. */
+  --color-problem: #FF7A7A;
+  /* What a form points out, which is not wrong. */
+  --color-notice: #FFC857;
   /* 1440 px: the home hero's full-size panel. A named breakpoint, so it sorts after md, lg and xl. */
   --breakpoint-wide: 90rem;
 }
@@ -86,6 +90,15 @@ body {
     visibility: hidden;
   }
   html.viewer-open .viewer-window {
+    visibility: visible;
+  }
+}
+/* The same behind a form, which fills the screen below 768 px. */
+@media (width < 768px) {
+  html.form-open #root {
+    visibility: hidden;
+  }
+  html.form-open .form-window {
     visibility: visible;
   }
 }

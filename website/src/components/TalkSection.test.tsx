@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderSite } from '@/test/render'
 
 const talk = () => within(screen.getByRole('region', { name: "Want to work together? Let's talk" }))
-const copyButton = () => talk().getByRole('button')
+const copyButton = () => talk().getAllByRole('button')[0]
 
 /** jsdom has no clipboard: `writeText` stands in, and undefined leaves the browser without one. */
 function stubClipboard(writeText?: (text: string) => Promise<void>) {
@@ -23,7 +23,8 @@ describe("the home page's Let's talk section", () => {
     expect(talk().getByRole('link', { name: 'Email us' })).toHaveAttribute('href', 'mailto:contact@combo.skin')
   })
 
-  it('shows Submit a Combo and Report a Bug with an arrow, which lead nowhere yet', () => {
+  it('shows Submit a Combo and Report a Bug with an arrow; in a build only Report a Bug opens something', () => {
+    vi.stubEnv('DEV', false)
     renderSite('/')
     const rows = talk().getAllByRole('listitem')
     expect(rows).toHaveLength(2)
@@ -34,10 +35,21 @@ describe("the home page's Let's talk section", () => {
     for (const row of rows) {
       expect(row.querySelector('[data-arrow]')).toBeInTheDocument()
       expect(row).not.toHaveTextContent(/soon/i)
-      expect(row.querySelector('a, button, [tabindex]')).toBeNull()
     }
+    expect(rows[0].querySelector('a, button, [tabindex]')).toBeNull()
+    const button = within(rows[1]).getByRole('button', { name: 'Report a Bug' })
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(button).toHaveAccessibleDescription('Found something broken? Let us know.')
     expect(talk().getAllByRole('link')).toHaveLength(1)
-    expect(talk().getAllByRole('button')).toHaveLength(1)
+    expect(talk().getAllByRole('button')).toHaveLength(2)
+  })
+
+  it("keeps the rows' buttons over the arrow, which would take the click as it slides on hover", () => {
+    renderSite('/')
+    // jsdom lays nothing out: the class is what puts the button's layer on top.
+    for (const name of ['Submit a Combo', 'Report a Bug']) {
+      expect(talk().getByRole('button', { name })).toHaveClass('after:absolute', 'after:inset-0', 'after:z-1')
+    }
   })
 
   it('writes no email address', () => {

@@ -5,3 +5,6 @@ __pycache__/
 .ruff_cache/
 # The real settings: the account, project and bucket names. Only the example is committed.
 publish.toml
+inbox.toml
+# Made by wrangler's local test server.
+.wrangler/

@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local development. A placeholder: the real token is set in Cloudflare.
+# api/.env needs the same one as INBOX_TOKEN.
+COLLECT_TOKEN=local-inbox-change-me-local-inbox-change-me

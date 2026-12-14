@@ -13,6 +13,7 @@ from tests.support import ADMIN_ORIGIN
 pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("catalog", "admin")]
 
 ID = "zzzzzzzzzzzz"
+UNKNOWN = "00000000-0000-4000-8000-000000000000"
 QUERY = {"glove_type": "specialist", "glove_finish": "mogul", "knife_finish": "fade"}
 # A request to every admin route behind a session, by method and path as the app declares it:
 # path, query, body. Login, logout and /admin/me have their own tests in tests/admins.
@@ -41,6 +42,11 @@ SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any], Any]] = {
     ("POST", "/admin/workers/{worker_id}/revoke"): ("/admin/workers/999999/revoke", {}, None),
     ("POST", "/admin/screenshots/request"): ("/admin/screenshots/request", {}, {"ids": [ID]}),
     ("GET", "/admin/pattern-groups"): ("/admin/pattern-groups", {}, None),
+    ("GET", "/admin/reports"): ("/admin/reports", {}, None),
+    ("GET", "/admin/reports/summary"): ("/admin/reports/summary", {}, None),
+    ("PATCH", "/admin/reports/{report_id}"): (f"/admin/reports/{UNKNOWN}", {}, {"done": True}),
+    ("DELETE", "/admin/reports/{report_id}"): (f"/admin/reports/{UNKNOWN}", {}, None),
+    ("POST", "/admin/reports/collect"): ("/admin/reports/collect", {}, None),
 }
 SESSION_ROUTES = {
     ("POST", "/admin/login"),

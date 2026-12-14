@@ -2,7 +2,7 @@
 
 [![deploy](https://github.com/shb327/combo-skin/actions/workflows/deploy.yml/badge.svg)](https://github.com/shb327/combo-skin/actions/workflows/deploy.yml)
 
-The live site has no server. This folder holds the command that publishes it from the back office Mac, the merge deploys that put each merge to `main` live from GitHub Actions on the data already live, and the nightly database backup. The designs are spec 021 ([`docs/specs/021-serverless-publish.md`](../docs/specs/021-serverless-publish.md)) and spec 026 ([`docs/specs/026-deploy-on-merge.md`](../docs/specs/026-deploy-on-merge.md)); why static publishing beat a server is in [`docs/static-publishing.md`](../docs/static-publishing.md).
+The live site has no server. This folder holds the command that publishes it from the back office Mac, the merge deploys that put each merge to `main` live from GitHub Actions on the data already live, the inbox that takes what visitors send from the site's forms, and the nightly database backup. The designs are spec 021 ([`docs/specs/021-serverless-publish.md`](../docs/specs/021-serverless-publish.md)), spec 026 ([`docs/specs/026-deploy-on-merge.md`](../docs/specs/026-deploy-on-merge.md)) and spec 038 ([`docs/specs/038-report-a-bug.md`](../docs/specs/038-report-a-bug.md)); why static publishing beat a server is in [`docs/static-publishing.md`](../docs/static-publishing.md).
 
 ```text
 Mac (never on the internet)                          Cloudflare
@@ -10,6 +10,7 @@ Mac (never on the internet)                          Cloudflare
   storage, public bucket ──────────────> new images ─┼─> R2 bucket at img.combo.skin
   origin/main ─> git archive ─> npm run build ───────┴─> Pages project at combo.skin
   PostgreSQL ──> backup ─────────────────────────────> private R2 backup bucket
+  API <── collects every 5 minutes ────────────────── inbox Worker and D1 at combo.skin/api/
 
 GitHub Actions, on a merge to main
   live data files (from the site) + the merged commit ─> deploy-code ─> Pages project
@@ -34,12 +35,13 @@ uv run --project deploy python -m combo_publish <command>
 | `deploy-code build --dry-run` | What a merge deploy of `origin/main` (or `--ref <commit>`) would do: downloads the live data, checks its schema against the commit's, builds and checks the site, and checks its images on the image host. Needs no credential, and writes nothing (Merge deploys). |
 | `prune-images` | Deletes public images no production publish has used for 30 days. `--dry-run` lists them. `--now <combo id>` deletes one combo's images at once (Removing content now). |
 | `backup` | Dumps the database, keeps it on the Mac and copies it to the backup bucket (Backups). |
+| `inbox` | Creates the inbox's tables and deploys its Worker (The inbox). `--dry-run` builds it and changes nothing. `--check` checks that it answers at the site's address. |
 
 Only one `publish` or `prune-images` runs at a time; a second one stops and names the one that is running. Images are deleted only by a successful production publish or by `prune-images`. `deploy-code release` runs only in CI (Merge deploys).
 
 ## What a publish does
 
-1. Takes the lock, runs `git fetch`, and resolves the tip of `origin/main`. A production publish never takes `--ref`, and the checkout it runs from is not changed: files, branch, index and stash stay as they are.
+1. Takes the lock, runs `git fetch`, resolves the tip of `origin/main`, and checks that the inbox answers at the site's address: without it the site's forms would send nowhere, so it stops. A production publish never takes `--ref`, and the checkout it runs from is not changed: files, branch, index and stash stay as they are.
 2. Writes that commit's files to a temporary folder outside the repository with `git archive`.
 3. Compares the running API's public schemas (`PublicCombo`, `ComboCounts` and everything they reference, in its `/openapi.json`) with the built commit's `api/openapi.json`, ignoring titles and descriptions. If they differ, it stops and names them: the stack was not rebuilt since a merge changed them. Rebuild it first with `docker compose up -d --wait --build`.
 4. Exports the published combos from the local API's public routes: `GET /combo-counts`, then the combos route of each finish with combos. It writes `/data/combo-counts.json` and one `/data/<kind>/<type>/<finish>.json` per finish in the built catalog (`[]` without combos), in exactly the API's shape, with image URLs moved from the local bucket to `https://img.combo.skin`, and `/data/manifest.json`: the data version, when and with which commit the data was exported, the site, image and viewer origins, the SHA-256 of every other data file, and each finish's link-preview image (below). Merge deploys rely on it. A URL anywhere else, or a field the public schema does not list, stops the publish. If a list's length differs from its count (combos edited mid-publish), it exports once more, then stops with "Combos changed while publishing; run it again."
@@ -96,6 +98,7 @@ The `deploy` workflow ([`.github/workflows/deploy.yml`](../.github/workflows/dep
 1. `check` (this package's checks) and `website` (the website workflow, called) must pass. `gate` reads the switch.
 2. `build-site`, with no Cloudflare credential, runs `deploy-code build`:
    - downloads `/data/manifest.json` from the production address and every file it lists, checking each one's SHA-256 (a publish landing mid-download starts it over once);
+   - checks that the inbox answers at the site's address, and stops if it doesn't;
    - compares the public schemas (`PublicCombo`, `ComboCounts` and what they reference) of the data's export commit with the merged commit's `api/openapi.json`, and stops if they differ;
    - fits the data to the merged catalog: a new finish gets `[]`, an empty finish that left the catalog is dropped, and one with combos stops the run; every other file stays byte for byte;
    - checks anonymously on the image host that every catalog copy is there (one missing is a warning: the site shows the game's picture until the next publish, and that finish's page uses the site's own preview image);
@@ -119,6 +122,7 @@ The run summary's first line says what happened. Whatever stops a run leaves pro
 | `Needs a publish from the Mac: …` | red | `publish`. The reason names it: a public schema change, a finish with combos leaving the catalog, missing preview images, no manifest yet, or rolled-back data. |
 | `Paused: production is rolled back to deployment …` | red | Run the workflow by hand on `main` to deploy anyway, or `publish`. |
 | `Failed: …` | red | Read the reason. "A publish went live during this run; run it again." and "A deployment went live during this run; run it again." mean a re-run is enough. |
+| `Failed: The site's forms have nowhere to send to, …` | red | The inbox Worker doesn't answer: `inbox --check` (The inbox), then run the workflow again. |
 | `Not deployed: the website checks failed.` (or another job) | red | Fix `main`. |
 
 GitHub sends its usual email for a failed run.
@@ -148,6 +152,86 @@ Once, after spec 026 is merged. Nothing in the repository changes GitHub or Clou
 6. **Turn it on.** Settings › Secrets and variables › Actions › Variables › New repository variable `MERGE_DEPLOY` = `on`.
 7. **The test run** (spec 026, criteria 22 to 26): a trivial merge goes live by itself; a run by hand on a throwaway branch with a field added to `PublicCombo` stops with "Needs a publish from the Mac"; a dashboard rollback still works, and pauses the next merge; a `publish` after merge deploys succeeds.
 8. A calendar reminder before the token expires. When it does, runs stop with `Failed:` and the Pages API's refusal; make a new one and replace the secret.
+
+## The inbox
+
+What visitors send from the site's forms, today bug reports, lands in a small Cloudflare Worker with a D1 database, at the site's own address under `/api/` (spec 038). Nothing reaches the Mac: its API asks the Worker for new reports every 5 minutes while it runs, saves them in PostgreSQL, and then has the Worker remove them. The dashboard's Reports page shows them.
+
+| Part | Where |
+| --- | --- |
+| The Worker and its tables | [`inbox/`](inbox) |
+| Its names and the D1 database's id | `deploy/inbox.toml` (gitignored; [`inbox.example.toml`](inbox.example.toml)) |
+| The Cloudflare token that deploys it | The Keychain item `combo-skin-inbox`: Account › Workers Scripts › Edit, Account › D1 › Edit, and Zone › Workers Routes › Edit |
+| The token the Mac collects with | The Worker's secret `COLLECT_TOKEN`, which can't be read back, and `INBOX_TOKEN` in `api/.env`. It can only list and remove reports |
+
+It keeps to Cloudflare's free plan. Limits: 5 reports an hour from one visitor, 100 in 24 hours from everyone, and 1,000 waiting. A report nobody collects is deleted after 90 days. Its logs are off, and it has no `workers.dev` address.
+
+The forms work only at the site's own address: on a `pages.dev` address, sending fails and says so.
+
+### Setting it up
+
+Once, in this order. Steps 1 to 6 come **before** the merge that brings the form, from that branch's checkout: every merge to `main` goes live by itself. A merge deploy and a publish stop if the inbox doesn't answer.
+
+1. **Database.** Storage & databases › D1 SQL database › Create database. Give it a name, and under Data location choose Specify jurisdiction › European Union: it can't be changed later, and the Privacy Policy says so. If it asks for a paid plan, stop. Copy the database id.
+2. **Cloudflare token.** My Profile › API Tokens › Create Token › Custom token. Permissions: Account › Workers Scripts › Edit, Account › D1 › Edit, Zone › Workers Routes › Edit. Account Resources: the one account. Zone Resources: the `combo.skin` zone only. Add it to the Keychain, typing it at the prompt:
+
+   ```bash
+   security add-generic-password -U -s combo-skin-inbox -a combo-skin -w
+   ```
+
+3. **Settings.** Copy `deploy/inbox.example.toml` to `deploy/inbox.toml` and fill it in: the account id, a name for the Worker, and the database's name and id. Then install the pinned wrangler with `npm ci` in `deploy/`.
+4. **Deploy.** First a dry run, then the real one. It creates the tables, deploys the Worker and adds its route. It ends by saying that `COLLECT_TOKEN` is missing: until then the Worker refuses everything.
+
+   ```bash
+   uv run --project deploy python -m combo_publish inbox --dry-run
+   ```
+
+   ```bash
+   uv run --project deploy python -m combo_publish inbox
+   ```
+
+5. **Collecting token.** Make one, straight to the clipboard:
+
+   ```bash
+   openssl rand -hex 32 | pbcopy
+   ```
+
+   Paste it in Workers & Pages › the Worker › Settings › Variables and Secrets › Add: type Secret, name `COLLECT_TOKEN`, then Deploy. Paste it in `api/.env` too, as in step 8, before copying anything else.
+6. **Check.** It asks the site's own address: the Worker answers, refuses a request without the token and a report without a body, and the home page still loads.
+
+   ```bash
+   uv run --project deploy python -m combo_publish inbox --check
+   ```
+
+   If it says that what answers isn't the inbox, the route doesn't work in front of Pages: don't merge. Delete the route (the Worker › Settings › Domains & Routes) and go to spec 038's fallback, a subdomain.
+7. **Merge.** The merge deploy checks the inbox again and puts the form live.
+8. **The Mac.** In `api/.env`, set `INBOX_URL=https://combo.skin` and `INBOX_TOKEN` to the token. Copy `deploy/inbox.toml` to the main checkout. Then rebuild the stack from the new `main`:
+
+   ```bash
+   docker compose up -d --wait --build
+   ```
+
+9. **A real report.** Send one from the site. In the dashboard, Reports › Collect now, read it, and delete it.
+
+Don't remove `combo.skin` from the Pages project while the route exists: Cloudflare doesn't add a domain to Pages that already has a Worker's route on it. Delete the route first, add the domain, then run `inbox` again.
+
+### Replacing the collecting token
+
+Steps 5 and 8 with a new one, then restart the API: `docker compose up -d --wait`. The old one stops working as soon as Cloudflare has the new one. Until the Mac has it too, the dashboard says the inbox refused the token, and reports wait.
+
+### Changing the Worker
+
+After a change in `deploy/inbox/`, run `inbox --dry-run` and `inbox` by hand, before the merge if the site or the API needs the change. Merges never deploy it. Its secret stays.
+
+### Deleting a report on request
+
+Find it on the Reports page by the contact or the text the person gives, and delete it. It's gone from the dashboard at once. Answer that copies stay in the backups until they expire, up to 12 months (Backups), and at Cloudflare for at most 7 days if it was collected in the last week.
+
+### Turning the form off
+
+Take it off the page, not back out of the history: in `website/src/components/TalkSection.tsx`, show Report a Bug as plain text, like Submit a Combo, and merge that. Reverting the whole merge would leave the local database with a migration the code doesn't know. Keep the Worker: deploys go on checking for it.
+
+To stop taking reports at once, delete the Worker's secret `COLLECT_TOKEN`. The form then says that nothing was sent, reports already there wait, and deploys stop until it's set again.
 
 ## Runbooks
 
@@ -210,6 +294,8 @@ For a combo that must go at once:
 
 `backup` runs `pg_dump -Fc` inside the Compose project's `db` container (with the container's own credentials), checks the dump with `pg_restore --list` there, and stores it as `<YYYY-MM-DD_HHMMSS>.dump` in `backup_dir` with mode 600. Then it uploads it to the backup bucket as `db/<name>`, checks the ETag, and keeps the newest 30 dumps there plus the first dump of each of the last 12 months. On the Mac it keeps the newest 30, and never deletes a dump that has no copy in the bucket. A failed dump keeps nothing; a failed upload is logged and exits 1. Dumps hold admin password hashes and sessions: they only ever go to the backup bucket. Only the database is backed up: the worker re-renders screenshots and `copy-images` makes the catalog copies again.
 
+Dumps hold the bug reports too. One deleted in the dashboard stays in the dumps made while it existed, until the last of them goes: up to 12 months, as the first dump of each month is kept that long. The Privacy Policy says so.
+
 **Setup**, after the backup bucket and its token exist:
 
 ```bash
@@ -242,7 +328,7 @@ It writes the LaunchAgent `skin.combo.db-backup` (from [`backup/skin.combo.db-ba
 
 4. Drop it: `docker compose exec db sh -c 'dropdb -U "$POSTGRES_USER" restore_check'`.
 
-To restore for real, stop the API, restore into the database named in `api/.env` with `pg_restore --clean`, and start the API again.
+To restore for real, stop the API, restore into the database named in `api/.env` with `pg_restore --clean`, and start the API again. Bug reports deleted since the dump are back: the API deletes the ones that are too old by itself, but delete again the ones people asked you to delete since then (the requests are in the privacy mailbox).
 
 ## Development
 
@@ -252,5 +338,16 @@ uv sync --locked
 uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
 npm ci   # the pinned wrangler, needed only to publish
 ```
+
+The inbox Worker has its own tests, on wrangler's local test server with a local D1, and runs locally for the site's forms:
+
+```bash
+npm run test:inbox
+cp inbox/.dev.vars.example inbox/.dev.vars   # once
+npm run tables:inbox                         # once, and after a new migration
+npm run dev:inbox                            # http://localhost:8787
+```
+
+The website's dev server sends `/api/` there. For the local API to collect from it, set `INBOX_URL` and `INBOX_TOKEN` in `api/.env` (see `api/.env.example`). Neither needs a Cloudflare account. CI ([`.github/workflows/inbox.yml`](../.github/workflows/inbox.yml)) runs the same tests and one of the whole path, from the Worker to PostgreSQL.
 
 The tests run every command against fakes: a fake API and local bucket, fake R2 buckets, a fake Keychain, and fake `wrangler`, `npm` and `docker` programs that record their arguments and environment; `git` runs on a temporary repository with its own origin. No test can reach the real Keychain, R2 or the network. CI (`.github/workflows/deploy.yml`) runs the same checks with read-only permissions and no secrets. The merge deploy jobs in the same workflow deploy code only, on the live data (Merge deploys); only `deploy-site` holds a Cloudflare credential.

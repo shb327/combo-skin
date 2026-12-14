@@ -1,9 +1,13 @@
-/** The home page's last section: the invitation to partners, who reach us by email, and the two
- * things that will each get a form and lead nowhere until then (spec 036). The address is never
- * written here: "Email us" opens it and "Copy address" copies it. */
-import { useEffect, useId, useState } from 'react'
+/** The home page's last section: the invitation to partners, who reach us by email, Report a Bug,
+ * whose row opens its form, and Submit a Combo, whose form isn't connected yet and opens on the dev
+ * server only (spec 038). The address is never written here: "Email us" opens it and "Copy address" copies
+ * it. */
+import { useEffect, useId, useRef, useState, type ComponentType, type RefObject } from 'react'
+import type { IconType } from 'react-icons'
 import { FiAlertCircle, FiArrowRight, FiCheck, FiCopy, FiMail, FiPlusCircle, FiX } from 'react-icons/fi'
 import { CONTACT_EMAIL } from '@/contact'
+import { ReportBug } from './ReportBug'
+import { SubmitCombo } from './SubmitCombo'
 
 /** How long "Copy address" shows what came of a click. */
 const RESULT_MS = 2000
@@ -16,10 +20,8 @@ const SECONDARY = `${BUTTON} px-3 md:px-4`
 const REST = 'text-white/80 hover:text-white focus-visible:text-white'
 const RESULT = 'bg-white/10 text-white'
 
-const FORMS = [
-  { icon: FiPlusCircle, title: 'Submit a Combo', line: "Got a great pair? We'd love to feature it." },
-  { icon: FiAlertCircle, title: 'Report a Bug', line: 'Found something broken? Let us know.' },
-]
+const SUBMIT = { icon: FiPlusCircle, title: 'Submit a Combo', line: "Got a great pair? We'd love to feature it." }
+const REPORT = { icon: FiAlertCircle, title: 'Report a Bug', line: 'Found something broken? Let us know.' }
 
 export function TalkSection() {
   const headingId = useId()
@@ -49,31 +51,99 @@ export function TalkSection() {
       </div>
 
       <ul className="mt-2 md:mt-4 grid gap-2 md:gap-4 xl:grid-cols-2">
-        {FORMS.map(({ icon: Icon, title, line }) => (
-          // Not a link or a button: there is nothing to open yet.
-          <li
-            key={title}
-            className="group flex items-center gap-4 md:gap-5 rounded-lg bg-white/6 px-4 py-6 md:py-9 md:pr-7 md:pl-5 transition-colors duration-200 hover:bg-white/10"
-          >
-            <span aria-hidden="true" className="hidden md:flex size-11 shrink-0 items-center justify-center text-accent">
-              <Icon className="size-6" />
-            </span>
-            <div className="flex-1 min-w-0">
-              <h3 className="text-[17px] md:text-xl font-medium text-white">{title}</h3>
-              <p className="mt-1 text-sm md:text-base text-white/60 text-balance">{line}</p>
-            </div>
-            {/* The arrow of the hero's "Browse by" links. */}
-            <span
-              aria-hidden="true"
-              data-arrow
-              className="flex size-9 md:size-11 shrink-0 items-center justify-center rounded-lg bg-white/8 text-white transition-[translate,background-color,color] duration-200 group-hover:bg-accent group-hover:text-black motion-safe:group-hover:translate-x-[3px]"
-            >
-              <FiArrowRight className="size-[18px] md:size-5" strokeWidth={2.25} />
-            </span>
-          </li>
-        ))}
+        {/* A build drops the form with this test: it would send nothing (spec 038, R28). */}
+        {import.meta.env.DEV ? <FormRow {...SUBMIT} form={SubmitCombo} /> : <Row {...SUBMIT} />}
+        <FormRow {...REPORT} form={ReportBug} />
       </ul>
     </section>
+  )
+}
+
+interface RowText {
+  icon: IconType
+  title: string
+  line: string
+}
+
+/** One of the two rows. With `onOpen`, its title is a button that covers the whole row; without, it
+ * is text. The button's layer is above the arrow, which slides on hover and would take the click.
+ * Focus shows as the hover's look. */
+function Row({
+  icon: Icon,
+  title,
+  line,
+  onOpen,
+  button,
+}: RowText & {
+  onOpen?(): void
+  button?: RefObject<HTMLButtonElement | null>
+}) {
+  const lineId = useId()
+  return (
+    <li className="group relative flex items-center gap-4 md:gap-5 rounded-lg bg-white/6 px-4 py-6 md:py-9 md:pr-7 md:pl-5 transition-colors duration-200 hover:bg-white/10 has-focus-visible:bg-white/10">
+      <span aria-hidden="true" className="hidden md:flex size-11 shrink-0 items-center justify-center text-accent">
+        <Icon className="size-6" />
+      </span>
+      <div className="flex-1 min-w-0">
+        <h3 className="text-[17px] md:text-xl font-medium text-white">
+          {onOpen ? (
+            <button
+              ref={button}
+              type="button"
+              aria-haspopup="dialog"
+              aria-describedby={lineId}
+              onClick={onOpen}
+              className="text-left cursor-pointer after:absolute after:inset-0 after:z-1 after:rounded-lg after:content-['']"
+            >
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+        </h3>
+        <p id={lineId} className="mt-1 text-sm md:text-base text-white/60 text-balance">
+          {line}
+        </p>
+      </div>
+      {/* The arrow of the hero's "Browse by" links. */}
+      <span
+        aria-hidden="true"
+        data-arrow
+        className="flex size-9 md:size-11 shrink-0 items-center justify-center rounded-lg bg-white/8 text-white transition-[translate,background-color,color] duration-200 group-hover:bg-accent group-hover:text-black motion-safe:group-hover:translate-x-[3px] group-has-focus-visible:bg-accent group-has-focus-visible:text-black motion-safe:group-has-focus-visible:translate-x-[3px]"
+      >
+        <FiArrowRight className="size-[18px] md:size-5" strokeWidth={2.25} />
+      </span>
+    </li>
+  )
+}
+
+/** A row that opens its form. */
+function FormRow({ form: Form, ...row }: RowText & { form: ComponentType<{ onClose(byKeyboard: boolean): void }> }) {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const closedBy = useRef<'keyboard' | 'pointer' | null>(null)
+
+  // Back to the row once the window is gone. Closed with a mouse or a finger, the row isn't shown
+  // as focused, where the browser can tell (`focusVisible`).
+  useEffect(() => {
+    if (open || closedBy.current === null) return
+    const focusVisible = closedBy.current === 'keyboard'
+    closedBy.current = null
+    button.current?.focus({ preventScroll: true, focusVisible } as FocusOptions)
+  }, [open])
+
+  return (
+    <>
+      <Row {...row} onOpen={() => setOpen(true)} button={button} />
+      {open && (
+        <Form
+          onClose={(byKeyboard) => {
+            closedBy.current = byKeyboard ? 'keyboard' : 'pointer'
+            setOpen(false)
+          }}
+        />
+      )}
+    </>
   )
 }
 

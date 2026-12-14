@@ -13,6 +13,10 @@ from sqlalchemy import URL
 ORIGIN = re.compile(r"https?://([a-z0-9.-]+|\[[0-9a-f:]+\])(:[0-9]{1,5})?")
 # Hosts where plain http is allowed for the image base URL.
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
+# And this machine as a container sees it, for the inbox Worker in development.
+INBOX_HOSTS = LOCAL_HOSTS | {"host.docker.internal"}
+# Visible ASCII: what fits in a header.
+INBOX_TOKEN = re.compile(r"[!-~]{32,256}")
 
 
 class SettingsError(RuntimeError):
@@ -43,6 +47,10 @@ class Settings(BaseSettings):
     storage_public_bucket: str = Field(min_length=1)
     # The public bucket's base URL; image URLs are this plus the object key.
     image_base_url: str
+    # The inbox Worker that bug reports are collected from. Both or neither: without them,
+    # nothing is collected.
+    inbox_url: str | None = None
+    inbox_token: SecretStr | None = None
 
     @field_validator("admin_origins", "trusted_proxies", mode="before")
     @classmethod
@@ -92,6 +100,30 @@ class Settings(BaseSettings):
             raise ValueError("the base URL must be https://host[:port][/path], http on localhost")
         return url.rstrip("/")
 
+    @field_validator("inbox_url", "inbox_token", mode="before")
+    @classmethod
+    def empty_is_unset(cls, value: Any) -> Any:
+        return None if value == "" else value
+
+    @field_validator("inbox_url")
+    @classmethod
+    def inbox_origin(cls, url: str | None) -> str | None:
+        if url is None:
+            return None
+        parts = urlsplit(url)
+        if not ORIGIN.fullmatch(url) or (
+            parts.scheme != "https" and parts.netloc.rsplit(":", 1)[0] not in INBOX_HOSTS
+        ):
+            raise ValueError("the inbox must be https://host[:port], http on this machine")
+        return url
+
+    @field_validator("inbox_token")
+    @classmethod
+    def inbox_secret(cls, token: SecretStr | None) -> SecretStr | None:
+        if token is not None and not INBOX_TOKEN.fullmatch(token.get_secret_value()):
+            raise ValueError("the inbox token must be at least 32 visible characters")
+        return token
+
     @field_validator("storage_public_bucket")
     @classmethod
     def separate_buckets(cls, bucket: str, info: ValidationInfo) -> str:
@@ -121,10 +153,14 @@ class Settings(BaseSettings):
 def load_settings(env_file: str | None = ".env") -> Settings:
     """Load settings, reporting problems by variable name only."""
     try:
-        return Settings(_env_file=env_file)
+        settings = Settings(_env_file=env_file)
     except ValidationError as error:
         problems = [
             f"{'.'.join(str(part) for part in e['loc']).upper()} ({e['type']})"
             for e in error.errors()
         ]
         raise SettingsError("Invalid settings: " + ", ".join(problems)) from None
+    if (settings.inbox_url is None) != (settings.inbox_token is None):
+        missing = "INBOX_URL" if settings.inbox_url is None else "INBOX_TOKEN"
+        raise SettingsError(f"Invalid settings: {missing} (missing: set both or neither)")
+    return settings

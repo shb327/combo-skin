@@ -26,6 +26,7 @@ class CommandError(Exception):
 class Deps:
     repo: Path
     settings_path: Path
+    inbox_settings_path: Path
     http: Http
     keychain: Keychain
     buckets: BucketFactory

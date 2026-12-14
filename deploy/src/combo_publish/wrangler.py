@@ -9,6 +9,7 @@ be reached. No R2 key is ever in its environment.
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 from combo_publish.pages_api import PagesTarget
 from combo_publish.proc import Tools, base_env, run
@@ -29,7 +30,13 @@ class Deployment:
     environment: str
 
 
-def env(settings: PagesTarget, token: str, work: Path) -> dict[str, str]:
+class Account(Protocol):
+    @property
+    def account_id(self) -> str: ...
+
+
+def env(settings: Account, token: str | None, work: Path) -> dict[str, str]:
+    """Without a token, for what wrangler does on this machine only."""
     home = work / "wrangler-home"
     (home / "config").mkdir(parents=True, exist_ok=True)
     found = base_env()
@@ -37,7 +44,7 @@ def env(settings: PagesTarget, token: str, work: Path) -> dict[str, str]:
         {
             "HOME": str(home),
             "XDG_CONFIG_HOME": str(home / "config"),
-            "CLOUDFLARE_API_TOKEN": token,
+            **({"CLOUDFLARE_API_TOKEN": token} if token is not None else {}),
             "CLOUDFLARE_ACCOUNT_ID": settings.account_id,
             "WRANGLER_SEND_METRICS": "false",
             "WRANGLER_OUTPUT_FILE_PATH": str(work / "wrangler-output.ndjson"),

@@ -12,7 +12,8 @@ import combo_api.admins.models  # registers the admin tables
 import combo_api.catalog.models  # registers the catalog tables
 import combo_api.combos.models  # registers the combo tables
 import combo_api.patterns.models  # registers the pattern group tables
-import combo_api.screenshots.models  # noqa: F401  (registers the screenshot tables)
+import combo_api.screenshots.models  # registers the screenshot tables
+import combo_api.submissions.models  # noqa: F401  (registers the submission tables)
 from combo_api.db import Base
 from combo_api.settings import load_settings
 

@@ -36,7 +36,8 @@ IMAGES_KEY = "fakeimageskeyid0000"
 IMAGES_SECRET = "fake-images-secret-value-abcdefghij"
 BACKUP_KEY = "fakebackupkeyid0000"
 BACKUP_SECRET = "fake-backup-secret-value-klmnopqrst"
-SECRETS = (PAGES_TOKEN, IMAGES_KEY, IMAGES_SECRET, BACKUP_KEY, BACKUP_SECRET)
+INBOX_TOKEN = "fake-inbox-token-value-0987654321"
+SECRETS = (PAGES_TOKEN, IMAGES_KEY, IMAGES_SECRET, BACKUP_KEY, BACKUP_SECRET, INBOX_TOKEN)
 LOCAL_API = "http://127.0.0.1:8000"
 LOCAL_IMAGES = "http://localhost:9000/local-images"
 GAME = "https://community.akamai.steamstatic.com/economy/image"
@@ -308,6 +309,16 @@ if args == ["--version"]:
     print(" wrangler " + config.get("version", "__PIN__")); sys.exit(0)
 if args == ["whoami"]:
     print("Account | " + config.get("account", "")); sys.exit(0)
+if args[:1] == ["deploy"] or args[:3] == ["d1", "migrations", "apply"]:
+    config_path = Path(args[args.index("--config") + 1])
+    with (ROOT / "inbox.ndjson").open("a") as handle:
+        files = sorted(str(p.relative_to(config_path.parent))
+                       for p in config_path.parent.rglob("*") if p.is_file())
+        handle.write(json.dumps({"argv": args, "config": json.loads(config_path.read_text()),
+                                 "files": files}) + "\n")
+    if args[0] in config.get("fail", []):
+        print("Wrangler failed!", file=sys.stderr); sys.exit(1)
+    print("ok"); sys.exit(0)
 if args[:2] == ["pages", "deploy"]:
     branch = args[args.index("--branch") + 1]
     if branch in config.get("fail", []):
@@ -458,6 +469,10 @@ backup_dir = "{backups}"
 """
 
 
+# The inbox Worker, at the site's own address.
+INBOX_URL = "https://combo.skin/api/submissions"
+
+
 class FakeHttp:
     """Answers every URL the command fetches: the local API and bucket, pages.dev deployments
     from what the fake wrangler deployed, the public image host from the fake bucket, and the
@@ -487,6 +502,12 @@ class FakeHttp:
         if method == "HEAD":
             answer = self._get(url, headers)
             return Response(answer.status, b"", answer.headers)
+        if url in self.override:
+            replaced = self.override[url]
+            return replaced() if callable(replaced) else replaced
+        if url == "https://combo.skin/api/submissions/bug":
+            # An empty body from the site's origin: the Worker finds no JSON in it.
+            return json_response({"error": "invalid_json"}, 400)
         return self.world.pages_send(method, url)
 
     def _get(self, url: str, headers: Mapping[str, str] | None = None) -> Response:
@@ -517,6 +538,10 @@ class FakeHttp:
             return Response(200, body, {"content-type": kind})
         if url.startswith("https://api.cloudflare.com/"):
             return self.world.pages_get(url)
+        if url == INBOX_URL:
+            return json_response({"error": "not_authenticated"}, 401)
+        if url == "https://combo.skin/":
+            return Response(200, b"<!doctype html>", {"content-type": "text/html"})
         raise HttpError(f"no fake for {url}")
 
     def _deployment(self, deployment: str, path: str) -> Response:
@@ -573,6 +598,7 @@ class World:
                 "combo-skin-pages": PAGES_TOKEN,
                 "combo-skin-r2-images": f"{IMAGES_KEY}:{IMAGES_SECRET}",
                 "combo-skin-r2-backup": f"{BACKUP_KEY}:{BACKUP_SECRET}",
+                "combo-skin-inbox": INBOX_TOKEN,
             }
         )
         self.http = FakeHttp(self)
@@ -628,6 +654,7 @@ class World:
         return Deps(
             repo=self.repo,
             settings_path=self.settings_path,
+            inbox_settings_path=self.root / "inbox.toml",
             http=self.http,
             keychain=self.keychain,
             buckets=self.buckets,

@@ -31,6 +31,9 @@ def test_settings() -> Settings:
             "session_idle_minutes": 60,
             "session_max_hours": 12,
             "trusted_proxies": [],
+            # Never the real inbox, whatever api/.env says.
+            "inbox_url": None,
+            "inbox_token": None,
         }
     )
     admin = create_engine(settings.database_url("postgres"), isolation_level="AUTOCOMMIT")
