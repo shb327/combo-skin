@@ -43,6 +43,12 @@ describe("the home page's Let's talk section", () => {
     expect(talk().getAllByRole('button')).toHaveLength(2)
   })
 
+  it("keeps the row's button over the arrow, which would take the click as it slides on hover", () => {
+    renderSite('/')
+    // jsdom lays nothing out: the class is what puts the button's layer on top.
+    expect(talk().getByRole('button', { name: 'Report a Bug' })).toHaveClass('after:absolute', 'after:inset-0', 'after:z-1')
+  })
+
   it('writes no email address', () => {
     renderSite('/')
     expect(screen.getByRole('region', { name: "Want to work together? Let's talk" }).textContent).not.toContain('@')

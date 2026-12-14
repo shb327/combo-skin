@@ -59,7 +59,8 @@ export function TalkSection() {
 }
 
 /** One of the two rows. With `onOpen`, its title is a button that covers the whole row; without, it
- * is text. Focus shows as the hover's look. */
+ * is text. The button's layer is above the arrow, which slides on hover and would take the click.
+ * Focus shows as the hover's look. */
 function Row({
   icon: Icon,
   title,
@@ -88,7 +89,7 @@ function Row({
               aria-haspopup="dialog"
               aria-describedby={lineId}
               onClick={onOpen}
-              className="text-left cursor-pointer after:absolute after:inset-0 after:rounded-lg after:content-['']"
+              className="text-left cursor-pointer after:absolute after:inset-0 after:z-1 after:rounded-lg after:content-['']"
             >
               {title}
             </button>

@@ -412,7 +412,7 @@ None. The owner's approval covers the choices in Design, the limits (R13), how l
 
 | Criterion | Covered by |
 | --- | --- |
-| 1 | `TalkSection.test.tsx:26`, `ReportBug.test.tsx:45`; a click at the row's corner, in Chrome |
+| 1 | `TalkSection.test.tsx:26`, `ReportBug.test.tsx:45`; `TalkSection.test.tsx:46`; clicks on the arrow, the title, the line and the row's corner in Chrome, at 390, 843, 1160, 1440 and 1980 px |
 | 2 | `ReportBug.test.tsx:62` |
 | 3 | `ReportBug.test.tsx:86` and `:106` |
 | 4 | `ReportBug.test.tsx:134` and `:160` |
@@ -444,7 +444,7 @@ None. The owner's approval covers the choices in Design, the limits (R13), how l
 | 30 | `deploy/tests/test_inbox.py:205` to `:228` |
 | 31 | `deploy/tests/test_headers.py`; the file has no change |
 | 32 | `legal.test.ts`, `LegalPages.test.tsx`, and the fixtures compared with Legal texts |
-| 33 | Website 606 tests, dashboard 456, API 670, deploy 299, Worker 41; lint, types, builds and `gitleaks` pass |
+| 33 | Website 607 tests, dashboard 456, API 670, deploy 299, Worker 41; lint, types, builds and `gitleaks` pass |
 | 34 | The Worker, API, website and dashboard together on ports of their own: sent, collected, read, marked done and deleted |
 
 Notes:
