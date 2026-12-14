@@ -22,7 +22,7 @@ const basis = (...text: Parameters<typeof p>) => [bold('Legal basis:'), ' ', ...
 const howLong = (...text: Parameters<typeof p>) => [bold('How long:'), ' ', ...text]
 
 export function privacy(operator: Operator = OPERATOR): LegalDocument {
-  const contact = mail(operator.email)
+  const contact = mail(CONTACT_EMAIL)
   const name = operator.name
   return {
     title: 'Privacy Policy',
@@ -161,8 +161,6 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
         blocks: [
           p(
             'If you write to ',
-            mail(CONTACT_EMAIL),
-            ' or ',
             contact,
             ', we receive your email address, your name if you include it, your message and anything you attach.',
           ),
@@ -213,7 +211,7 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
             ],
             [
               bold('Cloudflare'),
-              ' also receives the email you send to our combo.skin addresses and forwards it to our mailbox (Cloudflare Email Routing), as our processor.',
+              ' also receives the email you send to our combo.skin address and forwards it to our mailbox (Cloudflare Email Routing), as our processor.',
             ],
             [
               bold('Google'),

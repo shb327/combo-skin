@@ -1,4 +1,3 @@
-/** Where partnership email and security reports go: the home page's "Email us" and the legal
- * texts. Privacy requests, questions about the terms and complaints go to the operator's address
- * (`legal/operator.ts`). */
+/** The site's one email address: the home page's "Email us", the forms' error messages and the
+ * legal texts all use it, for partnerships, security reports, privacy requests and complaints. */
 export const CONTACT_EMAIL = 'contact@combo.skin'

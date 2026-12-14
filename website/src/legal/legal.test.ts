@@ -53,12 +53,12 @@ describe('the texts', () => {
     expect(plainText(PRIVACY)).toBe(privacyText)
   })
 
-  it('name only the contact address and the privacy contact', () => {
+  it('name only the contact address', () => {
     for (const doc of [TERMS, PRIVACY]) {
       const addresses = plainText(doc).match(/[\w.]*@[\w.]*\w/g)!
-      expect([...new Set(addresses)].sort()).toEqual([CONTACT_EMAIL, OPERATOR.email])
+      expect([...new Set(addresses)]).toEqual([CONTACT_EMAIL])
     }
-    expect(JSON.stringify([TERMS, PRIVACY])).not.toMatch(/(bugs|combos|partners)@/)
+    expect(JSON.stringify([TERMS, PRIVACY])).not.toMatch(/(bugs|combos|partners|privacy)@/)
   })
 
   it('carry the Valve notice and link to Credits', () => {
@@ -72,7 +72,7 @@ describe('the texts', () => {
   it('name no person while the legal identity is unset, and the person once it is set', () => {
     for (const doc of [TERMS, PRIVACY]) {
       expect(plainText(doc)).toContain('run by one person in Poland')
-      expect(plainText(doc)).toContain(OPERATOR.email)
+      expect(plainText(doc)).toContain(CONTACT_EMAIL)
     }
     const named = { ...OPERATOR, legalIdentity: { name: 'Test Person', address: '1 Test Street, Testville' } }
     for (const doc of [terms(named), privacy(named)]) {
@@ -125,7 +125,7 @@ describe('the hosts the Privacy Policy names', () => {
 
 describe('links', () => {
   it('allow only site paths, anchors, email and https', () => {
-    for (const href of ['/credits', '#emails', 'mailto:privacy@combo.skin', 'https://example.com/'])
+    for (const href of ['/credits', '#emails', 'mailto:contact@combo.skin', 'https://example.com/'])
       expect(safeHref(href)).toBe(href)
     for (const href of ['javascript:alert(1)', 'http://example.com', '//example.com', 'data:text/html,x'])
       expect(safeHref(href)).toBeNull()

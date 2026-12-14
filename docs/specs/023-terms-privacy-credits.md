@@ -626,6 +626,7 @@ None. Answered by the owner on 2026-11-24, and recorded in Design:
 3. **The EEA sentence of "Visitor statistics" is left out** until going live shows whether Cloudflare leaves out EEA, UK and Swiss visitors. `deploy/README.md`, Going live, step 5 says where to add it, with a new version.
 4. **Tests are grouped:** the Test plan's `text`, `updated`, `hosts` and `licences` tests are one file, `src/legal/legal.test.ts`. It reads `_headers` and `THIRD_PARTY_NOTICES.md` from disk, as Vite won't import files outside `website/`.
 5. **`/licences.txt` exists only in builds**; the dev server doesn't serve it (`website/README.md`, Legal pages).
+6. **One address since 16 December 2026 (R9, R18, criterion 14).** Both texts name `contact@combo.skin` for everything, instead of `privacy@combo.skin` for privacy, the terms and complaints. It is `website/src/contact.ts`, so `operator.ts` no longer holds an address. Only that address has to receive mail.
 
 ### Follow-ups
 

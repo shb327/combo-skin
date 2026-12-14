@@ -12,7 +12,7 @@ What you can do here
 - Look at a combo in 3D in your browser.
 - Suggest a combo with the form on the home page.
 - Report a bug with the form on the home page.
-- Email us: about working together (contact@combo.skin), or about privacy, these terms or a complaint (privacy@combo.skin).
+- Email us at contact@combo.skin: about working together, privacy, these terms or a complaint.
 
 All of it is free. There are no accounts, nothing to sign up for and nothing to cancel: you start using the site when you open a page and stop when you leave.
 
@@ -81,7 +81,7 @@ None of this limits liability for harm we cause on purpose or through gross negl
 
 Complaints
 
-If something on the site doesn't work as these terms describe, or you have a complaint, email privacy@combo.skin with what happened and how we can reach you. We'll reply within 14 days.
+If something on the site doesn't work as these terms describe, or you have a complaint, email contact@combo.skin with what happened and how we can reach you. We'll reply within 14 days.
 
 Changes to these terms
 
@@ -93,4 +93,4 @@ Polish law governs these terms. If you're a consumer living in another country, 
 
 Contact
 
-privacy@combo.skin
+contact@combo.skin
