@@ -1,10 +1,10 @@
 /** The parts the site's forms share. Focus shows as the hover's look, as on every control of the
  * site (index.css), with a brighter edge while typing. */
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { FiAlertCircle } from 'react-icons/fi'
 
 export const FIELD =
-  'w-full rounded-lg bg-white/6 border border-white/10 px-4 text-white placeholder-white/40 outline-none transition-colors ' +
+  'scroll-my-6 w-full rounded-lg bg-white/6 border border-white/10 px-4 text-white placeholder-white/40 outline-none transition-colors ' +
   'hover:bg-white/10 focus:bg-white/10 focus:border-white/40 aria-invalid:border-problem read-only:opacity-60'
 
 const BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-lg cursor-pointer transition-colors'
@@ -34,10 +34,13 @@ export function FieldError({ id, children }: { id: string; children: ReactNode }
   )
 }
 
-/** Why nothing was sent, at the top of a form. */
+/** Why nothing was sent, at the top of a form. Brought into view: on a phone the button that sends
+ * can be a scroll away. */
 export function FormError({ children }: { children: ReactNode }) {
+  const line = useRef<HTMLParagraphElement>(null)
+  useEffect(() => line.current?.scrollIntoView?.({ block: 'nearest' }), [])
   return (
-    <p role="alert" className="mb-6 flex items-start gap-3 rounded-lg bg-problem/10 px-4 py-3 text-sm text-white">
+    <p ref={line} role="alert" className="scroll-mt-20 mb-6 flex items-start gap-3 rounded-lg bg-problem/10 px-4 py-3 text-sm text-white">
       <FiAlertCircle aria-hidden="true" className="size-5 shrink-0 text-problem" />
       <span>{children}</span>
     </p>

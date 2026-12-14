@@ -1,7 +1,7 @@
 /** The Submit a Combo form: what it asks (spec 038, R28 to R32), and sending it (spec 039). */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   KARAMBIT_RUBY,
   MOGUL,
@@ -351,5 +351,46 @@ describe('sending a combo', () => {
     await openForm()
     expect(form()).not.toHaveTextContent(/privacy|personal data/i)
     expect(within(form()).queryByRole('link')).toBeNull()
+  })
+})
+
+// Criterion 9: what a phone's keyboard and a long form would hide.
+describe('on a phone', () => {
+  const scrolledTo: Element[] = []
+  const original = Element.prototype.scrollIntoView
+  beforeEach(() => {
+    scrolledTo.length = 0
+    Element.prototype.scrollIntoView = function () {
+      scrolledTo.push(this)
+    }
+  })
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original
+  })
+
+  it('shows the field that brought the keyboard up, and the next one', async () => {
+    const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0, scale: 1 })
+    vi.stubGlobal('visualViewport', viewport)
+    vi.stubGlobal('innerHeight', 800)
+    const { user } = await openForm()
+    await user.click(field(/^Contact/))
+    expect(scrolledTo).toEqual([])
+    viewport.height = 420
+    viewport.dispatchEvent(new Event('resize'))
+    expect(scrolledTo).toEqual([field(/^Contact/)])
+    // The page under the keyboard moving isn't a reason to take a scrolled form back.
+    viewport.dispatchEvent(new Event('scroll'))
+    expect(scrolledTo).toHaveLength(1)
+    act(() => field(/^Description/).focus())
+    expect(scrolledTo.at(-1)).toBe(field(/^Description/))
+    viewport.height = 800
+    viewport.dispatchEvent(new Event('resize'))
+    expect(scrolledTo).toHaveLength(2)
+  })
+
+  it('shows why nothing was sent, wherever the form was scrolled to', async () => {
+    const { user } = await ready('network-error')
+    await user.click(button('Send combo'))
+    expect(scrolledTo).toContain(await within(form()).findByRole('alert'))
   })
 })
