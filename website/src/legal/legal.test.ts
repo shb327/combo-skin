@@ -48,7 +48,7 @@ const notices = repoFile('THIRD_PARTY_NOTICES.md')
 const DOCUMENTS: Record<DocumentName, LegalDocument> = { terms: TERMS, privacy: PRIVACY }
 
 describe('the texts', () => {
-  it('are the approved wording of specs 023, 036 and 038', () => {
+  it('are the approved wording of specs 023, 036, 038 and 039', () => {
     expect(plainText(TERMS)).toBe(termsText)
     expect(plainText(PRIVACY)).toBe(privacyText)
   })

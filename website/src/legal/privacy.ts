@@ -1,4 +1,4 @@
-/** The Privacy Policy, as approved in specs 023, 036 and 038. Changing the text needs a new entry in
+/** The Privacy Policy, as approved in specs 023, 036, 038 and 039. Changing the text needs a new entry in
  * `updated.json` (its test says so). */
 import { CONTACT_EMAIL } from '@/contact'
 import { bold, link, list, mail, p, type LegalDocument } from './document'
@@ -34,7 +34,7 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
         heading: 'In short',
         blocks: [
           p(
-            `${name} has no accounts, no ads and no cookies, and doesn't sell or share data for advertising. Like every website, the services that deliver it see your IP address when you visit. If you report a bug or email us, we have what you send. This policy explains each of these: what, why, on what legal basis and for how long.`,
+            `${name} has no accounts, no ads and no cookies, and doesn't sell or share data for advertising. Like every website, the services that deliver it see your IP address when you visit. If you report a bug, suggest a combo or email us, we have what you send. This policy explains each of these: what, why, on what legal basis and for how long.`,
           ),
         ],
       },
@@ -123,6 +123,39 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
         ],
       },
       {
+        id: 'combo-suggestions',
+        heading: 'When you suggest a combo',
+        blocks: [
+          p(
+            'If you send the Submit a Combo form, we receive the gloves and knife you chose, your description and your contact if you add them, and the date and time.',
+          ),
+          list(
+            why(
+              'to decide whether to add the combo to the site, to write to you about it if you left a contact, and to credit you if you ask.',
+            ),
+            basis(
+              'our legitimate interest in finding good combos and answering messages sent to us (Article 6(1)(f) GDPR).',
+            ),
+            howLong(
+              "Cloudflare stores the combo until our own computer collects it, for at most 90 days, and can restore it for 7 days after that. We then keep it until 90 days after we've dealt with it, and no longer than 12 months after you sent it; our computer deletes it the next time it's on. Copies in our database backups are deleted within 12 months after that.",
+            ),
+            [
+              bold('A name you asked us to credit'),
+              " stays on our Credits page for as long as the credited combo is on the site, or until you ask us to remove it. That page is part of the site's public code on GitHub, so the name stays in the code's history after that.",
+            ],
+            [
+              bold('Your IP address'),
+              " isn't stored with the combo. We limit how many combos one visitor can send in the same way as bug reports (see ",
+              link('When you report a bug', '#bug-reports'),
+              ').',
+            ],
+          ),
+          p(
+            "Sending a combo is up to you; nothing on the site needs it. Please don't put passwords, sensitive information or anyone else's personal data in it.",
+          ),
+        ],
+      },
+      {
         id: 'emails',
         heading: 'When you email us',
         blocks: [
@@ -141,7 +174,9 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
               'our legitimate interest in answering messages sent to us (Article 6(1)(f) GDPR); for partnership talks, steps you ask for before an agreement (Article 6(1)(b)); for requests about your data, our legal duty to answer them (Article 6(1)(c)).',
             ),
             howLong(
-              'up to 12 months after our last message to each other. A name you asked us to credit stays for as long as the credited combo is on the site. If an email leads to an agreement, we keep what the law requires us to keep, such as for tax.',
+              'up to 12 months after our last message to each other. A name you asked us to credit is kept as described under ',
+              link('When you suggest a combo', '#combo-suggestions'),
+              '. If an email leads to an agreement, we keep what the law requires us to keep, such as for tax.',
             ),
             "Emailing us is up to you; nothing on the site needs it. Please don't send us sensitive information, or anyone else's personal data.",
           ),
@@ -170,7 +205,7 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
           list(
             [
               bold('Cloudflare, Inc.'),
-              ' delivers the site, the images and the 3D viewer, receives bug reports and stores them in the European Union until we collect them, stores our database backups, and runs Web Analytics, as our processor under its ',
+              ' delivers the site, the images and the 3D viewer, receives bug reports and suggested combos and stores them in the European Union until we collect them, stores our database backups, and runs Web Analytics, as our processor under its ',
               link('Data Processing Addendum', 'https://www.cloudflare.com/cloudflare-customer-dpa/'),
               ', which is part of our agreement with Cloudflare. Cloudflare has servers around the world, and a request is usually handled at the one nearest you. Cloudflare publishes the ',
               link('list of its own sub-processors', 'https://www.cloudflare.com/gdpr/subprocessors/'),
@@ -185,6 +220,15 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
               " provides that mailbox (Gmail). For now it's a personal Gmail account, so Google handles the email in it under its own terms and ",
               link('privacy policy', 'https://policies.google.com/privacy'),
               `, not under a processing agreement with us. For accounts in the EEA, that's Google Ireland Limited. We'll move to a mailbox with a processing agreement before ${name} earns anything.`,
+            ],
+            [
+              bold('GitHub, Inc.'),
+              " hosts the site's public code, and with it the names on our Credits page, under its own ",
+              link(
+                'privacy statement',
+                'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement',
+              ),
+              '.',
             ],
             [
               bold('Valve Corporation'),
@@ -203,7 +247,7 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
         heading: 'Data outside the European Economic Area',
         blocks: [
           p(
-            'Cloudflare is based in the United States and may handle a request, or store our images and database backups, outside the EEA. It is certified under the EU-US Data Privacy Framework, which the European Commission has found to give adequate protection, and its Data Processing Addendum includes the European Commission\'s Standard Contractual Clauses as well, should the Framework lapse. You can ask us for a copy of these safeguards. Google may handle email in the mailbox outside the EEA, under its own terms and safeguards. Valve, also in the United States, handles the picture requests under its own policy.',
+            'Cloudflare is based in the United States and may handle a request, or store our images and database backups, outside the EEA. It is certified under the EU-US Data Privacy Framework, which the European Commission has found to give adequate protection, and its Data Processing Addendum includes the European Commission\'s Standard Contractual Clauses as well, should the Framework lapse. You can ask us for a copy of these safeguards. Google may handle email in the mailbox outside the EEA, under its own terms and safeguards. Valve and GitHub, also in the United States, handle the picture requests and the public code under their own policies.',
           ),
         ],
       },
@@ -217,7 +261,7 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
             ". We'll answer within one month.",
           ),
           p(
-            "We keep no request logs and can't tell who a visitor is from the statistics, so we usually can't find data about a visit. If you tell us the email address you wrote from, we can find your emails. If you tell us the contact you gave in a bug report, or what you wrote and roughly when, we can find the report. When we delete a report, copies stay in our backups until those expire; we use backups only to restore our data.",
+            "We keep no request logs and can't tell who a visitor is from the statistics, so we usually can't find data about a visit. If you tell us the email address you wrote from, we can find your emails. If you tell us the contact you gave with a bug report or a combo, or what you wrote and roughly when, we can find it. When we delete one, copies stay in our backups until those expire; we use backups only to restore our data.",
           ),
           p(
             'You also have the right to complain to the Polish data protection authority: the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych, ',
@@ -236,7 +280,7 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
         heading: 'Children',
         blocks: [
           p(
-            `${name} is meant for people aged 16 and over. If you're younger, please don't email us or send a bug report. If we learn we've received an email or a report from someone under 16, we'll delete it.`,
+            `${name} is meant for people aged 16 and over. If you're younger, please don't email us, send a bug report or suggest a combo. If we learn we've received an email, a report or a combo from someone under 16, we'll delete it.`,
           ),
         ],
       },

@@ -1,4 +1,4 @@
-/** The Terms of Usage, as approved in specs 023, 036 and 038. Changing the text needs a new entry in
+/** The Terms of Usage, as approved in specs 023, 036, 038 and 039. Changing the text needs a new entry in
  * `updated.json` (its test says so). */
 import { CONTACT_EMAIL } from '@/contact'
 import { link, list, mail, p, type LegalDocument } from './document'
@@ -32,6 +32,7 @@ export function terms(operator: Operator = OPERATOR): LegalDocument {
           list(
             "Browse knife and glove finishes and the combos we've put together.",
             'Look at a combo in 3D in your browser.',
+            'Suggest a combo with the form on the home page.',
             'Report a bug with the form on the home page.',
             [
               'Email us: about working together (',
@@ -139,10 +140,10 @@ export function terms(operator: Operator = OPERATOR): LegalDocument {
             'A pairing of two skins is an idea, and ideas belong to no one: someone else may suggest the same pair, and we may already have it.',
           ),
           p(
-            "If we feature your idea, we make our own screenshot and write our own text. We won't publish your pictures, your words or your email address without asking you first. By sending a combo, you agree that we may use the idea on the site and in posts about the site, free of charge.",
+            "If we feature your idea, we make our own screenshot and write our own text. We won't publish your pictures, your words or your contact without asking you first. By sending a combo, with the form or by email, you agree that we may use the idea on the site and in posts about the site, free of charge.",
           ),
           p(
-            "If you'd like credit, tell us the name to use, such as your Steam name, and we'll credit you on our Credits page when we feature your idea. You can ask us to change or remove that credit at any time. We don't promise to feature every idea or to reply to every message.",
+            "If you'd like credit, tell us the name to use, such as your Steam name, in your email or in the form's description or contact, and we'll credit you on our Credits page when we feature your idea. You can ask us to change or remove that credit at any time. We don't promise to feature every idea or to reply to every message.",
           ),
         ],
       },
