@@ -32,6 +32,8 @@ def create_engine(settings: Settings) -> AsyncEngine:
         settings.database_url(),
         pool_pre_ping=True,
         connect_args={"connect_timeout": 2},
+        # A failed statement is logged without its values, which can be what a visitor wrote.
+        hide_parameters=True,
     )
 
 

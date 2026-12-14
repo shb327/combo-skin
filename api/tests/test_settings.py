@@ -236,3 +236,55 @@ def test_buckets_must_differ(full_env: pytest.MonkeyPatch) -> None:
     with pytest.raises(SettingsError) as error:
         load_settings(env_file=None)
     assert "STORAGE_PUBLIC_BUCKET" in str(error.value)
+
+
+INBOX = "placeholder-inbox-token-placeholder-inbox-token"
+
+
+def test_collecting_is_off_without_its_settings(full_env: pytest.MonkeyPatch) -> None:
+    for name in ("INBOX_URL", "INBOX_TOKEN"):
+        full_env.delenv(name, raising=False)
+    settings = load_settings(env_file=None)
+    assert (settings.inbox_url, settings.inbox_token) == (None, None)
+    # As .env.example has them.
+    full_env.setenv("INBOX_URL", "")
+    full_env.setenv("INBOX_TOKEN", "")
+    settings = load_settings(env_file=None)
+    assert (settings.inbox_url, settings.inbox_token) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["https://combo.example", "http://localhost:8787", "http://host.docker.internal:8787"],
+)
+def test_the_inbox_settings(full_env: pytest.MonkeyPatch, url: str) -> None:
+    full_env.setenv("INBOX_URL", url)
+    full_env.setenv("INBOX_TOKEN", INBOX)
+    settings = load_settings(env_file=None)
+    assert settings.inbox_url == url
+    assert settings.inbox_token is not None
+    assert settings.inbox_token.get_secret_value() == INBOX
+    assert INBOX not in repr(settings)
+
+
+@pytest.mark.parametrize(
+    ("url", "token", "named"),
+    [
+        ("https://combo.example", "", "INBOX_TOKEN"),
+        ("", INBOX, "INBOX_URL"),
+        ("http://combo.example", INBOX, "INBOX_URL"),
+        ("https://combo.example/api", INBOX, "INBOX_URL"),
+        ("https://combo.example", "short", "INBOX_TOKEN"),
+        ("https://combo.example", INBOX + " x", "INBOX_TOKEN"),
+    ],
+)
+def test_a_wrong_or_missing_inbox_setting_is_named(
+    full_env: pytest.MonkeyPatch, url: str, token: str, named: str
+) -> None:
+    full_env.setenv("INBOX_URL", url)
+    full_env.setenv("INBOX_TOKEN", token)
+    with pytest.raises(SettingsError) as error:
+        load_settings(env_file=None)
+    assert named in str(error.value)
+    for value in (url, token):
+        assert not value or value not in str(error.value)

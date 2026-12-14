@@ -23,6 +23,7 @@ def test_revision_history() -> None:
         "0006": "0005",
         "0007": "0006",
         "0008": "0007",
+        "0009": "0008",
     }
 
 
@@ -72,6 +73,9 @@ async def test_head_has_only_known_tables(engine: AsyncEngine) -> None:
             "screenshot_jobs",
             "pattern_groups",
             "pattern_group_seeds",
+            "submissions",
+            "removed_submissions",
+            "submission_collection",
         }
 
 
