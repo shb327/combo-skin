@@ -23,7 +23,8 @@ describe("the home page's Let's talk section", () => {
     expect(talk().getByRole('link', { name: 'Email us' })).toHaveAttribute('href', 'mailto:contact@combo.skin')
   })
 
-  it('shows Submit a Combo and Report a Bug with an arrow; only Report a Bug opens something', () => {
+  it('shows Submit a Combo and Report a Bug with an arrow; in a build only Report a Bug opens something', () => {
+    vi.stubEnv('DEV', false)
     renderSite('/')
     const rows = talk().getAllByRole('listitem')
     expect(rows).toHaveLength(2)
@@ -43,10 +44,12 @@ describe("the home page's Let's talk section", () => {
     expect(talk().getAllByRole('button')).toHaveLength(2)
   })
 
-  it("keeps the row's button over the arrow, which would take the click as it slides on hover", () => {
+  it("keeps the rows' buttons over the arrow, which would take the click as it slides on hover", () => {
     renderSite('/')
     // jsdom lays nothing out: the class is what puts the button's layer on top.
-    expect(talk().getByRole('button', { name: 'Report a Bug' })).toHaveClass('after:absolute', 'after:inset-0', 'after:z-1')
+    for (const name of ['Submit a Combo', 'Report a Bug']) {
+      expect(talk().getByRole('button', { name })).toHaveClass('after:absolute', 'after:inset-0', 'after:z-1')
+    }
   })
 
   it('writes no email address', () => {

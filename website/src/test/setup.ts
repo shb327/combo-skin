@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { unstubBrowser } from './viewer'
 import { bugReport } from '@/components/bugReport'
+import { comboSubmission } from '@/components/comboSubmission'
 import { forgetWebGL2 } from '@/viewer/webgl'
 
 // jsdom's dialog has no `showModal` or `close`: stand-ins that keep `open` and, as browsers do,
@@ -38,6 +39,8 @@ afterEach(() => {
   cleanup()
   forgetWebGL2()
   bugReport.reset()
+  comboSubmission.reset()
   unstubBrowser()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })

@@ -1,20 +1,14 @@
 /** Report a Bug (spec 038): a description and an optional contact, sent to the inbox Worker at
  * the site's own address with the browser's sizes. */
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { FiCheck } from 'react-icons/fi'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import type { SubmitFailure } from '@/api/client'
 import { useApi } from '@/api/useApi'
 import { CONTACT_EMAIL } from '@/contact'
-import { FIELD, FieldError, FormError, LINK, Label, PRIMARY, SECONDARY, Trap } from '@/forms/fields'
+import { Actions, FIELD, FieldError, FormError, LINK, Label, Trap } from '@/forms/fields'
 import { FormWindow } from '@/forms/FormWindow'
+import { Result } from '@/forms/Result'
+import { MAX_CONTACT, MAX_DESCRIPTION, hasText } from '@/forms/submission'
 import { bugReport, type BugDraft } from './bugReport'
-
-// The inbox's limits (deploy/inbox/src/kinds.js).
-const MAX_DESCRIPTION = 4000
-const MAX_CONTACT = 200
-
-/** Something to read in it, not only spaces and invisible characters, as the inbox has it. */
-const hasText = (text: string) => /[\p{L}\p{N}\p{P}\p{S}]/u.test(text)
 
 function sizes() {
   const { screen, innerWidth, innerHeight, devicePixelRatio } = window
@@ -61,14 +55,9 @@ export function ReportBug({ onClose }: { onClose(byKeyboard: boolean): void }) {
   const { draft, phase, failure } = bugReport.use()
   const [missing, setMissing] = useState(false)
   const description = useRef<HTMLTextAreaElement>(null)
-  const done = useRef<HTMLButtonElement>(null)
   const id = useId()
   const sending = phase === 'sending'
   const sent = phase === 'sent'
-
-  useEffect(() => {
-    if (sent) done.current?.focus({ preventScroll: true })
-  }, [sent])
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -78,7 +67,7 @@ export function ReportBug({ onClose }: { onClose(byKeyboard: boolean): void }) {
       description.current?.focus()
       return
     }
-    void bugReport.send(api, 'bug', body)
+    void bugReport.send((id, draft) => api.submit('bug', { id, ...body(draft) }))
   }
   const close = (byKeyboard: boolean) => {
     bugReport.close()
@@ -87,28 +76,9 @@ export function ReportBug({ onClose }: { onClose(byKeyboard: boolean): void }) {
 
   return (
     <FormWindow title="Report a Bug" titleHidden={sent} firstField={description} onClose={close}>
-      <div className={sent ? 'flex-1 flex flex-col items-center justify-center text-center px-6 pb-24 md:pt-4 md:pb-14' : 'contents'}>
-        {/* Always there, so a screen reader hears it change. */}
-        <div role="status" className={sent ? 'flex flex-col items-center' : 'sr-only'}>
-          {sending && 'Sending…'}
-          {sent && (
-            <>
-              <span aria-hidden="true" className="flex size-16 items-center justify-center rounded-full bg-accent/10 text-accent">
-                <FiCheck className="size-8" />
-              </span>
-              <p className="mt-6 text-2xl font-semibold text-white">Thanks, your report is in</p>
-              <p className="mt-2 max-w-[380px] text-white/70">
-                We read every one. If you left a contact, we may write to you about it.
-              </p>
-            </>
-          )}
-        </div>
-        {sent && (
-          <button ref={done} type="button" onClick={(event) => close(event.detail === 0)} className={`${PRIMARY} mt-8`}>
-            Done
-          </button>
-        )}
-      </div>
+      <Result phase={phase} title="Thanks, your report is in" onDone={close}>
+        We read every one. If you left a contact, we may write to you about it.
+      </Result>
       {!sent && (
         <form noValidate onSubmit={submit} className="relative flex-1 flex flex-col px-4 pt-4 pb-6 md:px-8 md:pb-8">
           {failure && <Failure reason={failure} />}
@@ -150,14 +120,7 @@ export function ReportBug({ onClose }: { onClose(byKeyboard: boolean): void }) {
             />
           </div>
           <Trap value={draft.topic} onChange={(topic) => bugReport.write({ topic })} />
-          <div className="mt-auto pt-8 flex gap-2 md:justify-end">
-            <button type="button" onClick={(event) => close(event.detail === 0)} className={`${SECONDARY} max-md:hidden`}>
-              Cancel
-            </button>
-            <button type="submit" aria-disabled={sending || undefined} className={`${PRIMARY} max-md:flex-1`}>
-              {sending ? 'Sending…' : failure ? 'Try again' : 'Send report'}
-            </button>
-          </div>
+          <Actions send={failure ? 'Try again' : 'Send report'} sending={sending} onCancel={close} />
         </form>
       )}
     </FormWindow>

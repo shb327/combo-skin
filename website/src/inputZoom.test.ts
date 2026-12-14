@@ -14,7 +14,7 @@ describe('text fields', () => {
         .filter((input) => !/type="range"|name="topic"/.test(input))
         .map((input) => ({ file, classes: input.match(/className=(?:"|\{`)([^"`]*)["`]/)?.[1].split(' ') ?? [] })),
     )
-    expect(fields).toHaveLength(7)
+    expect(fields).toHaveLength(9)
     for (const { file, classes } of fields) {
       expect(classes, file).toContain('text-base')
       // From 768 px wide and 500 px tall, any size.

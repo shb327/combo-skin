@@ -69,9 +69,17 @@ The last row of the home page opens a form with a description and an optional co
 - **Sent means stored.** "Thanks, your report is in" shows only for the Worker's own 201. Anything else, the site's page with 200 included, says that nothing was sent and keeps the text. It gives up after 15 seconds.
 - **Once.** Each text has a random id: sending it again after a lost answer stores it once, and a changed text gets a new id.
 - **The draft** lives in memory for the visit (`src/forms/submission.ts`), not in the browser's storage: closing the window or opening another page keeps it, and leaving the site with unsent text asks first.
-- **The window** (`src/forms/FormWindow.tsx`) knows nothing about bugs, for the next form to use. On a phone it fills the screen and keeps to the space above the keyboard (`src/forms/keyboard.ts`).
+- **The window** (`src/forms/FormWindow.tsx`) knows nothing about bugs: Submit a Combo uses it too. On a phone it fills the screen and keeps to the space above the keyboard (`src/forms/keyboard.ts`).
 
 To try it, run the Worker on this machine (`npm run dev:inbox` in `deploy/`): the dev and preview servers send `/api/` there. The Worker accepts the dev server's address, `http://localhost:5173`. Without it, sending fails and the form says so.
+
+## Submit a Combo, not connected
+
+The form is built and sends nothing yet (spec 038, R28 to R33). On the dev server the Submit a Combo row opens it; in a build the row is text and the form isn't in the bundle, so visitors don't see it.
+
+- **The form** (`src/components/SubmitCombo.tsx`) is made of the same parts as Report a Bug (`src/forms/`). Its two tiles open the playground's picker in the window.
+- **A pair the site has** gets a notice with a link to it, and the description then asks why to submit it anyway. It's looked up in the data file of the gloves' finish.
+- **To connect it**, send the draft in `deliverCombo` (`src/components/comboSubmission.ts`), show the failures as `ReportBug.tsx` does, and open it in builds too (`TalkSection.tsx`). The Worker, the API and the dashboard need a `combo` kind first, and the Privacy Policy a text for it.
 
 ## Screenshots
 
@@ -146,7 +154,7 @@ Without it, Vite answers requests for any other host with 403. `DEV_ALLOWED_HOST
 | `src/meta/` | Every page's title (`titles.ts`, used by the app through `useDocumentTitle.ts` and by the prerender) and the prerender (`prerender.ts`, run by `scripts/prerender.mjs`). |
 | `src/legal/` | The texts of the Terms, the Privacy Policy and the Credits as data (`terms.ts`, `privacy.ts`, `credits.ts`), who runs the site (`operator.ts`), each text's versions (`updated.json`) and the licence texts Credits shows. |
 | `src/components/` | Shared UI: app bar with search, the home hero (`Hero.tsx`, its pairs in `heroPairs.ts`), item cards, footer. |
-| `src/forms/` | What the site's forms share: the window, the fields, and the draft with how sending it goes. The bug report's own form is `src/components/ReportBug.tsx`. |
+| `src/forms/` | What the site's forms share: the window, the fields, and the draft with how sending it goes. The forms themselves are `src/components/ReportBug.tsx` and `SubmitCombo.tsx`. |
 | `src/viewer/` | "View in 3D": the viewer's address and load fields for a combo (`params.ts`), its events and the page's error text (`messages.ts`), what the viewer can do (`features.ts`), the agents to choose from (`agents.ts`), the WebGL2 and data-saving checks (`webgl.ts`), the open window and the visit's flags and choice (`state.ts`), the window's address and opening (`ViewerHost.tsx`, `open.ts`), the window (`ViewerWindow.tsx`, drawing a combo or a pair as `target.tsx` says), its controls (`ViewerControls.tsx`) and the iframe (`ComboViewer.tsx`). The card's box with its button is `src/components/ComboPictures.tsx`. The playground: its view (`PlaygroundWindow.tsx`, the window's shell drawn in the page), pickers (`Picker.tsx`), pair (`pair.ts`), library lookup (`library.ts`) and the viewer's fields for a pair (`viewerItems.ts`); its home section is `src/components/PlaygroundSection.tsx`. |
 | `src/api/` | The data client (`client.ts`, the only module that makes requests), its types generated from the API's OpenAPI snapshot (`schema.d.ts`), the combos and counts queries (`queries.ts`, with the count helpers in `counts.ts`), the dev and preview servers' `/data/` answers from the API (`devData.ts`), and the image origin, picture and screenshot host rules. |
 | `src/data/` | The generated knife and glove catalog (`catalog.json`, read by `gloves.ts` and `knives.ts`), the game's indexes of its items (`viewer-items.json`, read by `src/viewer/viewerItems.ts`) and agent list (`agents.json`, read by `src/viewer/agents.ts`), and the pattern guides Credits lists (`pattern-guides.json`). |

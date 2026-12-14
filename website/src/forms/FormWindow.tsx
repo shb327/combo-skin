@@ -4,20 +4,18 @@
  * did it. Nothing in it moves. */
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { FiX } from 'react-icons/fi'
-import { holdAboveKeyboard } from './keyboard'
+import { holdAboveKeyboard, touchFirst } from './keyboard'
 
 const CLOSE =
   'flex items-center justify-center size-11 -mr-2 shrink-0 rounded-lg text-white/70 cursor-pointer transition-colors ' +
   'hover:text-white hover:bg-white/10 focus-visible:text-white focus-visible:bg-white/10'
-
-const touchFirst = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
 
 export function FormWindow({
   title,
   titleHidden = false,
   firstField,
   onClose,
+  cover,
   children,
 }: {
   title: string
@@ -26,6 +24,9 @@ export function FormWindow({
   /** Has the focus first, but on a touch screen, where it would bring the keyboard up. */
   firstField: RefObject<HTMLElement | null>
   onClose(byKeyboard: boolean): void
+  /** Shown in place of the title and the contents, which stay as they are behind it. Escape and a
+   * press outside still call `onClose`. */
+  cover?: ReactNode
   children: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -87,30 +88,33 @@ export function FormWindow({
         ref={contents}
         data-contents
         className={
-          'flex flex-col h-[100dvh] overflow-y-auto overscroll-contain md:h-auto md:max-h-[calc(100dvh-2px)] ' +
+          `${cover ? 'md:h-[680px]' : 'md:h-auto'} flex flex-col h-[100dvh] overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-2px)] ` +
           'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ' +
           'pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:p-0'
         }
       >
-        <div className="flex shrink-0 items-center justify-between px-4 pt-2 md:pl-8 md:pr-6 md:pt-6">
-          <h2
-            ref={heading}
-            id={titleId}
-            tabIndex={-1}
-            className={`text-xl md:text-2xl font-semibold text-white focus:outline-none ${titleHidden ? 'sr-only' : ''}`}
-          >
-            {title}
-          </h2>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={(event) => latestClose.current(event.detail === 0)}
-            className={`${CLOSE} ml-auto`}
-          >
-            <FiX aria-hidden="true" className="size-5" />
-          </button>
+        <div hidden={Boolean(cover)} className="contents">
+          <div className="flex shrink-0 items-center justify-between px-4 pt-2 md:pl-8 md:pr-6 md:pt-6">
+            <h2
+              ref={heading}
+              id={titleId}
+              tabIndex={-1}
+              className={`text-xl md:text-2xl font-semibold text-white focus:outline-none ${titleHidden ? 'sr-only' : ''}`}
+            >
+              {title}
+            </h2>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={(event) => latestClose.current(event.detail === 0)}
+              className={`${CLOSE} ml-auto`}
+            >
+              <FiX aria-hidden="true" className="size-5" />
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
+        {cover && <div className="relative flex-1 min-h-0">{cover}</div>}
       </div>
     </dialog>
   )

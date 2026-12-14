@@ -320,7 +320,7 @@ describe('Report a Bug', () => {
   })
 
   it('moves nothing', () => {
-    for (const file of ['ReportBug.tsx', '../forms/FormWindow.tsx', '../forms/fields.tsx']) {
+    for (const file of ['ReportBug.tsx', 'SubmitCombo.tsx', '../forms/FormWindow.tsx', '../forms/Result.tsx', '../forms/fields.tsx']) {
       const source = readFileSync(new URL(file, import.meta.url), 'utf8')
       expect(source, file).not.toMatch(/\banimate-|\btransition-(?!colors)|\btransition\b(?!-)/)
     }

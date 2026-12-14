@@ -2,7 +2,14 @@
  * page's components: closing the form, or opening another page of the site, loses nothing. Never
  * kept in the browser's storage. */
 import { useSyncExternalStore } from 'react'
-import { SubmitError, type Api, type FormKind, type SubmitFailure } from '@/api/client'
+import { SubmitError, type SubmitFailure } from '@/api/client'
+
+// The inbox's limits (deploy/inbox/src/kinds.js).
+export const MAX_DESCRIPTION = 4000
+export const MAX_CONTACT = 200
+
+/** Something to read in it, not only spaces and invisible characters, as the inbox has it. */
+export const hasText = (text: string) => /[\p{L}\p{N}\p{P}\p{S}]/u.test(text)
 
 interface State<Draft> {
   draft: Draft
@@ -14,8 +21,8 @@ interface State<Draft> {
 export interface Submission<Draft> {
   use(): State<Draft>
   write(change: Partial<Draft>): void
-  /** Sends the draft once, whatever asks again meanwhile. */
-  send(api: Api, kind: FormKind, body: (draft: Draft) => Record<string, unknown>): Promise<void>
+  /** Sends the draft once with `deliver`, whatever asks again meanwhile. */
+  send(deliver: (id: string, draft: Draft) => Promise<void>): Promise<void>
   /** The form was closed: a report that was sent makes way for a new one. */
   close(): void
   /** Back to the start, for tests. */
@@ -60,12 +67,12 @@ export function createSubmission<Draft extends object>(
       id = null
       set({ draft: { ...state.draft, ...change } })
     },
-    async send(api, kind, body) {
+    async send(deliver) {
       if (state.phase !== 'writing') return
       set({ phase: 'sending', failure: null })
       try {
         id ??= crypto.randomUUID()
-        await api.submit(kind, { id, ...body(state.draft) })
+        await deliver(id, state.draft)
       } catch (error) {
         set({ phase: 'writing', failure: error instanceof SubmitError ? error.reason : 'not_sent' })
         return

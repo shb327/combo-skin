@@ -1,12 +1,13 @@
 /** The home page's last section: the invitation to partners, who reach us by email, Report a Bug,
- * whose row opens its form (spec 038), and Submit a Combo, which leads nowhere until it gets one
- * (spec 036). The address is never written here: "Email us" opens it and "Copy address" copies
+ * whose row opens its form, and Submit a Combo, whose form isn't connected yet and opens on the dev
+ * server only (spec 038). The address is never written here: "Email us" opens it and "Copy address" copies
  * it. */
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentType, type RefObject } from 'react'
 import type { IconType } from 'react-icons'
 import { FiAlertCircle, FiArrowRight, FiCheck, FiCopy, FiMail, FiPlusCircle, FiX } from 'react-icons/fi'
 import { CONTACT_EMAIL } from '@/contact'
 import { ReportBug } from './ReportBug'
+import { SubmitCombo } from './SubmitCombo'
 
 /** How long "Copy address" shows what came of a click. */
 const RESULT_MS = 2000
@@ -50,12 +51,18 @@ export function TalkSection() {
       </div>
 
       <ul className="mt-2 md:mt-4 grid gap-2 md:gap-4 xl:grid-cols-2">
-        {/* Nothing to open yet. */}
-        <Row {...SUBMIT} />
-        <ReportRow />
+        {/* A build drops the form with this test: it would send nothing (spec 038, R28). */}
+        {import.meta.env.DEV ? <FormRow {...SUBMIT} form={SubmitCombo} /> : <Row {...SUBMIT} />}
+        <FormRow {...REPORT} form={ReportBug} />
       </ul>
     </section>
   )
+}
+
+interface RowText {
+  icon: IconType
+  title: string
+  line: string
 }
 
 /** One of the two rows. With `onOpen`, its title is a button that covers the whole row; without, it
@@ -67,10 +74,7 @@ function Row({
   line,
   onOpen,
   button,
-}: {
-  icon: IconType
-  title: string
-  line: string
+}: RowText & {
   onOpen?(): void
   button?: RefObject<HTMLButtonElement | null>
 }) {
@@ -113,7 +117,8 @@ function Row({
   )
 }
 
-function ReportRow() {
+/** A row that opens its form. */
+function FormRow({ form: Form, ...row }: RowText & { form: ComponentType<{ onClose(byKeyboard: boolean): void }> }) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const closedBy = useRef<'keyboard' | 'pointer' | null>(null)
@@ -129,9 +134,9 @@ function ReportRow() {
 
   return (
     <>
-      <Row {...REPORT} onOpen={() => setOpen(true)} button={button} />
+      <Row {...row} onOpen={() => setOpen(true)} button={button} />
       {open && (
-        <ReportBug
+        <Form
           onClose={(byKeyboard) => {
             closedBy.current = byKeyboard ? 'keyboard' : 'pointer'
             setOpen(false)

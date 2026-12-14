@@ -1,3 +1,7 @@
+/** A finger first and no mouse: focusing a field brings the keyboard up. */
+export const touchFirst = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
+
 /** Less than this is a browser's toolbar, not a keyboard. */
 const KEYBOARD_MIN = 100
 

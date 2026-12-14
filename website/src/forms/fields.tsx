@@ -11,7 +11,7 @@ const BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-lg curs
 export const PRIMARY =
   `${BUTTON} px-6 bg-accent text-black font-semibold hover:bg-accent/85 focus-visible:bg-accent/85 ` +
   'aria-disabled:opacity-60 aria-disabled:cursor-default'
-export const SECONDARY = `${BUTTON} px-4 text-white/80 hover:text-white focus-visible:text-white`
+const SECONDARY = `${BUTTON} px-4 text-white/80 hover:text-white focus-visible:text-white`
 export const LINK =
   'text-white/80 underline underline-offset-2 transition-colors hover:text-white focus-visible:text-white'
 
@@ -41,6 +41,29 @@ export function FormError({ children }: { children: ReactNode }) {
       <FiAlertCircle aria-hidden="true" className="size-5 shrink-0 text-problem" />
       <span>{children}</span>
     </p>
+  )
+}
+
+/** A form's last row: Cancel from 768 px wide, and the button that sends. */
+export function Actions({
+  send,
+  sending,
+  onCancel,
+}: {
+  /** What the button says until it's pressed. */
+  send: string
+  sending: boolean
+  onCancel(byKeyboard: boolean): void
+}) {
+  return (
+    <div className="mt-auto pt-8 flex gap-2 md:justify-end">
+      <button type="button" onClick={(event) => onCancel(event.detail === 0)} className={`${SECONDARY} max-md:hidden`}>
+        Cancel
+      </button>
+      <button type="submit" aria-disabled={sending || undefined} className={`${PRIMARY} max-md:flex-1`}>
+        {sending ? 'Sending…' : send}
+      </button>
+    </div>
   )
 }
 

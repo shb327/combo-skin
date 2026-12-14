@@ -1,4 +1,4 @@
-# 038: Report a Bug
+# 038: Report a Bug, and the Submit a Combo form
 
 **Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
@@ -9,6 +9,8 @@
 ## Summary
 
 The Report a Bug row at the end of the home page gets its form: a window with a description and an optional contact. The site has no server and the back office is never on the internet, so a report first lands in a small Cloudflare Worker with a D1 database. The local API collects it from there, and the dashboard gets a Reports page to read it on.
+
+The Submit a Combo row gets its form too, with nothing behind it yet (added by the owner on 14 December 2026): its design is then in the code, beside the form it must match. Visitors don't see it until a later spec connects it.
 
 ## Goals and non-goals
 
@@ -23,7 +25,7 @@ The Report a Bug row at the end of the home page gets its form: a window with a 
 
 **Non-goals**
 
-- Submit a Combo. Its row stays as it is (spec 036).
+- Anything behind the Submit a Combo form: sending, storing, collecting or reviewing a combo, and what the legal texts say about it. On the live site its row stays as it is (spec 036).
 - Email or other notifications outside the dashboard.
 - Attachments, and answering a report from the dashboard.
 - A CAPTCHA (Design).
@@ -49,7 +51,7 @@ Checked in Cloudflare's documentation on 12 December 2026: the Workers free plan
 
 **The form**
 
-- R1. Report a Bug is a button. The whole row opens the form, and the row keeps its look; keyboard focus shows its hover look. Submit a Combo doesn't change.
+- R1. Report a Bug is a button. The whole row opens the form, and the row keeps its look; keyboard focus shows its hover look.
 - R2. The form is a window over the page: centred, 600 px wide from 768 px, and filling the screen below. It has What went wrong? and Contact (optional), and Send report. From 768 px it also has Cancel.
 - R3. Only the description is required. Without it, the field is marked, gets the focus and a line under it ("Tell us what went wrong."), and nothing is sent.
 - R4. While it sends, the button says "Sending…" and a second press does nothing.
@@ -96,6 +98,15 @@ Checked in Cloudflare's documentation on 12 December 2026: the Workers free plan
 - R26. `deploy/README.md` has the runbooks: setting up, replacing the token, updating the Worker, deleting a report on request, and turning the form off.
 - R27. The Terms and the Privacy Policy read as in Legal texts, with a new version of each.
 
+**The Submit a Combo form, not connected**
+
+- R28. On the dev server the Submit a Combo row opens its form, as Report a Bug does. In a build the row is text with nothing behind it, as today, and the form isn't in the bundle.
+- R29. The form is the same window, with the same fields, buttons, messages and behaviour (R2, R4, R8, R9, R10). It has two tiles, Choose gloves and Choose a knife, then Description (optional), Contact (optional) and Send combo. It asks for no name.
+- R30. A tile opens the playground's picker in the window, in place of the form. Choosing, its close button, Escape and a click outside the window go back to the form, with the focus on the tile. A chosen tile shows the finish's picture, type and name, and opens the picker again on it.
+- R31. Both tiles are required. Without one, the tile is marked, gets the focus, and a line under the tiles says what to choose.
+- R32. If the pair is already on the site, a notice under the tiles says so, with a link to that combo in a new tab. The description then asks "Why submit it anyway?" and is required ("Tell us why, as we already have this one."). The form gives no examples of reasons. What was typed stays when the question changes. While the site's combos load, or if they can't, there is no notice.
+- R33. Send combo sends nothing. It shows "Thanks, your combo is in", so that screen can be seen.
+
 ## Design
 
 ```text
@@ -123,16 +134,19 @@ Mac                                        │
 | Updating the Worker | A new `inbox` command of `combo_publish`, run by the owner, with its own Cloudflare token from the Keychain | Deploying it on merge: CI would need a stronger token. wrangler's login: the repository never uses it |
 | Its settings | A file of its own, `deploy/inbox.toml` (gitignored) | `publish.toml`: the checkout that runs the nightly backup refuses settings it doesn't know, so adding one before the merge would stop the backups |
 | Browser and screen | Sent; the Privacy Policy says so. The browser's own description (its `User-Agent`), and the size of the screen and the window | Asking for them in the form: it should stay two fields |
+| Submit a Combo's form before its backend (owner's choice) | Built here, opened only on the dev server (`import.meta.env.DEV`, which a build removes with the code behind it) | Leaving it to a later spec: whoever builds it wouldn't see the design. Opening it on the live site: visitors would send combos that nobody gets |
+| Whether a pair is on the site | The data file of the gloves' finish, which the pages already load and cache | A request of its own: there is nothing to answer it |
 | Backups | Reports are in the nightly dump (owner's choice) | Leaving them out: deleting would be complete at once, but a broken disk would lose them |
 
 ### Names
 
-The window is for reports, and everything behind it for submissions of a kind, today only `bug`. A second kind adds a validator in the Worker, a value to the `kind` check in PostgreSQL, and its own form and page. Nothing is built for it now.
+The window is for reports, and everything behind it for submissions of a kind, today only `bug`. A second kind adds a validator in the Worker, a value to the `kind` check in PostgreSQL, and its own page. Only the form of a second kind is built now, not connected.
 
 | Part | Where |
 | --- | --- |
 | Window, field and sending state, without anything about bugs | `website/src/forms/` |
 | The form | `website/src/components/ReportBug.tsx` |
+| The combo form, not connected | `website/src/components/SubmitCombo.tsx`, `comboSubmission.ts` |
 | Worker, its tables and tests | `deploy/inbox/` |
 | Deploying it, and the check of R25 | `deploy/src/combo_publish/inbox.py` |
 | Collector, retention, admin routes | `api/src/combo_api/submissions/`, migration `0009` |
@@ -327,7 +341,7 @@ New error codes: `report_not_found`, `collecting_off`. `PublicCombo` and `ComboC
 
 **The form**
 
-1. The Report a Bug row has one button, named after its title. Clicking anywhere on the row opens a dialog named "Report a Bug". Submit a Combo still has no link or button.
+1. The Report a Bug row has one button, named after its title. Clicking anywhere on the row opens a dialog named "Report a Bug". In a build, Submit a Combo still has no link or button.
 2. Sending without a description makes no request, shows the message of R3, marks the field invalid and focuses it. A contact alone isn't enough, and a description alone is.
 3. A valid form sends one request to `/api/submissions/bug` with the body above. Two presses, or Enter and a press, send one.
 4. "Thanks, your report is in" shows after a 201 `stored`. An HTML page with status 200, a 404, a 405 and a 500 each show the failure.
@@ -374,6 +388,15 @@ New error codes: `report_not_found`, `collecting_off`. `PublicCombo` and `ComboC
 33. Lint, types, tests and build pass in all four sections, and `gitleaks` finds nothing.
 34. On a separate local stack, a report sent from the form in a browser is read, marked done and deleted in the dashboard.
 
+**The Submit a Combo form**
+
+35. On the dev server, clicking anywhere on the row opens a dialog named "Submit a Combo". A build's row has no button, and its bundle has none of the form's text.
+36. Each tile opens its picker; choosing shows the finish on the tile. Choosing, Close, Escape and a click outside go back to the form with the focus on the tile, and the window stays open.
+37. Sending without gloves, without a knife or without both says which, and focuses the first missing one. With both, and no description or contact, it shows "Thanks, your combo is in" and makes no request.
+38. A pair on the site shows the notice, with a link to the combo, and asks why; sending without a reason is refused, and the typed text survives the change. A new pair, and combos that can't be loaded, show no notice.
+39. Closing and opening again shows the same picks and text; leaving the page with them asks first.
+40. At 390, 768 and 1440 px the form and its picker look as designed, and nothing overflows.
+
 ## Test plan
 
 | Criterion | How it is checked |
@@ -392,6 +415,8 @@ New error codes: `report_not_found`, `collecting_off`. `PublicCombo` and `ComboC
 | 32 | `legal.test.ts`, `LegalPages.test.tsx`, and the fixtures' diff |
 | 33 | The commands below |
 | 34 | By hand, on its own Compose project and ports |
+| 35 to 39 | `TalkSection.test.tsx`, `SubmitCombo.test.tsx`, and a search of the built files |
+| 40 | In a browser at the three widths |
 
 ```bash
 (cd website && npm run api:types:check && npm run lint && npm test && npm run build)
@@ -412,7 +437,7 @@ None. The owner's approval covers the choices in Design, the limits (R13), how l
 
 | Criterion | Covered by |
 | --- | --- |
-| 1 | `TalkSection.test.tsx:26`, `ReportBug.test.tsx:45`; `TalkSection.test.tsx:46`; clicks on the arrow, the title, the line and the row's corner in Chrome, at 390, 843, 1160, 1440 and 1980 px |
+| 1 | `TalkSection.test.tsx:26`, `:47`, `ReportBug.test.tsx:45`; clicks on the arrow, the title, the line and the row's corner in Chrome, at 390, 843, 1160, 1440 and 1980 px |
 | 2 | `ReportBug.test.tsx:57` |
 | 3 | `ReportBug.test.tsx:81` and `:101` |
 | 4 | `ReportBug.test.tsx:129` and `:155` |
@@ -444,8 +469,14 @@ None. The owner's approval covers the choices in Design, the limits (R13), how l
 | 30 | `deploy/tests/test_inbox.py:205` to `:228` |
 | 31 | `deploy/tests/test_headers.py`; the file has no change |
 | 32 | `legal.test.ts`, `LegalPages.test.tsx`, and the fixtures compared with Legal texts |
-| 33 | Website 607 tests, dashboard 456, API 670, deploy 299, Worker 41; lint, types, builds and `gitleaks` pass |
+| 33 | Website 616 tests, dashboard 456, API 670, deploy 299, Worker 41; lint, types, builds and `gitleaks` pass |
 | 34 | The Worker, API, website and dashboard together on ports of their own: sent, collected, read, marked done and deleted |
+| 35 | `SubmitCombo.test.tsx:48`, `TalkSection.test.tsx:26`; a build searched for four of the form's texts, none found |
+| 36 | `SubmitCombo.test.tsx:59` and `:80`; with a real mouse and Escape in Chrome |
+| 37 | `SubmitCombo.test.tsx:98` and `:113` |
+| 38 | `SubmitCombo.test.tsx:127`, `:153` and `:162`; the live site's own combos in Chrome |
+| 39 | `SubmitCombo.test.tsx:173` |
+| 40 | Chrome at 390, 768 and 1440 px: empty, without a pair, choosing, on the site, without a reason, and sent |
 
 Notes:
 
@@ -458,7 +489,7 @@ Notes:
 
 Not checked until the owner runs the steps of Going live: that the Worker's route answers in front of Pages, and that a database tied to the EU is free. The runbook stops at each if it isn't so.
 
-Follow-up: Submit a Combo, for its own spec. It can use the window, the Worker, the collector and the dashboard's list (Names).
+Follow-up: connecting Submit a Combo, for its own spec: a `combo` kind in the Worker and the API (Names), what the dashboard does with a submitted combo, and the Privacy Policy. `comboSubmission.ts` is where the form would send, and `TalkSection.tsx` where the row opens.
 
 ## Audit
 

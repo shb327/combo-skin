@@ -34,6 +34,8 @@
   --color-accent: #00DE12;
   /* What is wrong in a form. */
   --color-problem: #FF7A7A;
+  /* What a form points out, which is not wrong. */
+  --color-notice: #FFC857;
   /* 1440 px: the home hero's full-size panel. A named breakpoint, so it sorts after md, lg and xl. */
   --breakpoint-wide: 90rem;
 }
