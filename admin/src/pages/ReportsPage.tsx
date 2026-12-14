@@ -1,134 +1,68 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useApi } from '../api/useApi'
 import { SECONDARY } from '../combos/styles'
 import { ConfirmDialog, QueryState } from '../combos/ui'
 import { useTitle } from '../components/useTitle'
-import { CollectError } from '../reports/CollectError'
-import { isGone, isOff, reportErrorMessage } from '../reports/messages'
-import { keys, useReportSummary, useReports, type Filter, type Report } from '../reports/queries'
-import { ReportCard } from '../reports/ReportCard'
+import { Collecting } from '../submissions/Collecting'
+import { Filters } from '../submissions/Filters'
+import { useReports, useSubmissionSummary, type Report, type ReportFilter, type ReportStatus } from '../submissions/queries'
+import { ReportCard } from '../submissions/ReportCard'
+import { useActions } from '../submissions/useActions'
 
-const FILTERS: [Filter, string][] = [
-  ['new', 'New'],
-  ['done', 'Done'],
-  ['all', 'All'],
-]
-const EMPTY: Record<Filter, string> = { new: 'No new reports.', done: 'No done reports.', all: 'No reports.' }
+const EMPTY: Record<ReportFilter, string> = {
+  new: 'No new reports.',
+  in_progress: 'No reports in progress.',
+  done: 'No done reports.',
+  all: 'No reports.',
+}
+const MARKED: Record<ReportStatus, string> = {
+  new: 'Marked new.',
+  in_progress: 'Marked in progress.',
+  done: 'Marked done.',
+}
 
-/** Bug reports from the website, collected from the inbox: read them, mark them done, delete
+/** Bug reports from the website, collected from the inbox: read them, say how far each is, delete
  * them. */
 export function ReportsPage() {
   useTitle('Reports')
   const api = useApi()
-  const queryClient = useQueryClient()
-  const [filter, setFilter] = useState<Filter>('new')
-  const summary = useReportSummary()
+  const [filter, setFilter] = useState<ReportFilter>('new')
+  const started = useSubmissionSummary().data?.reports.in_progress ?? 0
   const reports = useReports(filter)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [failure, setFailure] = useState<string | null>(null)
+  const actions = useActions()
+  const { act, busy } = actions
   const [deleting, setDeleting] = useState<Report | null>(null)
-  const status = useRef<HTMLParagraphElement>(null)
 
-  /** Runs an action, says what came of it, and loads the list and the counts again. */
-  async function act(action: () => Promise<unknown>, done: string) {
-    setBusy(true)
-    setMessage('')
-    setFailure(null)
-    try {
-      await action()
-      setMessage(done)
-      // The report's own buttons may be gone with it.
-      status.current?.focus()
-    } catch (error) {
-      if (!isOff(error)) setFailure(reportErrorMessage(error))
-      // Both mean the page is out of date.
-      if (!isGone(error) && !isOff(error)) return
-    } finally {
-      setBusy(false)
-      setDeleting(null)
-    }
-    await queryClient.invalidateQueries({ queryKey: keys.all })
-  }
-
-  const mark = (report: Report, done: boolean) =>
+  const mark = (report: Report, status: ReportStatus) =>
     act(
       () =>
         api.request('patch', '/admin/reports/{report_id}', {
           params: { path: { report_id: report.id } },
-          body: { done },
+          body: { status },
         }),
-      done ? 'Marked done.' : 'Marked new.',
+      MARKED[status],
     )
-  const remove = (report: Report) =>
-    act(
+  const remove = (report: Report) => {
+    setDeleting(null)
+    return act(
       () => api.request('delete', '/admin/reports/{report_id}', { params: { path: { report_id: report.id } } }),
       'Deleted.',
     )
-  const collect = () => act(() => api.request('post', '/admin/reports/collect'), '')
+  }
 
+  const filters: [ReportFilter, string][] = [
+    ['new', 'New'],
+    ['in_progress', started > 0 ? `In progress (${started})` : 'In progress'],
+    ['done', 'Done'],
+    ['all', 'All'],
+  ]
   const shown = reports.data?.pages.flatMap((page) => page.reports)
   return (
     <section>
       <h1 className="text-2xl font-semibold">Reports</h1>
       <p className="mt-2 text-white/70">Bug reports sent from the website.</p>
-
-      {summary.data ? (
-        <div className="mt-4">
-          {summary.data.collecting ? (
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span>
-                {summary.data.last_collected_at
-                  ? `Last collected ${new Date(summary.data.last_collected_at).toLocaleString()}.`
-                  : 'Nothing collected yet.'}
-              </span>
-              <button type="button" className={SECONDARY} disabled={busy} onClick={() => void collect()}>
-                Collect now
-              </button>
-            </div>
-          ) : (
-            <p className="rounded-md bg-white/5 px-3 py-2 text-sm">
-              Collecting is off. Set INBOX_URL and INBOX_TOKEN in api/.env and restart the API.
-            </p>
-          )}
-          <CollectError summary={summary.data} />
-          {summary.data.unreadable > 0 && (
-            <p className="mt-3 rounded-md bg-white/5 px-3 py-2 text-sm">
-              {summary.data.unreadable} {summary.data.unreadable === 1 ? 'report' : 'reports'} in the inbox can't be
-              read by this version of the API. They stay there for up to 90 days.
-            </p>
-          )}
-        </div>
-      ) : (
-        <QueryState error={summary.error} onRetry={() => void summary.refetch()} />
-      )}
-
-      <div role="group" aria-label="Show" className="mt-6 flex gap-2">
-        {FILTERS.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={filter === value}
-            className={`${SECONDARY} aria-pressed:border-accent aria-pressed:text-accent`}
-            onClick={() => {
-              setFilter(value)
-              setMessage('')
-              setFailure(null)
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <p ref={status} role="status" tabIndex={-1} className="mt-3 min-h-5 text-sm text-accent focus:outline-none">
-        {message}
-      </p>
-      {failure && (
-        <p role="alert" className="mt-3 rounded-md bg-red-500/10 px-3 py-2 text-sm">
-          {failure}
-        </p>
-      )}
+      <Collecting busy={busy} onCollect={() => void actions.collect()} />
+      <Filters<ReportFilter> filters={filters} shown={filter} onShow={setFilter} actions={actions} />
 
       {shown ? (
         shown.length ? (
@@ -138,7 +72,7 @@ export function ReportsPage() {
                 <ReportCard
                   report={report}
                   busy={busy}
-                  onDone={(done) => void mark(report, done)}
+                  onMark={(status) => void mark(report, status)}
                   onDelete={() => setDeleting(report)}
                 />
               </li>
@@ -167,7 +101,6 @@ export function ReportsPage() {
         <ConfirmDialog
           title="Delete this report?"
           confirmLabel="Delete"
-          busy={busy}
           onCancel={() => setDeleting(null)}
           onConfirm={() => void remove(deleting)}
         >
