@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { errorMessage } from '../api/errors'
 import { LOGIN_PATH } from '../auth/returnPath'
 import { useSession } from '../auth/useSession'
 import { ConfirmDialog } from '../combos/ui'
 import { useDrafts } from '../combos/useDrafts'
+import { keys, useReportSummary } from '../reports/queries'
 import logo from '../logo.svg'
 
 const SECTIONS = [
@@ -13,6 +14,7 @@ const SECTIONS = [
   { to: '/gloves', label: 'By gloves', end: false },
   { to: '/knives', label: 'By knife', end: false },
   { to: '/screenshots', label: 'Screenshots', end: false },
+  { to: '/reports', label: 'Reports', end: false },
 ]
 
 export function Layout() {
@@ -32,6 +34,15 @@ export function Layout() {
     setMenuPath(location.pathname)
     setMenuOpen(false)
   }
+  // The number of new reports follows each page that opens.
+  const summary = useReportSummary()
+  const counted = useRef(location.pathname)
+  useEffect(() => {
+    if (counted.current === location.pathname) return
+    counted.current = location.pathname
+    void queryClient.invalidateQueries({ queryKey: keys.summary })
+  }, [location.pathname, queryClient])
+  const newReports = summary.data?.new ?? 0
   const username = state.status === 'active' ? state.session.admin.username : ''
 
   async function onLogout() {
@@ -99,6 +110,11 @@ export function Layout() {
                   }
                 >
                   {section.label}
+                  {section.to === '/reports' && newReports > 0 && (
+                    <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-background tabular-nums">
+                      {newReports}
+                    </span>
+                  )}
                 </NavLink>
               </li>
             ))}

@@ -48,7 +48,7 @@ describe('home', () => {
     expect(fake.to('GET /gloves/{type}/{finish}')).toHaveLength(1)
     expect(fake.to('GET /knives/{type}/{finish}')).toHaveLength(1)
     const headings = within(main).getAllByRole('heading').map((h) => h.textContent)
-    expect(headings).toEqual(['Combos', 'Drafts', 'Knife order', 'Screenshots'])
+    expect(headings).toEqual(['Combos', 'Bug reports', 'Drafts', 'Knife order', 'Screenshots'])
     const order = within(main).getByRole('link', { name: 'Change the order' })
     expect(order).toHaveAttribute('href', '/knife-order')
     expect(within(main).queryByRole('link', { name: /^Knife order/ })).toBeNull()
@@ -59,6 +59,27 @@ describe('home', () => {
     const main = await screen.findByRole('main')
     expect(within(main).getByRole('link', { name: 'Configure' })).toHaveAttribute('href', '/screenshots')
     expect(within(main).queryByRole('link', { name: 'Change the default agent' })).toBeNull()
+  })
+})
+
+describe('bug reports', () => {
+  const box = async () => within((await screen.findByRole('heading', { name: 'Bug reports' })).closest('div')!)
+
+  it('shows how many are new, with a link to them', async () => {
+    const fake = new FakeApi().withSession()
+    fake.reports.add({}, {}, { done: true })
+    renderApp('/', fake)
+    expect(await (await box()).findByText('2 new reports.')).toBeInTheDocument()
+    expect((await box()).getByRole('link', { name: 'Read reports' })).toHaveAttribute('href', '/reports')
+    expect((await box()).queryByRole('alert')).toBeNull()
+  })
+
+  it('says when collecting them fails', async () => {
+    const fake = new FakeApi().withSession()
+    fake.reports.state.last_error = 'refused'
+    renderApp('/', fake)
+    expect(await (await box()).findByRole('alert')).toHaveTextContent('The inbox refused the token.')
+    expect((await box()).getByText('No new reports.')).toBeInTheDocument()
   })
 })
 

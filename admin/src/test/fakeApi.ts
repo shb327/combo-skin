@@ -1,9 +1,11 @@
 /** A fake of the API for tests: a `fetch` function that routes by method and path, answers
  * with bodies typed from the generated schema, and records every request. Login and session
- * routes, the catalog, and combos, agents, the default agent and pattern groups (through `ComboStore`). Usernames, passwords and tokens here
- * are placeholders. */
+ * routes, the catalog, combos, agents, the default agent and pattern groups (through
+ * `ComboStore`), and bug reports (through `ReportStore`). Usernames, passwords and tokens here are
+ * placeholders. */
 import type { components } from '../api/schema'
 import { ComboStore, catalogAnswer, type Answer, type Kind } from './fakeCatalog'
+import { ReportStore } from './fakeReports'
 
 type AdminSession = components['schemas']['AdminSession']
 type ErrorBody = components['schemas']['Error']
@@ -43,6 +45,11 @@ export type Route =
   | 'GET /admin/workers'
   | 'POST /admin/workers'
   | 'POST /admin/workers/{id}/revoke'
+  | 'GET /admin/reports'
+  | 'GET /admin/reports/summary'
+  | 'POST /admin/reports/collect'
+  | 'PATCH /admin/reports/{id}'
+  | 'DELETE /admin/reports/{id}'
 
 const FIXED = new Set([
   '/admin/me',
@@ -60,6 +67,9 @@ const FIXED = new Set([
   '/admin/screenshot-settings',
   '/admin/screenshots/request',
   '/admin/workers',
+  '/admin/reports',
+  '/admin/reports/summary',
+  '/admin/reports/collect',
   '/gloves',
   '/knives',
 ])
@@ -73,6 +83,9 @@ export function routeOf(method: string, pathname: string): { route: Route; param
   }
   if (parts[0] === 'admin' && parts[1] === 'workers' && parts[3] === 'revoke' && parts.length === 4) {
     return { route: `${method} /admin/workers/{id}/revoke` as Route, params: [parts[2]] }
+  }
+  if (parts[0] === 'admin' && parts[1] === 'reports' && parts.length === 3) {
+    return { route: `${method} /admin/reports/{id}` as Route, params: [parts[2]] }
   }
   if ((parts[0] === 'gloves' || parts[0] === 'knives') && parts.length <= 3) {
     const pattern = ['', parts[0], '{type}', '{finish}'].slice(0, parts.length + 1).join('/')
@@ -118,6 +131,7 @@ export class FakeApi {
   csrfToken = 'csrf-token-0'
   username = USERNAME
   store = new ComboStore()
+  reports = new ReportStore()
   expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString()
   private tokens = 0
   private queued = new Map<Route, Reply[]>()
@@ -270,6 +284,16 @@ export class FakeApi {
         return store.createWorker(body, by)
       case 'POST /admin/workers/{id}/revoke':
         return store.revokeWorker(Number(params[0]))
+      case 'GET /admin/reports':
+        return this.reports.list(query)
+      case 'GET /admin/reports/summary':
+        return [200, this.reports.summary()]
+      case 'POST /admin/reports/collect':
+        return this.reports.collect()
+      case 'PATCH /admin/reports/{id}':
+        return this.reports.update(params[0], body)
+      case 'DELETE /admin/reports/{id}':
+        return this.reports.remove(params[0])
       default:
         return [404, { detail: 'Not Found' }]
     }
