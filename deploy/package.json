@@ -1,7 +1,12 @@
 {
   "name": "combo-skin-deploy",
   "private": true,
-  "description": "The pinned wrangler the publish command runs",
+  "description": "The pinned wrangler the publish command and the inbox Worker run on",
+  "scripts": {
+    "dev:inbox": "wrangler dev -c inbox/wrangler.json --ip 127.0.0.1 --port 8787 --persist-to inbox/.wrangler/state",
+    "tables:inbox": "wrangler d1 migrations apply DB -c inbox/wrangler.json --local --persist-to inbox/.wrangler/state",
+    "test:inbox": "node --test inbox/test/*.test.mjs"
+  },
   "devDependencies": {
     "wrangler": "4.156.2"
   }
