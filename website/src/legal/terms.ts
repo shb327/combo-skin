@@ -6,7 +6,7 @@ import { OPERATOR, runBy, type Operator } from './operator'
 import { latest } from './updated'
 
 export function terms(operator: Operator = OPERATOR): LegalDocument {
-  const contact = mail(operator.email)
+  const contact = mail(CONTACT_EMAIL)
   const name = operator.name
   return {
     title: 'Terms of Usage',
@@ -35,11 +35,9 @@ export function terms(operator: Operator = OPERATOR): LegalDocument {
             'Suggest a combo with the form on the home page.',
             'Report a bug with the form on the home page.',
             [
-              'Email us: about working together (',
-              mail(CONTACT_EMAIL),
-              '), or about privacy, these terms or a complaint (',
+              'Email us at ',
               contact,
-              ').',
+              ': about working together, privacy, these terms or a complaint.',
             ],
           ),
           p(
@@ -118,7 +116,7 @@ export function terms(operator: Operator = OPERATOR): LegalDocument {
           ),
           p(
             'If you find a security problem, tell us at ',
-            mail(CONTACT_EMAIL),
+            contact,
             ". We're grateful for reports and won't pursue anyone who reports in good faith and doesn't harm the site or its visitors.",
           ),
         ],

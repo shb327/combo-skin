@@ -295,7 +295,7 @@ Before the test run, the viewer's own repository adds the `pages.dev` addresses 
 
 Done on 11 December 2026: `combo.skin` now serves this project. The steps, kept as the record:
 
-1. Send a test email from an outside address to each of `bugs@`, `combos@`, `partners@` and `privacy@combo.skin`, and check each arrives in the mailbox (`dig MX combo.skin` shows Email Routing's records). Going live stops if one doesn't: the site and its Terms and Privacy Policy name all four.
+1. Send a test email from an outside address to each of `bugs@`, `combos@`, `partners@` and `privacy@combo.skin`, and check each arrives in the mailbox (`dig MX combo.skin` shows Email Routing's records). Going live stops if one doesn't: the site and its Terms and Privacy Policy name all four. (Since 16 December 2026 the site names only `contact@combo.skin`, so that is the one address that must receive mail.)
 2. `publish`, then `status`.
 3. Remove `combo.skin` from the coming-soon project's custom domains, and add it to the new project (Custom domains › Set up a domain).
 4. Check `https://combo.skin`: `curl -sI` for the headers and HSTS, the pages (with `/terms`, `/privacy`, `/credits` and `/licences.txt`), the images and "View in 3D".

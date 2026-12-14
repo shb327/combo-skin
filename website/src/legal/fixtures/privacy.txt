@@ -6,7 +6,7 @@ Combo Skin has no accounts, no ads and no cookies, and doesn't sell or share dat
 
 Who is responsible
 
-The controller of your personal data is Combo Skin, run by one person in Poland. Contact: privacy@combo.skin.
+The controller of your personal data is Combo Skin, run by one person in Poland. Contact: contact@combo.skin.
 
 We don't have a data protection officer, as the law doesn't require one for a site like this.
 
@@ -59,7 +59,7 @@ Sending a combo is up to you; nothing on the site needs it. Please don't put pas
 
 When you email us
 
-If you write to contact@combo.skin or privacy@combo.skin, we receive your email address, your name if you include it, your message and anything you attach.
+If you write to contact@combo.skin, we receive your email address, your name if you include it, your message and anything you attach.
 
 - Why: to answer you, fix what you report, consider your combo, credit you if you ask, discuss working together, and handle requests about your data.
 - Legal basis: our legitimate interest in answering messages sent to us (Article 6(1)(f) GDPR); for partnership talks, steps you ask for before an agreement (Article 6(1)(b)); for requests about your data, our legal duty to answer them (Article 6(1)(c)).
@@ -79,7 +79,7 @@ Your browser also keeps its usual cache of the files it downloaded, such as pict
 Who receives data
 
 - Cloudflare, Inc. delivers the site, the images and the 3D viewer, receives bug reports and suggested combos and stores them in the European Union until we collect them, stores our database backups, and runs Web Analytics, as our processor under its Data Processing Addendum, which is part of our agreement with Cloudflare. Cloudflare has servers around the world, and a request is usually handled at the one nearest you. Cloudflare publishes the list of its own sub-processors.
-- Cloudflare also receives the email you send to our combo.skin addresses and forwards it to our mailbox (Cloudflare Email Routing), as our processor.
+- Cloudflare also receives the email you send to our combo.skin address and forwards it to our mailbox (Cloudflare Email Routing), as our processor.
 - Google provides that mailbox (Gmail). For now it's a personal Gmail account, so Google handles the email in it under its own terms and privacy policy, not under a processing agreement with us. For accounts in the EEA, that's Google Ireland Limited. We'll move to a mailbox with a processing agreement before Combo Skin earns anything.
 - GitHub, Inc. hosts the site's public code, and with it the names on our Credits page, under its own privacy statement.
 - Valve Corporation receives your request when a picture loads from Steam's image server, as an independent controller (see Pictures from Steam).
@@ -92,7 +92,7 @@ Cloudflare is based in the United States and may handle a request, or store our 
 
 Your rights
 
-You have the right to ask us for access to your personal data and a copy of it, to correct it, to delete it, to restrict how we use it, and, where it applies, to receive it in a portable form. You can object at any time to processing based on our legitimate interests, and we'll stop unless we have compelling reasons. To use any of these rights, email privacy@combo.skin. We'll answer within one month.
+You have the right to ask us for access to your personal data and a copy of it, to correct it, to delete it, to restrict how we use it, and, where it applies, to receive it in a portable form. You can object at any time to processing based on our legitimate interests, and we'll stop unless we have compelling reasons. To use any of these rights, email contact@combo.skin. We'll answer within one month.
 
 We keep no request logs and can't tell who a visitor is from the statistics, so we usually can't find data about a visit. If you tell us the email address you wrote from, we can find your emails. If you tell us the contact you gave with a bug report or a combo, or what you wrote and roughly when, we can find it. When we delete one, copies stay in our backups until those expire; we use backups only to restore our data.
 
@@ -112,4 +112,4 @@ We'll update this policy before the site starts doing anything new with personal
 
 Contact
 
-privacy@combo.skin
+contact@combo.skin

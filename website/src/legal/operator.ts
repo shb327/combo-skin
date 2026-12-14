@@ -5,14 +5,12 @@
 export interface Operator {
   name: string
   legalIdentity: { name: string; address: string } | null
-  email: string
   country: string
 }
 
 export const OPERATOR: Operator = {
   name: 'Combo Skin',
   legalIdentity: null,
-  email: 'privacy@combo.skin',
   country: 'Poland',
 }
 

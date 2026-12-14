@@ -37,10 +37,10 @@ describe('the legal pages', () => {
     ['/privacy', 'privacy'],
   ] as const)('%s shows its "Last updated" date', (path, name) => {
     renderSite(path)
-    const time = screen.getByText('15 December 2026')
+    const time = screen.getByText('16 December 2026')
     expect(time.tagName).toBe('TIME')
     expect(time).toHaveAttribute('datetime', VERSIONS[name].at(-1)!.date)
-    expect(time.parentElement).toHaveTextContent('Last updated: 15 December 2026')
+    expect(time.parentElement).toHaveTextContent('Last updated: 16 December 2026')
   })
 
   it('Credits has no date', () => {
@@ -67,8 +67,8 @@ describe('the legal pages', () => {
 
   it('opens email links as mailto and outside links without a referrer', () => {
     renderSite('/privacy')
-    for (const element of screen.getAllByRole('link', { name: 'privacy@combo.skin' }))
-      expect(element).toHaveAttribute('href', 'mailto:privacy@combo.skin')
+    for (const element of screen.getAllByRole('link', { name: 'contact@combo.skin' }))
+      expect(element).toHaveAttribute('href', 'mailto:contact@combo.skin')
     const uodo = screen.getByRole('link', { name: 'uodo.gov.pl' })
     expect(uodo).toHaveAttribute('href', 'https://uodo.gov.pl/')
     expect(uodo).toHaveAttribute('rel', 'noreferrer')
