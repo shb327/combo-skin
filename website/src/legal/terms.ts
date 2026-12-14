@@ -1,4 +1,4 @@
-/** The Terms of Usage, as approved in specs 023 and 036. Changing the text needs a new entry in
+/** The Terms of Usage, as approved in specs 023, 036 and 038. Changing the text needs a new entry in
  * `updated.json` (its test says so). */
 import { CONTACT_EMAIL } from '@/contact'
 import { link, list, mail, p, type LegalDocument } from './document'
@@ -32,6 +32,7 @@ export function terms(operator: Operator = OPERATOR): LegalDocument {
           list(
             "Browse knife and glove finishes and the combos we've put together.",
             'Look at a combo in 3D in your browser.',
+            'Report a bug with the form on the home page.',
             [
               'Email us: about working together (',
               mail(CONTACT_EMAIL),
@@ -109,6 +110,7 @@ export function terms(operator: Operator = OPERATOR): LegalDocument {
           p("Please don't:"),
           list(
             'attack the site or the services it runs on, try to break in, or overload them;',
+            'flood our forms, or get around their limits;',
             'scrape or download the site in a way that slows it down for others, or to copy its collection; light automated access that follows our robots.txt is fine;',
             "use the site to break the law or anyone's rights;",
             "send us anything unlawful, such as malware, content that infringes someone's rights, or other people's personal data.",
