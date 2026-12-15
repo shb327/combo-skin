@@ -24,6 +24,44 @@ const PRIMARY =
 const SECONDARY =
   'min-h-11 px-4 rounded-lg text-white/80 hover:text-white focus-visible:text-white cursor-pointer transition-colors'
 
+/** The room the playground keeps under the app bar. The stylesheet gives it only where the playground
+ * fits the screen (index.css), so on a phone it is 0 and nothing below moves the page. */
+const underAppBar = (box: HTMLElement) => parseFloat(getComputedStyle(box).scrollMarginTop) || 0
+
+/** Moves the page so that all of the playground is in sight: not when it already is, nor when the
+ * visitor has scrolled past it while it loaded. */
+function bringIntoSight(box: HTMLElement) {
+  const line = underAppBar(box)
+  const { top, bottom } = box.getBoundingClientRect()
+  if (line === 0 || bottom <= line || top >= window.innerHeight) return
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  box.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' })
+}
+
+/** Keeps the playground in sight when the window's size or zoom changes, if all of it was: the hero
+ * above it changes height with the window, which would push it off the screen. */
+function keepInSight(box: HTMLElement) {
+  let whole = false
+  // In full screen the box is empty: what it was before counts.
+  const look = () => {
+    if (document.fullscreenElement) return
+    const line = underAppBar(box)
+    const { top, bottom } = box.getBoundingClientRect()
+    // A pixel for the browser's rounding.
+    whole = line > 0 && top >= line - 1 && bottom <= window.innerHeight + 1
+  }
+  const onResize = () => {
+    if (whole && !document.fullscreenElement) box.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }
+  look()
+  window.addEventListener('scroll', look, { passive: true })
+  window.addEventListener('resize', onResize)
+  return () => {
+    window.removeEventListener('scroll', look)
+    window.removeEventListener('resize', onResize)
+  }
+}
+
 export function PlaygroundSection() {
   const [state] = useViewerState()
   const open = useOpenViewer()
@@ -42,7 +80,10 @@ export function PlaygroundSection() {
 
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (shown) box.current?.querySelector<HTMLElement>('[data-playground-view]')?.focus({ preventScroll: true })
+    if (!shown || !box.current) return
+    box.current.querySelector<HTMLElement>('[data-playground-view]')?.focus({ preventScroll: true })
+    bringIntoSight(box.current)
+    return keepInSight(box.current)
   }, [shown])
 
   const heading = (
@@ -56,7 +97,10 @@ export function PlaygroundSection() {
 
   return (
     <section aria-labelledby={headingId} className="px-4 md:px-16 lg:px-44 py-8 md:py-16">
-      <div ref={box} className={shown ? 'relative rounded-lg bg-white/5' : 'relative overflow-hidden rounded-lg'}>
+      <div
+        ref={box}
+        className={`playground-box relative rounded-lg ${shown ? 'bg-white/5' : 'overflow-hidden'}`}
+      >
         {shown && heading}
         {mounted && (
           // Under the teaser, clipped to its height, until the first frame.
@@ -67,7 +111,7 @@ export function PlaygroundSection() {
           </div>
         )}
         {!shown && (
-          <div data-teaser className="relative bg-background">
+          <div data-teaser className="playground-teaser relative bg-background">
             <div className="bg-white/5">
               <TeaserImage className={PICTURE} />
               <div className="p-4 md:absolute md:inset-x-0 md:top-0 md:px-10 md:pt-10 md:pb-28 2xl:pb-60 md:text-center md:teaser-fade">

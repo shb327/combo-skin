@@ -58,9 +58,9 @@ const prefersReducedMotion = () =>
 const VIEW_CONTENTS = 'absolute inset-0 max-md:relative max-md:h-full overflow-hidden rounded-lg'
 
 /** The view: in a dialog, filling a phone's screen and 16:9 on larger ones; in the page, 16:9 from
- * 768 px wide, and on a phone the height the screen has left under the app bar and above the
- * controls (the 22rem), from 15rem to 3:4. There it is static, so that a picker, inside it, covers
- * the whole playground. */
+ * 768 px wide, lower where the playground must fit the screen (index.css), and on a phone the
+ * height the screen has left under the app bar and above the controls (the 22rem), from 15rem to
+ * 3:4. There it is static, so that a picker, inside it, covers the whole playground. */
 const viewClass = (inline: boolean) =>
   'viewer-window-view relative w-full bg-black overflow-hidden ' +
   (inline
@@ -194,7 +194,7 @@ export function WindowShell<P extends object>({
         : {})}
       className={
         inline
-          ? 'viewer-window-frame relative flex flex-col w-full min-w-0 gap-2 p-2 md:p-3 bg-background rounded-lg focus:outline-none'
+          ? 'viewer-window-frame playground-frame relative flex flex-col w-full min-w-0 gap-2 p-2 md:p-3 bg-background rounded-lg focus:outline-none'
           : 'viewer-window-frame relative flex flex-col flex-none h-[100dvh] w-full min-w-0 min-h-0 bg-background ' +
             'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ' +
             'pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ' +

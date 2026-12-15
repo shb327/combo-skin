@@ -581,6 +581,95 @@ describe('the teaser until the first frame', () => {
   })
 })
 
+describe('keeping the playground in sight', () => {
+  /** The box where the stylesheet puts it on a 1208 px tall screen, from `top`: jsdom has no layout. */
+  function place(top: number, { margin = '110px', height = 1082 } = {}) {
+    const style = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      const found = style(element, pseudo)
+      if (element.classList.contains('playground-box')) Object.defineProperty(found, 'scrollMarginTop', { value: margin })
+      return found
+    })
+    vi.stubGlobal('innerHeight', 1208)
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(176, top, 1907, height))
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    return scrollIntoView
+  }
+
+  it('moves the page once, at the first frame, and for no later change', async () => {
+    const scrollIntoView = place(600)
+    stubWebGL2()
+    home()
+    await openPlayground()
+    viewer.ready2()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    viewer.loaded()
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', behavior: 'smooth' })
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.querySelector('.playground-box'))
+    const posts = recordPosts()
+    await choose('Gloves', 'Hydra Gloves', 'Emerald')
+    await nextLoad(posts)
+    viewer.loaded()
+    expect(scrollIntoView).toHaveBeenCalledOnce()
+  })
+
+  it('jumps with reduced motion', async () => {
+    const scrollIntoView = place(600)
+    stubMatchMedia((query) => query.includes('prefers-reduced-motion'))
+    await drawnPlayground()
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', behavior: 'instant' })
+  })
+
+  it.each([
+    ['above', -1000],
+    ['below', 1208],
+  ])('leaves a visitor who scrolled on while it loaded, with the playground %s the screen', async (_, top) => {
+    const scrollIntoView = place(top)
+    await drawnPlayground()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it('stays in sight when the window is resized, if all of it was', async () => {
+    const scrollIntoView = place(110)
+    await drawnPlayground()
+    scrollIntoView.mockClear()
+    vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue(new DOMRect(176, -148, 1568, 824))
+    fireEvent(window, new Event('resize'))
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', behavior: 'instant' })
+  })
+
+  it('leaves the page alone on a resize after the visitor scrolled on, and once closed', async () => {
+    const scrollIntoView = place(110)
+    await drawnPlayground()
+    vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue(new DOMRect(176, -600, 1907, 1082))
+    fireEvent.scroll(window)
+    scrollIntoView.mockClear()
+    fireEvent(window, new Event('resize'))
+    vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue(new DOMRect(176, 110, 1907, 1082))
+    fireEvent.scroll(window)
+    await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
+    fireEvent(window, new Event('resize'))
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it('never moves the page on a phone, where the stylesheet gives no scroll margin', async () => {
+    const scrollIntoView = place(600, { margin: '0px' })
+    await drawnPlayground()
+    fireEvent(window, new Event('resize'))
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+})
+
+describe('the app bar', () => {
+  it('takes its height from the one place the playground’s size is worked out from', () => {
+    home()
+    expect(document.querySelector('header')!.className.split(/\s+/)).toContain('h-(--app-bar)')
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    expect(css.match(/100svh - var\(--app-bar\)/g)).toHaveLength(1)
+  })
+})
+
 describe('loads after the first frame', () => {
   it('shows the full loader inside the view while it recovers', async () => {
     await drawnPlayground()
