@@ -131,16 +131,21 @@ body {
   .playground-teaser {
     container-type: inline-size;
   }
-  .playground-teaser img {
+  .playground-teaser > div {
     --height: calc(min(var(--playground-view), 100cqw * 9 / 16) + var(--playground-controls));
-    /* Where that is taller than 16:9, the picture keeps to the bottom and fades in under the
-       heading, so that nothing is cut at its sides. */
+    /* Where that is taller than 16:9, the picture keeps to the bottom, so that nothing is cut at its
+       sides, and its sky goes on above it. Not a dark colour: the dark fade over the picture's top
+       lets 5% of the sky through, which is what matches it to the page's background. */
     --above: max(0px, var(--height) - 100cqw * 9 / 16);
+    --blend: calc(var(--above) + min(6rem, 2 * var(--above)));
+    background-image: linear-gradient(rgb(173 181 181) var(--blend), transparent var(--blend));
+  }
+  .playground-teaser img {
     aspect-ratio: auto;
     height: var(--height);
     padding-top: var(--above);
     object-position: bottom;
-    mask-image: linear-gradient(transparent var(--above), #000 calc(var(--above) + min(10rem, 2 * var(--above))));
+    mask-image: linear-gradient(transparent var(--above), #000 var(--blend));
   }
 }
 /* The map and agent beside the actions: three rows. */
