@@ -195,7 +195,7 @@ export function Hero() {
       aria-labelledby={headingId}
       className="@container px-4 pb-16 md:px-16 md:pt-10 md:pb-48 lg:px-44 xl:pt-14"
     >
-      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-(--hero-h) xl:max-w-none xl:[--hero-h:600px] wide:w-[calc(var(--u)*1088)] wide:[--hero-h:calc(var(--u)*600)] wide:[--u:max(1px,min(100cqw/1088,(100svh_-_200px)/600))] xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[calc(var(--u)*560)_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[560px] [grid-template-areas:'text'_'picture'_'doors'] xl:h-(--hero-h) xl:max-w-none xl:[--hero-h:600px] wide:[--hero-h:calc(var(--u)*600)] wide:[--u:max(1px,min(100cqw/1088,(100svh_-_200px)/600))] xl:grid-cols-2 xl:grid-rows-[1fr_auto] xl:overflow-hidden xl:rounded-lg xl:bg-white/5 xl:[grid-template-areas:'text_picture'_'doors_picture'] wide:grid-cols-[calc(var(--u)*560)_minmax(0,1fr)]">
         <div className="[grid-area:text] xl:pt-14 xl:pl-12 wide:pt-[calc(var(--u)*56)] wide:pl-[calc(var(--u)*56)]">
           <p className="font-mono text-[11px] tracking-[0.08em] text-white/55 uppercase md:text-xs">
             CS2 glove + knife library
