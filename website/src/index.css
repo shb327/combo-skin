@@ -49,6 +49,16 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* The app bar's height, which the bar takes (AppBar.tsx) and the playground keeps clear of. */
+:root {
+  --app-bar: 4.5rem;
+}
+@media (min-width: 768px) {
+  :root {
+    --app-bar: 5.875rem;
+  }
+}
+
 /* No focus ring anywhere: a control the keyboard focuses shows its hover look instead (its
    focus-visible classes), and nothing changes for the mouse or touch. */
 @layer base {
@@ -79,6 +89,70 @@ body {
 @media (min-width: 768px) and (min-height: 500px) {
   .viewer-window {
     width: min(100% - 2 * var(--page-gutter), (86dvh - 7.75rem) * 16 / 9 + 26px);
+  }
+}
+
+/* The home page's playground from 768 px wide: all of it, from Full screen and Close to the actions,
+   fits between the app bar and the bottom of the screen. It is as wide as the page's content column;
+   its view is 16:9 where that fits, and else lower, so wider. On a column wider than 68rem (a
+   1440 px screen's, with room for the controls' rows) the view is at most 3:1; past that the
+   playground is narrower and centred. On a very low window the view stops at its smallest height,
+   and the page scrolls. The teaser before it is as tall, so the page below doesn't move when the
+   view takes its place. A phone, held sideways too, has none of this.
+
+   --playground-controls is the height of all that is not the view: the top buttons, the rows under
+   the view and the gaps. The view itself takes what the rows really leave (it shrinks in its
+   column), so a row more or less never breaks the fit; only the widest shape, the smallest height
+   and the teaser go by this number. */
+@media (min-width: 768px) and (min-height: 500px), (min-width: 768px) and (hover: hover) {
+  .playground-box {
+    --playground-gap: 1rem;
+    /* Four rows under the view: the choices, their boxes, the actions, the map and agent. */
+    --playground-controls: 14.75rem;
+    --playground-smallest: 18rem;
+    --playground-view: max(
+      var(--playground-smallest),
+      100svh - var(--app-bar) - 2 * var(--playground-gap) - var(--playground-controls)
+    );
+    max-width: max(68rem, var(--playground-view) * 3);
+    margin-inline: auto;
+    /* Where it stops when it is scrolled into sight (PlaygroundSection.tsx). */
+    scroll-margin-block: calc(var(--app-bar) + var(--playground-gap)) var(--playground-gap);
+  }
+  .playground-frame {
+    /* The view and the controls reach the column's edges, as the sections above and below do. */
+    padding: 0;
+    max-height: calc(var(--playground-view) + var(--playground-controls));
+  }
+  .playground-frame .viewer-window-view {
+    flex: 0 1 auto;
+    min-height: var(--playground-smallest);
+  }
+  .playground-teaser {
+    container-type: inline-size;
+  }
+  .playground-teaser img {
+    --height: calc(min(var(--playground-view), 100cqw * 9 / 16) + var(--playground-controls));
+    /* Where that is taller than 16:9, the picture keeps to the bottom and fades in under the
+       heading, so that nothing is cut at its sides. */
+    --above: max(0px, var(--height) - 100cqw * 9 / 16);
+    aspect-ratio: auto;
+    height: var(--height);
+    padding-top: var(--above);
+    object-position: bottom;
+    mask-image: linear-gradient(transparent var(--above), #000 calc(var(--above) + min(10rem, 2 * var(--above))));
+  }
+}
+/* The map and agent beside the actions: three rows. */
+@media (min-width: 84rem) and (min-height: 500px), (min-width: 84rem) and (hover: hover) {
+  .playground-box {
+    --playground-controls: 12rem;
+  }
+}
+/* The choices and their boxes in one row (Picker.tsx's 2xl): two rows. */
+@media (min-width: 96rem) and (min-height: 500px), (min-width: 96rem) and (hover: hover) {
+  .playground-box {
+    --playground-controls: 8.75rem;
   }
 }
 
@@ -144,6 +218,7 @@ body {
 /* In full screen the window's contents fill the screen: the view takes the space between the name
    row and the controls, at any shape (the viewer keeps its angles). */
 .viewer-window-frame:fullscreen {
+  max-height: none;
   padding: 0.75rem;
   gap: 0.5rem;
 }
