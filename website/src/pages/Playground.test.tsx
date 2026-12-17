@@ -661,6 +661,89 @@ describe('keeping the playground in sight', () => {
   })
 })
 
+describe('the link to the playground', () => {
+  /** The page's scrolls in order, the ones of its content's size changes included. */
+  function page() {
+    const moves: string[] = []
+    let resize = () => {}
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) {
+        resize = callback
+      }
+      observe() {}
+      disconnect() {
+        resize = () => {}
+      }
+    })
+    vi.stubGlobal('scrollTo', () => moves.push('top'))
+    vi.stubGlobal('scrollY', 900)
+    Element.prototype.scrollIntoView = function (options) {
+      moves.push(this.id)
+      expect(options).toEqual({ block: 'start', behavior: 'instant' })
+    }
+    return { moves, grows: () => resize() }
+  }
+
+  it('opens the page at the section, after its top, with the teaser and no 3D view', () => {
+    const { moves } = page()
+    stubWebGL2()
+    home('/#playground')
+    expect(moves).toEqual(['top', 'playground'])
+    expect(document.getElementById('playground')).toBe(playground())
+    expect(within(playground()).getByRole('button', { name: 'Try it in 3D' })).toBeInTheDocument()
+    expect(frames()).toHaveLength(0)
+  })
+
+  it.each(['/', '/#other'])('leaves %s at the top', (path) => {
+    const { moves } = page()
+    home(path)
+    expect(moves).toEqual(['top'])
+  })
+
+  it('works when only #playground is added to the open page', () => {
+    const { moves } = page()
+    const { navigate } = home('/')
+    act(() => void navigate('/#playground'))
+    expect(moves).toEqual(['top', 'playground'])
+  })
+
+  it('stays in place while the page above it loads', () => {
+    const { moves, grows } = page()
+    home('/#playground')
+    fireEvent.scroll(window)
+    grows()
+    expect(moves).toEqual(['top', 'playground', 'playground'])
+  })
+
+  it.each([
+    ['turns the wheel', () => fireEvent.wheel(window)],
+    ['touches the page', () => fireEvent.touchStart(window)],
+    ['presses a key', () => fireEvent.keyDown(window)],
+    [
+      'drags the scroll bar',
+      () => {
+        vi.stubGlobal('scrollY', 400)
+        fireEvent.scroll(window)
+      },
+    ],
+  ])('doesn’t pull back a visitor who %s', (_, acts) => {
+    const { moves, grows } = page()
+    home('/#playground')
+    acts()
+    grows()
+    expect(moves).toEqual(['top', 'playground'])
+  })
+
+  it('opens there on a reload too, and gives the browser its scrolling back on leaving', () => {
+    page()
+    vi.stubGlobal('history', { scrollRestoration: 'auto' })
+    const { navigate } = home('/#playground')
+    expect(history.scrollRestoration).toBe('manual')
+    act(() => void navigate('/terms'))
+    expect(history.scrollRestoration).toBe('auto')
+  })
+})
+
 describe('the app bar', () => {
   it('takes its height from the one place the playground’s size is worked out from', () => {
     home()
