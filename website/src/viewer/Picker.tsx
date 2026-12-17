@@ -8,6 +8,7 @@ import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
 import { matcher } from '@/components/match'
 import { kindOf, lookUp, pickName, samePick, typesOf, type Pair, type Pick } from './pair'
+import { TypeRow } from './TypeRow'
 
 export type Side = keyof Pair
 
@@ -117,7 +118,6 @@ export function Picker({
   const [filter, setFilter] = useState<string | null>(current?.type ?? null)
   const panel = useRef<HTMLElement>(null)
   const search = useRef<HTMLInputElement>(null)
-  const chips = useRef<HTMLDivElement>(null)
   const latestClose = useRef(onClose)
   useEffect(() => {
     latestClose.current = onClose
@@ -127,16 +127,6 @@ export function Picker({
   useEffect(() => {
     ;(focusSearch ? search.current : panel.current)?.focus({ preventScroll: true })
   }, [focusSearch])
-
-  // The current type's filter is in sight when the picker opens.
-  useEffect(() => {
-    const row = chips.current
-    const chosen = row?.querySelector('[aria-pressed="true"]')
-    if (!row || !chosen) return
-    // As far from the edge as the first type is.
-    const inset = parseFloat(getComputedStyle(row).paddingLeft) || 0
-    row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - inset
-  }, [])
 
   // A press anywhere else in the window closes it; the choice buttons toggle it themselves.
   useEffect(() => {
@@ -234,19 +224,10 @@ export function Picker({
           className="w-full min-h-11 roomy:min-h-9 px-3 rounded-lg bg-white/10 text-white text-base roomy:text-sm placeholder:text-white/40 hover:bg-white/15 focus:bg-white/15 focus:outline-none"
         />
       </div>
-      {/* From one edge of the picker to the other: the padding scrolls away with the first type. */}
-      <div
-        ref={chips}
-        role="group"
-        aria-label="Types"
-        className={
-          'flex gap-1.5 overflow-x-auto py-2 shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ' +
-          (fills ? '-mx-2 px-4 md:-mx-6 md:px-8' : 'px-2')
-        }
-      >
+      <TypeRow fills={fills}>
         {chip(null, 'All')}
         {types.map((type) => chip(type.id, type.name))}
-      </div>
+      </TypeRow>
       {shown.length === 0 ? (
         <p className="px-3 py-4 text-sm text-white/50">Nothing matches.</p>
       ) : (
