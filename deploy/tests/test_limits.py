@@ -145,6 +145,31 @@ def test_a_page_with_an_inline_script_or_style_fails(
         check(world, folder)
 
 
+def test_structured_data_passes(world: World, folder: Path) -> None:
+    # JSON-LD never runs, so the CSP does not block it (spec 022, Implementation notes, 12).
+    (folder / "page.html").write_text(
+        '<!doctype html><head><script type="application/ld+json">{"@type":"WebSite"}</script>'
+        '<script type="Application/LD+JSON">{"@type":"BreadcrumbList"}</script></head>'
+    )
+    assert check(world, folder).files == 5
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        '<script type="application/json">{}</script>',
+        '<script type="text/javascript">alert(1)</script>',
+        '<script type="application/ld+json"></script><script>alert(1)</script>',
+    ],
+)
+def test_a_script_that_is_not_structured_data_still_fails(
+    world: World, folder: Path, script: str
+) -> None:
+    (folder / "page.html").write_text(f"<!doctype html><head>{script}</head>")
+    with pytest.raises(site.SiteError, match=r"page\.html holds an inline script"):
+        check(world, folder)
+
+
 def test_text_that_only_mentions_a_script_or_style_passes(world: World, folder: Path) -> None:
     (folder / "page.html").write_text(
         '<!doctype html><meta name="description" content="a style=x &lt;script&gt;">'
