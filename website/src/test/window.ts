@@ -22,6 +22,8 @@ export const GLOVES = { ...MOGUL, def_index: 5034, paint_index: 10064 }
 export const A = combo(A_ID, 9.5, GLOVES, RUBY, null, screenshotOf(A_ID))
 export const B = combo(B_ID, 8, GLOVES, M9, null, screenshotOf(B_ID))
 export const A_NAME = 'Specialist Gloves | Mogul with Karambit | Doppler (Ruby)'
+/** A's screenshot on the gloves' page, as its alt text names it. */
+export const A_ALT = 'Specialist Gloves Mogul with Karambit Doppler (Ruby), CS2 combo'
 
 /** The finish page with combos A and B (or `combos`), once its cards show. */
 export async function site({ combos = [A, B], path = PATH } = {}) {

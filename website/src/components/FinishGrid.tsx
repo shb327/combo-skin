@@ -18,7 +18,7 @@ interface FinishGridProps {
  * load. */
 export function FinishGrid({ kind, type, subtitle }: FinishGridProps) {
   const counts = useComboCounts()
-  useDocumentTitle({ page: 'type', name: type.name })
+  useDocumentTitle({ page: 'type', kind, name: type.name })
 
   return (
     <div className="px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16">

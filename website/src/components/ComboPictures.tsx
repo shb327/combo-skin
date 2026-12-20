@@ -5,14 +5,22 @@ import { useOpenViewer } from '@/viewer/open'
 import { useViewerState } from '@/viewer/state'
 import { hasWebGL2 } from '@/viewer/webgl'
 import { ComboImage } from './ComboImage'
+import { COMBO_SIZES } from './comboPicture'
 import { itemName } from './comboText'
 
-/** Cards are one column below 1024 px and two above. */
-const SIZES = '(min-width: 1024px) 50vw, 100vw'
 
 /** The top of a combo card: its screenshot (or the finish pictures), and "View in 3D", which
- * opens the combo in the 3D window over the page. The card keeps its screenshot. */
-export function ComboPictures({ combo }: { combo: PublicCombo }) {
+ * opens the combo in the 3D window over the page. The card keeps its screenshot. `alt` is the
+ * screenshot's alt text; `priority` loads it at once, for the first card. */
+export function ComboPictures({
+  combo,
+  alt,
+  priority = false,
+}: {
+  combo: PublicCombo
+  alt?: string
+  priority?: boolean
+}) {
   const [state] = useViewerState()
   const open = useOpenViewer()
   const name = `${itemName(combo.glove)} with ${itemName(combo.knife)}`
@@ -21,7 +29,7 @@ export function ComboPictures({ combo }: { combo: PublicCombo }) {
 
   return (
     <div className="relative w-full aspect-video bg-white/5 overflow-hidden">
-      <ComboImage combo={combo} alt={name} sizes={SIZES} />
+      <ComboImage combo={combo} alt={alt ?? name} sizes={COMBO_SIZES} priority={priority} />
       {offered && (
         <div className="absolute top-2 right-2 md:top-3 md:right-3">
           <span id={descriptionId} className="sr-only">

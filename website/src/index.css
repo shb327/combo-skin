@@ -77,6 +77,15 @@ body {
   background-color: var(--color-background);
 }
 
+/* The prerendered HTML's screenshots (spec 022, Implementation notes, 10) are for crawlers and stay
+   out of sight until the app replaces them, so the page doesn't jump from a bare full-width picture
+   to its cards. The first one still downloads, at once, and the app's first card takes it from the
+   cache; the others are lazy, so a hidden one never loads. Only the prerender puts an article
+   straight in #root. */
+#root > article > img {
+  display: none;
+}
+
 /* The 3D window on a larger screen: as wide as the page's content column (the same side gutters
    as the cards behind it), and narrower when that is needed for the name row, the 16:9 view and the
    controls to fit in 86% of the screen's height. 26px is the window's padding and border. */

@@ -110,7 +110,7 @@ describe('finish card counts', () => {
     expect(await within(card('Crimson Kimono')).findByText('18')).toBeInTheDocument()
 
     act(() => void navigate('/gloves/specialist/crimson-kimono/combos'))
-    expect(await screen.findByText('19 combos')).toBeInTheDocument()
+    expect(await screen.findByText(/^19 CS2 knife combos for the Specialist Gloves \| Crimson Kimono\./)).toBeInTheDocument()
     act(() => void navigate('/gloves/specialist/mogul/combos'))
     expect(await screen.findByText('No combos yet')).toBeInTheDocument()
     act(() => void navigate('/gloves/specialist'))
@@ -133,7 +133,7 @@ describe('finish card counts', () => {
 
       vi.setSystemTime(start + 4 * 60 * 1000)
       act(() => void navigate('/gloves/specialist/crimson-kimono/combos'))
-      expect(await screen.findByText('19 combos')).toBeInTheDocument()
+      expect(await screen.findByText(/^19 CS2 knife combos for the Specialist Gloves \| Crimson Kimono\./)).toBeInTheDocument()
 
       // 5 minutes after the counts loaded, not after the combos page updated them.
       vi.setSystemTime(start + 5 * 60 * 1000 + 1000)
@@ -155,7 +155,7 @@ describe('finish card counts', () => {
     await waitFor(() => expect(countRequests(api)).toHaveLength(1))
 
     act(() => void navigate('/gloves/specialist/crimson-kimono/combos'))
-    expect(await screen.findByText('19 combos')).toBeInTheDocument()
+    expect(await screen.findByText(/^19 CS2 knife combos for the Specialist Gloves \| Crimson Kimono\./)).toBeInTheDocument()
     expect(api.signals[0].aborted).toBe(true)
     late.resolve(json({ gloves: { specialist: { 'crimson-kimono': 18 } }, knives: {} }))
     await settle()
@@ -172,7 +172,7 @@ describe('finish card counts', () => {
     const api = withCounts({ gloves: { specialist: { 'crimson-kimono': 7 } }, knives: {} })
     api.combos('/gloves/specialist/crimson-kimono/combos', combosOf(KIMONO, 2))
     const { navigate } = renderSite('/gloves/specialist/crimson-kimono/combos', { api })
-    expect(await screen.findByText('2 combos')).toBeInTheDocument()
+    expect(await screen.findByText(/^2 CS2 knife combos for the Specialist Gloves \| Crimson Kimono,/)).toBeInTheDocument()
     expect(countRequests(api)).toHaveLength(0)
 
     act(() => void navigate('/gloves/specialist'))
@@ -277,7 +277,7 @@ describe('pages without counts', () => {
     const api = fakeApi()
     api.combos('/gloves/specialist/crimson-kimono/combos', combosOf(KIMONO, 1))
     renderSite('/gloves/specialist/crimson-kimono/combos', { api })
-    expect(await screen.findByText('1 combo')).toBeInTheDocument()
+    expect(await screen.findByText(/^1 CS2 knife combo for the Specialist Gloves \| Crimson Kimono:/)).toBeInTheDocument()
     await settle()
     expect(api.requests.map((r) => new URL(r.url).pathname)).toEqual([
       '/data/gloves/specialist/crimson-kimono.json',
