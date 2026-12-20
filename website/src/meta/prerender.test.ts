@@ -335,8 +335,13 @@ describe('prerender: one page per route (criterion 1)', () => {
     const root = page('gloves/specialist/mogul/combos.html').getElementById('root')!
     expect(root.querySelector('h1')?.textContent).toBe('Specialist Gloves | Mogul')
     expect(root.querySelector('h1 + p')?.textContent).toBe(
-      '2 CS2 knife combos for the Specialist Gloves | Mogul, best rated first: Karambit | Fade (9.5 of 10) ' +
-        'and Bayonet | Lore (8).',
+      '2 CS2 knife combos for the Specialist Gloves Mogul, best rated first.',
+    )
+    expect(page('knives/bayonet/lore/combos.html').querySelector('#root h1 + p')?.textContent).toBe(
+      '1 CS2 glove combo for the Bayonet Lore.',
+    )
+    expect(page('gloves/specialist/crimson-kimono/combos.html').querySelector('#root h1 + p')?.textContent).toBe(
+      'No combos yet',
     )
     const cards = [...root.querySelectorAll('article')]
     expect(cards.map((card) => card.querySelector('h2')?.textContent)).toEqual([

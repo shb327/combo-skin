@@ -457,7 +457,7 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
         image,
         data: count > 0 ? data : undefined,
       },
-      [`<h1>${esc(name)}</h1>`, `<p>${esc(comboSummary(kind, name, combos))}</p>`, ...cards, breadcrumbHtml(trail)].join(''),
+      [`<h1>${esc(name)}</h1>`, `<p>${esc(comboSummary(kind, name, count))}</p>`, ...cards, breadcrumbHtml(trail)].join(''),
       count > 0,
       pictures.map((picture) => picture.url),
     )

@@ -55,8 +55,8 @@ const BAYONET_VANILLA = item({
   float_max: null,
 })
 
-/** The line under the heading for one combo, M9 Bayonet | Urban Masked, on Mogul's page. */
-const ONE_M9 = '1 CS2 knife combo for the Specialist Gloves | Mogul: M9 Bayonet | Urban Masked (8 of 10).'
+/** The line under the heading for one combo on Mogul's page. */
+const ONE_M9 = '1 CS2 knife combo for the Specialist Gloves Mogul.'
 
 const cards = () => screen.queryAllByRole('article')
 /** A card's condition rows, as "Glove Pattern: 2, 179". */
@@ -375,10 +375,7 @@ describe('a glove finish page', () => {
 
     answer.resolve(json([combo('a', 8, MOGUL, M9), combo('b', 7, MOGUL, KARAMBIT_RUBY), combo('c', 6, MOGUL, BUTTERFLY)]))
     expect(
-      await screen.findByText(
-        '3 CS2 knife combos for the Specialist Gloves | Mogul, best rated first: M9 Bayonet | Urban Masked ' +
-          '(8 of 10), Karambit | Doppler (Ruby) (7) and Butterfly Knife | Fade (6).',
-      ),
+      await screen.findByText('3 CS2 knife combos for the Specialist Gloves Mogul, best rated first.'),
     ).toBeInTheDocument()
     expect(screen.queryByText('Loading combos…')).toBeNull()
   })
@@ -411,10 +408,7 @@ describe('a knife finish page', () => {
     renderSite(RUBY_PATH, { api })
 
     expect(
-      await screen.findByText(
-        '3 CS2 glove combos for the Karambit | Doppler (Ruby), best rated first: Specialist Gloves | ' +
-          "Crimson Kimono (9 of 10), Specialist Gloves | Mogul (8) and Sport Gloves | Pandora's Box (8).",
-      ),
+      await screen.findByText('3 CS2 glove combos for the Karambit Doppler (Ruby), best rated first.'),
     ).toBeInTheDocument()
     expect(titles()).toEqual([
       'Specialist Gloves | Crimson Kimono',

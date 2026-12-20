@@ -60,19 +60,17 @@ export function comboAlt(own: ComboItem, other: ComboItem): string {
   return `${own.type_name} ${own.display_name} with ${other.type_name} ${other.display_name}, CS2 combo`
 }
 
-/** The line under a combos page's heading: how many, and the best rated with their scores, from
- * the data alone. "4 CS2 glove combos for the M9 Bayonet | Tiger Tooth, best rated first: Driver
- * Gloves | Overtake (8.63 of 10), Driver Gloves | Brocade Crane (8.58) and Sport Gloves | Omega
- * (8.36)." `combos` are best rated first, as a finish's data file lists them. */
-export function comboSummary(kind: Kind, name: string, combos: PublicCombo[]): string {
-  const count = combos.length
+/** "Specialist Gloves | Mogul" as people search it: "Specialist Gloves Mogul". Search engines read
+ * " | " in a title as the start of the site's name and may cut what follows. */
+export function plainName(name: string): string {
+  return name.replace(/\s*\|\s*/g, ' ')
+}
+
+/** The line under a combos page's heading, in the app and its prerendered HTML: how many, for which
+ * finish, named as people search it. "4 CS2 glove combos for the M9 Bayonet Tiger Tooth, best rated
+ * first." The best rated are named in the page's description only. */
+export function comboSummary(kind: Kind, name: string, count: number): string {
   if (count === 0) return comboCount(0)
-  const other = (combo: PublicCombo) => itemName(kind === 'gloves' ? combo.knife : combo.glove)
-  const named = combos
-    .slice(0, 3)
-    .map((combo, index) => `${other(combo)} (${combo.rating}${index === 0 ? ' of 10' : ''})`)
-  const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`
-  const lead = `${count} CS2 ${pairedWith(kind)} ${comboWord(count)} for the ${name}`
-  if (count === 1) return `${lead}: ${list}.`
-  return count <= 3 ? `${lead}, best rated first: ${list}.` : `${lead}. Best rated: ${list}.`
+  const lead = `${count} CS2 ${pairedWith(kind)} ${comboWord(count)} for the ${plainName(name)}`
+  return count === 1 ? `${lead}.` : `${lead}, best rated first.`
 }

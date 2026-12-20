@@ -68,7 +68,7 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
           <div className="flex-1 min-w-0">
             <h1 className="text-lg md:text-2xl font-semibold text-white md:truncate">{item.fullName}</h1>
             {combos && (
-              <p className="text-white/60 text-xs md:text-sm mt-1">{comboSummary(kind, item.fullName, combos)}</p>
+              <p className="text-white/60 text-xs md:text-sm mt-1">{comboSummary(kind, item.fullName, combos.length)}</p>
             )}
           </div>
         </div>

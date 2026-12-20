@@ -3,9 +3,9 @@
  * was reached. Titles name the item as people search it, with "CS2", and keep those words in the
  * first 60 characters or so; the site's name comes last (spec 022, Implementation notes, 9). */
 import type { Kind } from '@/api/client'
-import { comboWord, pairedWith } from '@/components/comboText'
+import { comboWord, pairedWith, plainName } from '@/components/comboText'
 
-export { pairedWith }
+export { pairedWith, plainName }
 
 export const SITE_NAME = 'Combo Skin'
 export const HOME_TITLE = `${SITE_NAME}: CS2 knife and glove combos with screenshots`
@@ -21,12 +21,6 @@ export type Page =
 
 export function kindName(kind: Kind): 'Gloves' | 'Knives' {
   return kind === 'gloves' ? 'Gloves' : 'Knives'
-}
-
-/** "Specialist Gloves | Mogul" as people search it: "Specialist Gloves Mogul". Search engines read
- * " | " in a title as the start of the site's name and may cut what follows. */
-export function plainName(name: string): string {
-  return name.replace(/\s*\|\s*/g, ' ')
 }
 
 /** "Specialist Gloves Mogul: 3 CS2 knife combos – Combo Skin", "CS2 gloves: knife combos by glove
