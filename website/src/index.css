@@ -9,6 +9,8 @@
 @custom-variant short (@media (max-height: 499px));
 /* Phones and tablets: a finger first, no mouse. */
 @custom-variant touch (@media (hover: none) and (pointer: coarse));
+/* The main pointer is a mouse or trackpad. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
 /* The playground teaser's dark top: held dark behind the heading, then eased out to nothing
    (smoothstep), so no line shows where a fade with a middle stop would bend. */
@@ -158,6 +160,29 @@ body {
 @media (min-width: 96rem) and (min-height: 500px), (min-width: 96rem) and (hover: hover) {
   .playground-box {
     --playground-controls: 8.75rem;
+  }
+}
+
+/* The picker's row of types where it has arrows (TypeRow.tsx): at an end with more, the types fade
+   out before the arrow, and one scrolled into sight stops clear of it. */
+@media (hover: hover) and (pointer: fine) {
+  .type-row {
+    --before: 0px;
+    --after: 0px;
+    scroll-padding-inline: var(--arrow);
+    mask-image: linear-gradient(
+      to right,
+      transparent calc(var(--before) - 0.5rem),
+      #000 var(--before),
+      #000 calc(100% - var(--after)),
+      transparent calc(100% - var(--after) + 0.5rem)
+    );
+  }
+  .type-row[data-before] {
+    --before: var(--arrow);
+  }
+  .type-row[data-after] {
+    --after: var(--arrow);
   }
 }
 

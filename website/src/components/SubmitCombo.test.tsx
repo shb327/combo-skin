@@ -99,7 +99,8 @@ describe('Submit a Combo', () => {
     const types = within(form()).getByRole('group', { name: 'Types' })
     expect(types).toHaveClass('[scrollbar-width:none]', '[&::-webkit-scrollbar]:hidden')
     expect(picker('Choose a knife')).toHaveClass('px-2', 'md:px-6')
-    expect(types).toHaveClass('-mx-2', 'px-4', 'md:-mx-6', 'md:px-8')
+    expect(types.parentElement).toHaveClass('-mx-2', 'md:-mx-6')
+    expect(types).toHaveClass('px-4', 'md:px-8')
   })
 
   it('goes back from the picker to the form, not to the page', async () => {

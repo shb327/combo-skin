@@ -4,7 +4,8 @@
  * or a first-load failure in the button's place; the view loads under it in the same box, out of
  * reach, and takes the box at its first frame, so its iframe never moves in the page (moving one
  * reloads it). Close brings the teaser back. */
-import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useCloseViewer, useOpenViewer } from '@/viewer/open'
 import { PLAYGROUND } from '@/viewer/pair'
 import { useViewerState, type ActiveView } from '@/viewer/state'
@@ -62,6 +63,48 @@ function keepInSight(box: HTMLElement) {
   }
 }
 
+const ID = 'playground'
+
+/** What a visitor does to the page, after which it is theirs to move. */
+const ACTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+
+/** The home page's address with `#playground` opens it at this section, under the app bar (the
+ * section's scroll margin), after `ScrollToTop` has put the page at its top. It is kept there while
+ * what is above it loads and changes height, until the visitor does anything. */
+function useOpenAtPlayground(section: RefObject<HTMLElement | null>) {
+  const { hash } = useLocation()
+  useEffect(() => {
+    const element = section.current
+    if (hash !== `#${ID}` || !element) return
+    // A reload opens there too, not where the visitor had scrolled to. Set back on leaving this
+    // address, when the history entry is already the next one's.
+    history.scrollRestoration = 'manual'
+    let placed = 0
+    const place = () => {
+      element.scrollIntoView?.({ block: 'start', behavior: 'instant' })
+      placed = window.scrollY
+    }
+    place()
+    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null
+    sizes?.observe(document.body)
+    const stop = () => {
+      sizes?.disconnect()
+      for (const act of ACTS) window.removeEventListener(act, stop)
+      window.removeEventListener('scroll', onScroll)
+    }
+    // A scroll that none of those began: the scroll bar, or a screen reader.
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - placed) > 1) stop()
+    }
+    for (const act of ACTS) window.addEventListener(act, stop, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      stop()
+      history.scrollRestoration = 'auto'
+    }
+  }, [hash, section])
+}
+
 export function PlaygroundSection() {
   const [state] = useViewerState()
   const open = useOpenViewer()
@@ -77,6 +120,9 @@ export function PlaygroundSection() {
   if (shown && !active) setShown(false)
   if (!shown && phase === 'loaded') setShown(true)
   const mounted = active !== null && (shown || phase === 'loading' || phase === 'loaded')
+
+  const section = useRef<HTMLElement>(null)
+  useOpenAtPlayground(section)
 
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -96,7 +142,13 @@ export function PlaygroundSection() {
   )
 
   return (
-    <section aria-labelledby={headingId} className="px-4 md:px-16 lg:px-44 py-8 md:py-16">
+    // The scroll margin, with the section's padding, puts the box 1rem under the app bar.
+    <section
+      ref={section}
+      id={ID}
+      aria-labelledby={headingId}
+      className="px-4 md:px-16 lg:px-44 py-8 md:py-16 scroll-mt-[calc(var(--app-bar)-1rem)] md:scroll-mt-[calc(var(--app-bar)-3rem)]"
+    >
       <div
         ref={box}
         className={`playground-box relative rounded-lg ${shown ? 'bg-white/5' : 'overflow-hidden'}`}
