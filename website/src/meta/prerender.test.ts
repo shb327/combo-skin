@@ -676,10 +676,10 @@ describe('prerender: 404 page, sitemap and robots.txt (criteria 5 and 6)', () =>
     expect(images.get(`${SITE}/gloves/specialist`)).toEqual([])
   })
 
-  it('disallows /data/ and names the sitemap in robots.txt', () => {
+  it('lets crawlers in everywhere, the data files the app reads included, and names the sitemap in robots.txt', () => {
     const { folder } = run()
     expect(folder.files.get('robots.txt')).toBe(
-      `User-agent: *\nDisallow: /data/\n\nSitemap: ${SITE}/sitemap.xml\n`,
+      `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`,
     )
   })
 })

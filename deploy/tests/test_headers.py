@@ -38,13 +38,14 @@ def test_the_golden_file_holds_r18_to_r20_exactly() -> None:
         "  Cross-Origin-Opener-Policy: same-origin\n",
         "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n",
         "/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n",
+        "/data/*\n  X-Robots-Tag: noindex\n",
         "https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n",
         "https://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n",
     ):
         assert line in text
-    # Only pages.dev addresses get noindex; combo.skin does not.
-    assert text.count("X-Robots-Tag") == 2
-    assert rule_count(text) == 5
+    # Only the data files and pages.dev addresses get noindex; combo.skin's pages do not.
+    assert text.count("X-Robots-Tag") == 3
+    assert rule_count(text) == 6
 
 
 def test_the_example_has_every_setting_and_only_placeholders() -> None:

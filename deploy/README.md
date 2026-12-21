@@ -59,7 +59,7 @@ The output, in order: the commit and where it goes; published combos and finishe
 
 ### Headers
 
-The command writes the site's `_headers` from the settings: on every response the Content Security Policy (scripts only from the site and Web Analytics, styles and fonts only from the site, images from the site, the image host and the game's host, frames only from the viewer, requests only to the site and Web Analytics' beacon), HSTS (`max-age=31536000`), `nosniff`, `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`; `Cache-Control: immutable` on `/assets/*` and `/fonts/*`; and `X-Robots-Tag: noindex` on every `pages.dev` address. `combo.skin` itself has no `noindex`. HTML and data files keep Pages' default caching, which revalidates on every load. The expected file is [`tests/golden/_headers`](tests/golden/_headers).
+The command writes the site's `_headers` from the settings: on every response the Content Security Policy (scripts only from the site and Web Analytics, styles and fonts only from the site, images from the site, the image host and the game's host, frames only from the viewer, requests only to the site and Web Analytics' beacon), HSTS (`max-age=31536000`), `nosniff`, `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`; `Cache-Control: immutable` on `/assets/*` and `/fonts/*`; and `X-Robots-Tag: noindex` on `/data/*` and on every `pages.dev` address. `combo.skin`'s pages have no `noindex`. HTML and data files keep Pages' default caching, which revalidates on every load. The expected file is [`tests/golden/_headers`](tests/golden/_headers).
 
 ### State
 

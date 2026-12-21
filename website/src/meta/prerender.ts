@@ -625,6 +625,8 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
       '',
     ].join('\n'),
   )
-  write('robots.txt', `User-agent: *\nDisallow: /data/\n\nSitemap: ${origins.site}/sitemap.xml\n`)
+  // Nothing is off limits, `/data/` included: a search engine that runs the app needs the data files
+  // to see the combos. A `noindex` header keeps the files themselves out of results (deploy's `_headers`).
+  write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${origins.site}/sitemap.xml\n`)
   return written
 }

@@ -43,7 +43,7 @@ This spec is Part B of the draft of spec 021. It moved here unchanged when the o
 - R4. The app sets `document.title` on every route with the same function the prerender uses, so titles match after in-app navigation.
 - R5. A catch-all route shows "Page not found" with links to home, gloves and knives. `404.html` (with `noindex`) is in the deploy, so unknown paths answer 404.
 - R6. Combos pages without combos, and `404.html`, carry `<meta name="robots" content="noindex">`.
-- R7. `/sitemap.xml` lists home, `/gloves`, `/knives`, every type page and every combos page with combos, on the site origin. `/robots.txt` allows everything except `/data/` and names the sitemap.
+- R7. `/sitemap.xml` lists home, `/gloves`, `/knives`, every type page and every combos page with combos, on the site origin. `/robots.txt` allows everything and names the sitemap (it kept crawlers out of `/data/` until 21 December; Implementation notes, 19).
 
 ## Design
 
@@ -76,7 +76,7 @@ No API changes. New public bucket keys: `og/<combo id>/<version id>.jpg`, `Conte
 3. A combos page with combos has `og:image` `https://img.combo.skin/og/<id>/<version>.jpg` with width 1280 and height 720, and the publish uploads that JPEG; a new screenshot version gives a new URL; a page without combos uses the finish's picture, `twitter:card` `summary`, and `noindex`.
 4. In-app navigation sets `document.title` to the prerendered title of the route (Vitest).
 5. An unknown path renders "Page not found" (Vitest); on the preview URL, `curl -sI` of an unknown path gives 404 and of `/gloves/specialist` gives 200 with no redirect.
-6. `sitemap.xml` is valid XML listing exactly the pages of R7; `robots.txt` disallows `/data/` and names the sitemap.
+6. `sitemap.xml` is valid XML listing exactly the pages of R7; `robots.txt` allows everything and names the sitemap (Implementation notes, 19).
 7. Manual: a combos page URL on the preview address, pasted in a private Discord and a private Telegram chat, shows the page's title, description and screenshot.
 
 ## Test plan
@@ -142,6 +142,7 @@ The owner's picks from a search audit, aimed at people who search for one finish
 16. **Left out, by the owner's choice:** `lastmod` (the public data has no per-page date, and the manifest's `exported_at` moves on every publish) and descriptive image file names (a publish change for little weight).
 17. **PageSpeed Insights, mobile, on the live site before this pass** (20 December): home performance 97 (LCP 2.6 s, CLS 0.001), `/knives/m9-bayonet` 95 (LCP 2.8 s, CLS 0.038), `/knives/m9-bayonet/tiger-tooth/combos` 75 (LCP 3.3 s, CLS 0.351). Accessibility 100, 98 (heading order) and 93 (contrast); best practices and SEO 100. Reported, not chased, except the combos page's layout shift (item 18).
 18. **A combos page keeps its room while its combos load.** The shift was the footer: on screen under "Loading combos…", then pushed off it by the cards, while the line under the heading moved the heading up. While loading, the page is now at least a screen tall (`min-h-svh`), so the footer starts below the screen, and an invisible, `aria-hidden` line of the same size holds the summary line's place. The loaded page is unchanged. Measured on a slow phone (412 × 823, slow 4G, 4× slower CPU) on `/knives/m9-bayonet/tiger-tooth/combos`: 0.364 before and 0 after, on a first load and coming from the type page. Test: `Combos.test.tsx` ("keeps the line's room and a screen's height while loading").
+19. **`robots.txt` no longer keeps crawlers out of `/data/`** (21 December; changes R7 and criterion 6). A search engine that runs the app reads the page the app draws, not the prerendered HTML it replaces, and the app reads its combos from `/data/`: with those files blocked, the live M9 Bayonet Tiger Tooth page showed "Combos could not be loaded.", with no cards or pictures. `robots.txt` now allows everything, and `/data/*` answers with `X-Robots-Tag: noindex`, so the files can be read but don't show up in results. Tests: `prerender.test.ts` ("lets crawlers in everywhere…"), `deploy/tests/test_headers.py`.
 
 ### Follow-ups
 

@@ -108,7 +108,7 @@ Specs 001 to 020 are Audited and merged. Spec 019 moved the production work (res
   - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)`;
   - `Cross-Origin-Opener-Policy: same-origin`.
 - R19. `/assets/*` (Vite's hashed files) and `/fonts/*` get `Cache-Control: public, max-age=31536000, immutable`. HTML and `/data/*` keep Pages' default, which revalidates on every load (`max-age=0, must-revalidate` with an ETag).
-- R20. `https://:project.pages.dev/*` and `https://:version.:project.pages.dev/*` get `X-Robots-Tag: noindex`. Pages also adds it to preview deployments on its own. `combo.skin` does not get it.
+- R20. `https://:project.pages.dev/*` and `https://:version.:project.pages.dev/*` get `X-Robots-Tag: noindex`. Pages also adds it to preview deployments on its own. `combo.skin` does not get it, except its data files: `/data/*` gets it since 21 December (spec 022, Implementation notes, 19).
 - R21. No page triggers a CSP violation in Chrome or Firefox: home, a type page, a combos page with screenshots, the 3D window, the agent list, and a catalog picture falling back to the game's host.
 
 **Production settings and the website**
@@ -337,7 +337,7 @@ Implemented on 22 November. Test ids are `deploy/tests/<file>::<test>` and `webs
 8. **`status` reads the live deployment from the Pages API** (the project's canonical deployment, with the Pages token). Wrangler's deployment list doesn't say which one is live after a rollback. The data comparison reads the live deployment's own data files.
 9. **R2 credentials** are one Keychain item per token, holding `<access key id>:<secret access key>`.
 10. **Wrangler's environment** is built from scratch: PATH, the locale, the temporary folder, an empty home and config folder, the Pages token and the account id. Its login and config can't be read even by accident.
-11. **`_headers` has 5 rules**, not the 6 of the free-tier table. Vite bundles the Montserrat files into `/assets/`, so the `/fonts/*` rule of R19 is kept but matches nothing today.
+11. **`_headers` has 5 rules** (6 since 21 December, with R20's `/data/*`), not the 6 of the free-tier table. Vite bundles the Montserrat files into `/assets/`, so the `/fonts/*` rule of R19 is kept but matches nothing today.
 12. **Criterion 20's grep and R24's refusal.** The note that refuses `VITE_API_BASE_URL` lives in `website/scripts/removedSettings.ts`, outside `src/`, so the grep prints nothing while the refusal still works.
 13. **The website drops `openapi-fetch`**: the client builds its own `/data/` URLs with `fetch`. Slugs that are not catalog slugs are `not_found` without a request.
 14. **The command's user agent (R9; first preview publish, 24 November).** The first `publish --preview` uploaded and deployed, then its smoke test failed with status 403: Cloudflare answers 403 to Python's default `Python-urllib/3.x` user agent, on the Pages addresses and on `img.combo.skin` alike. Every request the command makes now sends `User-Agent: combo-publish/<the package's version>`; a user agent passed in by the caller still wins. Tests: `test_http.py`.
