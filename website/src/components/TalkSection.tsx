@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ComponentType, type RefObject 
 import type { IconType } from 'react-icons'
 import { FiAlertCircle, FiArrowRight, FiCheck, FiCopy, FiMail, FiPlusCircle, FiX } from 'react-icons/fi'
 import { CONTACT_EMAIL } from '@/contact'
+import { TALK } from './homeText'
 import { ReportBug } from './ReportBug'
 import { SubmitCombo } from './SubmitCombo'
 
@@ -19,8 +20,8 @@ const SECONDARY = `${BUTTON} px-3 md:px-4`
 const REST = 'text-white/80 hover:text-white focus-visible:text-white'
 const RESULT = 'bg-white/10 text-white'
 
-const SUBMIT = { icon: FiPlusCircle, title: 'Submit a Combo', line: "Got a great pair? We'd love to feature it." }
-const REPORT = { icon: FiAlertCircle, title: 'Report a Bug', line: 'Found something broken? Let us know.' }
+const SUBMIT = { icon: FiPlusCircle, ...TALK.rows[0] }
+const REPORT = { icon: FiAlertCircle, ...TALK.rows[1] }
 
 export function TalkSection() {
   const headingId = useId()

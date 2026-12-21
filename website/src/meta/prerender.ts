@@ -7,16 +7,25 @@
  * `data/manifest.json`, which gives the site and image origins and the preview JPEG of each finish
  * that the publish uploaded. Run by `npm run prerender -- <site folder>` (scripts/prerender.mjs)
  * from the publish and the merge deploy alike. Every text from data is escaped; the pages get no
- * inline script and no style. */
+ * inline script and no style, only structured data (JSON-LD) in the head, which never runs. */
 import type { Kind, PublicCombo } from '@/api/client'
-import { comboCount, comboWord, floatRange, itemName, patternSeeds } from '@/components/comboText'
+import { COMBO_SIZES, screenshotSourcesOn } from '@/components/comboPicture'
+import {
+  comboAlt,
+  comboConditions,
+  comboCount,
+  comboSummary,
+  comboWord,
+  itemName,
+} from '@/components/comboText'
+import { ABOUT, HERO, TALK } from '@/components/homeText'
 import { PLAYGROUND_HEADING, PLAYGROUND_LINE } from '@/components/playgroundText'
 import { gloveTypes, knifeTypes, type Finish } from '@/data'
 import { CREDITS } from '@/legal/credits'
 import { longDate, safeHref, type Block, type Inline, type LegalDocument } from '@/legal/document'
 import { PRIVACY } from '@/legal/privacy'
 import { TERMS } from '@/legal/terms'
-import { HOME_TITLE, SITE_NAME, pageTitle, pairedWith, type Page } from './titles'
+import { SITE_NAME, kindName, pageTitle, pairedWith, plainName, type Page } from './titles'
 
 /** Descriptions stay under 160 characters, which search engines show in full. */
 export const MAX_DESCRIPTION = 155
@@ -73,6 +82,42 @@ interface Head {
   path: string | null
   noindex: boolean
   image: Image
+  /** Structured data, one JSON-LD block each, in the head: the app replaces `#root`, not the head,
+   * so a crawler that runs the app still reads it. */
+  data?: object[]
+}
+
+/** A JSON-LD block's text: JSON with `<`, `>` and `&` as escapes, so no text from data can close
+ * the element, and the line separators JavaScript once refused. */
+export function jsonLd(data: object): string {
+  return JSON.stringify(data).replace(
+    /[<>&\u2028\u2029]/g,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  )
+}
+
+/** `[name, path]` from home down to the page itself. */
+type Trail = [name: string, path: string][]
+
+function breadcrumbData(trail: Trail, site: string): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map(([name, path], index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name,
+      item: `${site}${path}`,
+    })),
+  }
+}
+
+/** The same trail as a line of links, the page itself last and unlinked. */
+function breadcrumbHtml(trail: Trail): string {
+  const parts = trail.map(([name, path], index) =>
+    index === trail.length - 1 ? esc(name) : link(path, name),
+  )
+  return `<nav aria-label="Breadcrumb"><p>${parts.join(' › ')}</p></nav>`
 }
 
 interface Origins {
@@ -188,7 +233,8 @@ function headTags(head: Head, site: string): string {
     `<title>${esc(head.title)}</title>`,
     `<meta name="description" content="${esc(head.description)}">`,
     ...(canonical ? [`<link rel="canonical" href="${esc(canonical)}">`] : []),
-    ...(head.noindex ? ['<meta name="robots" content="noindex">'] : []),
+    // Indexable pages let search engines show their pictures large.
+    `<meta name="robots" content="${head.noindex ? 'noindex' : 'max-image-preview:large'}">`,
     property('og:site_name', SITE_NAME),
     property('og:type', 'website'),
     property('og:title', head.title),
@@ -199,6 +245,7 @@ function headTags(head: Head, site: string): string {
     property('og:image:height', head.image.height),
     property('og:image:type', head.image.type),
     `<meta name="twitter:card" content="${head.image.card}">`,
+    ...(head.data ?? []).map((data) => `<script type="application/ld+json">${jsonLd(data)}</script>`),
   ]
   return tags.join('\n    ')
 }
@@ -306,16 +353,24 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
   const known = new Set(finishes.map((one) => one.path))
 
   const written: string[] = []
-  const sitemap: string[] = []
+  /** Each listed page's path, and the pictures it shows. */
+  const sitemap: { path: string; images: string[] }[] = []
   const write = (path: string, body: string) => {
     files.write(path, body)
     written.push(path)
   }
-  const page = (head: Head, body: string, listed: boolean) => {
-    if (head.path !== null && listed) sitemap.push(`${origins.site}${head.path}`)
+  const page = (head: Head, body: string, listed: boolean, images: string[] = []) => {
+    if (head.path !== null && listed) sitemap.push({ path: head.path, images })
     write(head.path === null ? '404.html' : fileOf(head.path), fill(template, headTags(head, origins.site), body))
   }
   const title = (of: Page) => pageTitle(of)
+  const imageOrigin = new URL(origins.images).origin
+  const trailOf = (kind: Kind, type?: ItemType, finish?: Finish): Trail => [
+    [SITE_NAME, '/'],
+    [kindName(kind), `/${kind}`],
+    ...(type ? [[type.name, `/${kind}/${type.id}`] as [string, string]] : []),
+    ...(type && finish ? [[finish.name, `/${kind}/${type.id}/${finish.id}/combos`] as [string, string]] : []),
+  ]
 
   // The combos pages.
   const own = (kind: Kind, combo: PublicCombo) => (kind === 'gloves' ? combo.glove : combo.knife)
@@ -333,41 +388,78 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
     } else if (count === 0 && COPY_KEY.test(finish.image_key) && !missing.has(finish.image_key)) {
       image = { url: `${origins.images}/${finish.image_key}`, width: 512, height: 384, type: 'image/png', card: 'summary' }
     }
+    const plain = plainName(name)
     const description =
       count > 0
         ? describe(
-            `${count} ${paired} ${comboWord(count)} for ${name}`,
-            ', best rated first: ',
-            combos.map((combo) => `${itemName(other(kind, combo))} (${combo.rating})`),
+            `${count} CS2 ${paired} ${comboWord(count)} for the ${plain}, with screenshots`,
+            '. Best rated: ',
+            combos.map((combo) => `${plainName(itemName(other(kind, combo)))} (${combo.rating})`),
           )
-        : clip(`No ${paired} combos for ${name} yet. ${SITE_NAME} pairs CS2 knives and gloves, rated, with screenshots.`)
-    const cards = combos.map((combo) => {
+        : clip(`No CS2 ${paired} combos for the ${plain} yet. ${SITE_NAME} pairs CS2 knives and gloves, rated, with screenshots.`)
+    const pictures: { combo: PublicCombo; url: string; width: number; height: number; alt: string }[] = []
+    const cards = combos.map((combo, index) => {
       const item = other(kind, combo)
+      const alt = comboAlt(own(kind, combo), item)
       const target = `/${otherKind(kind)}/${item.type_slug}/${item.finish_slug}/combos`
       const heading = known.has(target) ? link(target, itemName(item)) : esc(itemName(item))
-      const conditions = [
-        ['Glove Pattern', patternSeeds(combo.glove)],
-        ['Knife Pattern', patternSeeds(combo.knife)],
-        ['Glove Float', floatRange(combo.glove)],
-        ['Knife Float', floatRange(combo.knife)],
-      ]
+      // The same files and sizes as the app's card, so the browser loads each picture once; the
+      // first, the largest thing on the page, at once.
+      const sources = screenshotSourcesOn(combo.screenshot, imageOrigin)
+      if (sources) pictures.push({ combo, url: sources.largest, width: sources.width, height: sources.height, alt })
+      const picture = sources
+        ? `<img src="${esc(sources.src)}" srcset="${esc(sources.srcSet)}" sizes="${COMBO_SIZES}" ` +
+          `width="${sources.width}" height="${sources.height}" alt="${esc(alt)}" ` +
+          `${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">`
+        : ''
+      // Only the conditions that say something: "Any" and "None" add nothing to read.
+      const conditions = comboConditions(combo).filter(([, value]) => value !== 'Any' && value !== 'None')
       return [
-        `<article><h2>${heading}</h2>`,
-        `<p>Score: ${esc(String(combo.rating))}</p>`,
+        `<article>${picture}<h2>${heading}</h2>`,
+        `<p>Score: ${esc(String(combo.rating))} of 10</p>`,
         combo.description ? `<p>${esc(combo.description).replace(/\n/g, '<br>')}</p>` : '',
-        `<ul>${conditions.map(([label, value]) => `<li>${esc(label)}: ${esc(value)}</li>`).join('')}</ul>`,
+        conditions.length > 0
+          ? `<ul>${conditions.map(([label, value]) => `<li>${esc(label)}: ${esc(value)}</li>`).join('')}</ul>`
+          : '',
         '</article>',
       ].join('')
     })
+    const trail = trailOf(kind, type, finish)
+    const data: object[] = [breadcrumbData(trail, origins.site)]
+    if (pictures.length > 0) {
+      data.push({
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: `CS2 ${paired} combos for the ${name}`,
+        itemListOrder: 'https://schema.org/ItemListOrderDescending',
+        numberOfItems: pictures.length,
+        itemListElement: pictures.map((picture, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          item: {
+            '@type': 'ImageObject',
+            contentUrl: picture.url,
+            width: picture.width,
+            height: picture.height,
+            name: `${itemName(own(kind, picture.combo))} with ${itemName(other(kind, picture.combo))}`,
+            caption: picture.alt,
+            creditText: SITE_NAME,
+          },
+        })),
+      })
+    }
     page(
-      { title: title({ page: 'combos', kind, name, count }), description, path: one.path, noindex: count === 0, image },
-      [
-        `<h1>${esc(name)}</h1>`,
-        `<p>${esc(comboCount(count))}</p>`,
-        ...cards,
-        `<p>${link(`/${kind}/${type.id}`, type.name)} · ${link(`/${kind}`, kind === 'gloves' ? 'Gloves' : 'Knives')}</p>`,
-      ].join(''),
+      {
+        title: title({ page: 'combos', kind, name, count }),
+        description,
+        path: one.path,
+        noindex: count === 0,
+        image,
+        data: count > 0 ? data : undefined,
+      },
+      [`<h1>${esc(name)}</h1>`, `<p>${esc(comboSummary(kind, name, count))}</p>`, ...cards, breadcrumbHtml(trail)].join(''),
       count > 0,
+      pictures.map((picture) => picture.url),
     )
   }
 
@@ -386,18 +478,26 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
       const description =
         count > 0
           ? describe(
-              `${count} ${paired} ${comboWord(count)} for ${list.length} ${type.name} ${finishWord}`,
-              ', best rated: ',
-              best.map(({ one, combo }) => `${one.finish.name} with ${itemName(other(kind, combo))}`),
+              `${count} CS2 ${paired} ${comboWord(count)} for ${list.length} ${type.name} ${finishWord}, with screenshots`,
+              '. Best rated: ',
+              best.map(({ one, combo }) => `${one.finish.name} with ${plainName(itemName(other(kind, combo)))}`),
             )
           : clip(`${list.length} ${type.name} ${finishWord}. Pick one to find the ${pairedKind} that match it.`)
+      const trail = trailOf(kind, type)
       page(
-        { title: title({ page: 'type', name: type.name }), description, path: `/${kind}/${type.id}`, noindex: false, image: siteImage },
+        {
+          title: title({ page: 'type', kind, name: type.name }),
+          description,
+          path: `/${kind}/${type.id}`,
+          noindex: false,
+          image: siteImage,
+          data: [breadcrumbData(trail, origins.site)],
+        },
         [
           `<h1>${esc(type.name)}</h1>`,
           `<p>Pick a finish to find matching ${paired} combinations</p>`,
           `<ul>${list.map((one) => `<li>${link(one.path, one.finish.name)}: ${esc(comboCount(one.combos.length))}</li>`).join('')}</ul>`,
-          `<p>${link(`/${kind}`, kind === 'gloves' ? 'Gloves' : 'Knives')}</p>`,
+          breadcrumbHtml(trail),
         ].join(''),
         true,
       )
@@ -410,9 +510,9 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
     const description =
       count > 0
         ? describe(
-            `${count} ${comboWord(count)} for ${types.length} ${singular} types`,
-            ', best rated: ',
-            best.map(({ combo }) => `${itemName(own(kind, combo))} with ${itemName(other(kind, combo))}`),
+            `${count} CS2 ${comboWord(count)} for ${types.length} ${singular} types, with screenshots`,
+            '. Best rated: ',
+            best.map(({ combo }) => `${plainName(itemName(own(kind, combo)))} with ${plainName(itemName(other(kind, combo)))}`),
           )
         : clip(`Pick a ${singular} type to find matching ${paired} combinations on ${SITE_NAME}.`)
     const typeItems = types.map((type) => {
@@ -421,13 +521,21 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
       const finishWord = list.length === 1 ? 'finish' : 'finishes'
       return `<li>${link(`/${kind}/${type.id}`, type.name)}: ${list.length} ${finishWord}, ${combos} ${comboWord(combos)}</li>`
     })
+    const trail = trailOf(kind)
     page(
-      { title: title({ page: 'kind', kind }), description, path: `/${kind}`, noindex: false, image: siteImage },
+      {
+        title: title({ page: 'kind', kind }),
+        description,
+        path: `/${kind}`,
+        noindex: false,
+        image: siteImage,
+        data: [breadcrumbData(trail, origins.site)],
+      },
       [
         `<h1>Search by ${kind}</h1>`,
         `<p>Pick a ${singular} type to find matching ${paired} combinations</p>`,
         `<ul>${typeItems.join('')}</ul>`,
-        `<p>${link('/', SITE_NAME)}</p>`,
+        breadcrumbHtml(trail),
       ].join(''),
       true,
     )
@@ -439,22 +547,36 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
     {
       title: title({ page: 'home' }),
       description: describe(
-        `The knives that match your CS2 gloves, and the gloves that match your knife${total > 0 ? `: ${total} rated ${comboWord(total)}` : ''}`,
-        ', best rated: ',
+        `The knives that match your CS2 gloves, and the gloves that match your knife${total > 0 ? `: ${total} rated ${comboWord(total)} with screenshots` : ''}`,
+        '. Best rated: ',
         byRating(gloveSide.flatMap((one) => one.combos.map((combo) => ({ combo })))).map(
-          ({ combo }) => `${itemName(combo.glove)} with ${itemName(combo.knife)}`,
+          ({ combo }) => `${plainName(itemName(combo.glove))} with ${plainName(itemName(combo.knife))}`,
         ),
       ),
       path: '/',
       noindex: false,
       image: siteImage,
+      data: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: SITE_NAME,
+          alternateName: new URL(origins.site).host,
+          url: `${origins.site}/`,
+        },
+      ],
     },
+    // The home page's own words, in its order: what a visitor sees, not more (homeText.ts).
     [
-      `<h1>${esc(HOME_TITLE)}</h1>`,
-      `<p>${esc(comboCount(total))} of CS2 knives and gloves, rated, with screenshots, pattern seeds and floats.</p>`,
+      `<p>${esc(HERO.kicker)}</p>`,
+      `<h1>${esc(HERO.heading)}</h1>`,
+      `<p>${esc(HERO.line)}</p>`,
       `<ul><li>${link('/gloves', 'Browse by gloves')}</li><li>${link('/knives', 'Browse by knives')}</li></ul>`,
       `<h2>${esc(`${PLAYGROUND_HEADING.lead} ${PLAYGROUND_HEADING.accent}`)}</h2>`,
       `<p>${esc(PLAYGROUND_LINE)}</p>`,
+      `<section><h2>${esc(ABOUT.heading)}</h2><p>${esc(ABOUT.title)}</p>${ABOUT.paragraphs.map((text) => `<p>${esc(text)}</p>`).join('')}</section>`,
+      `<section><h2>${esc(TALK.heading)}</h2><p>${esc(TALK.line)}</p>`,
+      `<ul>${TALK.rows.map((row) => `<li>${esc(row.title)}: ${esc(row.line)}</li>`).join('')}</ul></section>`,
     ].join(''),
     true,
   )
@@ -487,12 +609,18 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
     'sitemap.xml',
     [
       '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      // Home first, then each level of the site.
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+      // Home first, then each level of the site; a combos page with its combos' screenshots.
       ...sitemap
-        .map((url, index) => ({ url, index, depth: url.split('/').length }))
+        .map((entry, index) => ({ ...entry, index, depth: entry.path === '/' ? 0 : entry.path.split('/').length }))
         .sort((a, b) => a.depth - b.depth || a.index - b.index)
-        .map(({ url }) => `  <url><loc>${esc(url)}</loc></url>`),
+        .map(({ path, images }) =>
+          [
+            `  <url><loc>${esc(`${origins.site}${path}`)}</loc>`,
+            ...images.map((url) => `<image:image><image:loc>${esc(url)}</image:loc></image:image>`),
+            '</url>',
+          ].join(''),
+        ),
       '</urlset>',
       '',
     ].join('\n'),

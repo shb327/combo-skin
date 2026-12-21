@@ -145,9 +145,14 @@ def check(site: Path, local_urls: Sequence[str], schema: PublicSchema) -> Summar
     return Summary(len(paths), total)
 
 
+# Structured data (spec 022, Implementation notes, 12): a data block the browser never runs, so the
+# CSP's script-src does not apply to it.
+DATA_BLOCK = "application/ld+json"
+
+
 class _Inline(HTMLParser):
-    """The first inline script or style of a page: a script without `src`, a <style> element or
-    a style attribute (spec 022, S2)."""
+    """The first inline script or style of a page: a script without `src` that is not JSON-LD, a
+    <style> element or a style attribute (spec 022, S2)."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -157,7 +162,8 @@ class _Inline(HTMLParser):
         names = {name for name, _ in attrs}
         if self.found is not None:
             return
-        if tag == "script" and "src" not in names:
+        kind = (dict(attrs).get("type") or "").strip().lower()
+        if tag == "script" and "src" not in names and kind != DATA_BLOCK:
             self.found = "an inline script"
         elif tag == "style":
             self.found = "a <style> element"

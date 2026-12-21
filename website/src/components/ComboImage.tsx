@@ -5,8 +5,19 @@ import { CatalogImage } from './CatalogImage'
 import { itemName } from './comboText'
 
 /** A combo's screenshot, or, without one or when it fails to load, the glove and the knife finish
- * pictures from the catalog side by side. `sizes` is the screenshot's width on the page. */
-export function ComboImage({ combo, alt, sizes }: { combo: PublicCombo; alt: string; sizes: string }) {
+ * pictures from the catalog side by side. `sizes` is the screenshot's width on the page. A
+ * `priority` screenshot loads at once, ahead of the rest, as its prerendered copy does. */
+export function ComboImage({
+  combo,
+  alt,
+  sizes,
+  priority = false,
+}: {
+  combo: PublicCombo
+  alt: string
+  sizes: string
+  priority?: boolean
+}) {
   const [failed, setFailed] = useState(false)
   const sources = failed ? null : screenshotSources(combo.screenshot)
   if (sources) {
@@ -20,7 +31,8 @@ export function ComboImage({ combo, alt, sizes }: { combo: PublicCombo; alt: str
         alt={alt}
         className="w-full h-full object-cover select-none"
         draggable={false}
-        loading="lazy"
+        loading={priority ? undefined : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
         decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}

@@ -55,6 +55,9 @@ const BAYONET_VANILLA = item({
   float_max: null,
 })
 
+/** The line under the heading for one combo on Mogul's page. */
+const ONE_M9 = '1 CS2 knife combo for the Specialist Gloves Mogul.'
+
 const cards = () => screen.queryAllByRole('article')
 /** A card's condition rows, as "Glove Pattern: 2, 179". */
 const conditions = (card: HTMLElement) =>
@@ -265,7 +268,7 @@ describe('a glove finish page', () => {
     const [card] = cards()
     const [image, ...others] = within(card).getAllByRole('img')
     expect(others).toEqual([])
-    expect(image).toHaveAttribute('alt', 'Specialist Gloves | Mogul with Karambit | Doppler (Ruby)')
+    expect(image).toHaveAttribute('alt', 'Specialist Gloves Mogul with Karambit Doppler (Ruby), CS2 combo')
     expect(image).toHaveAttribute(
       'srcset',
       shot.images.map((version) => `${version.url} ${version.width}w`).join(', '),
@@ -274,9 +277,61 @@ describe('a glove finish page', () => {
     expect(image).toHaveAttribute('src', shot.images[1].url)
     expect(image).toHaveAttribute('width', '1920')
     expect(image).toHaveAttribute('height', '1080')
-    expect(image).toHaveAttribute('loading', 'lazy')
+    // The first card's, the largest thing on the page, loads at once.
+    expect(image).not.toHaveAttribute('loading')
+    expect(image).toHaveAttribute('fetchpriority', 'high')
     expect(image).toHaveAttribute('decoding', 'async')
     expect(image).toHaveAttribute('referrerpolicy', 'no-referrer')
+  })
+
+  it("loads the first card's screenshot at once and the others lazily", async () => {
+    const api = fakeApi()
+    api.combos(MOGUL_PATH, [
+      combo('a', 9, MOGUL, KARAMBIT_RUBY, null, screenshotOf('a')),
+      combo('b', 8, MOGUL, M9, null, screenshotOf('b')),
+      combo('c', 7, MOGUL, BUTTERFLY, null, screenshotOf('c')),
+    ])
+    renderSite(MOGUL_PATH, { api })
+    await loaded()
+
+    const [first, ...rest] = cards().map((card) => within(card).getByRole('img'))
+    expect(first).toHaveAttribute('fetchpriority', 'high')
+    expect(first).not.toHaveAttribute('loading')
+    for (const image of rest) {
+      expect(image).toHaveAttribute('loading', 'lazy')
+      expect(image).not.toHaveAttribute('fetchpriority')
+    }
+  })
+
+  it("links each card's heading to the paired finish's combos page the catalog knows", async () => {
+    const api = fakeApi()
+    const unknown = item({ type_slug: 'karambit', type_name: 'Karambit', finish_slug: 'nope', display_name: 'Nope' })
+    api.combos(MOGUL_PATH, [combo('a', 9, MOGUL, KARAMBIT_RUBY), combo('b', 8, MOGUL, unknown)])
+    renderSite(MOGUL_PATH, { api })
+    await loaded()
+
+    const [known, other] = cards()
+    expect(within(known).getByRole('link', { name: 'Karambit | Doppler (Ruby)' })).toHaveAttribute(
+      'href',
+      '/knives/karambit/doppler-ruby/combos',
+    )
+    expect(within(other).getByRole('heading')).toHaveTextContent('Karambit | Nope')
+    expect(within(other).queryByRole('link')).toBeNull()
+  })
+
+  it("opens the paired finish's page from a card's heading", async () => {
+    const api = fakeApi()
+    api.combos(MOGUL_PATH, [combo('a', 9, MOGUL, KARAMBIT_RUBY)])
+    api.combos(RUBY_PATH, [combo('a', 9, MOGUL, KARAMBIT_RUBY)])
+    renderSite(MOGUL_PATH, { api })
+    await loaded()
+
+    await userEvent.click(screen.getByRole('link', { name: 'Karambit | Doppler (Ruby)' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Karambit | Doppler (Ruby)' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Specialist Gloves | Mogul' })).toHaveAttribute(
+      'href',
+      '/gloves/specialist/mogul/combos',
+    )
   })
 
   it('shows the finish pictures without a usable screenshot', async () => {
@@ -319,7 +374,9 @@ describe('a glove finish page', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Specialist Gloves | Mogul')
 
     answer.resolve(json([combo('a', 8, MOGUL, M9), combo('b', 7, MOGUL, KARAMBIT_RUBY), combo('c', 6, MOGUL, BUTTERFLY)]))
-    expect(await screen.findByText('3 combos')).toBeInTheDocument()
+    expect(
+      await screen.findByText('3 CS2 knife combos for the Specialist Gloves Mogul, best rated first.'),
+    ).toBeInTheDocument()
     expect(screen.queryByText('Loading combos…')).toBeNull()
   })
 
@@ -327,7 +384,7 @@ describe('a glove finish page', () => {
     const api = fakeApi()
     api.combos(MOGUL_PATH, [combo('a', 8, MOGUL, M9)])
     renderSite(MOGUL_PATH, { api })
-    expect(await screen.findByText('1 combo')).toBeInTheDocument()
+    expect(await screen.findByText(ONE_M9)).toBeInTheDocument()
   })
 
   it('says "No combos yet" once when there are none', async () => {
@@ -350,7 +407,9 @@ describe('a knife finish page', () => {
     ])
     renderSite(RUBY_PATH, { api })
 
-    expect(await screen.findByText('3 combos')).toBeInTheDocument()
+    expect(
+      await screen.findByText('3 CS2 glove combos for the Karambit Doppler (Ruby), best rated first.'),
+    ).toBeInTheDocument()
     expect(titles()).toEqual([
       'Specialist Gloves | Crimson Kimono',
       'Specialist Gloves | Mogul',
@@ -369,7 +428,7 @@ describe('failures', () => {
     const api = fakeApi()
     api.combos(MOGUL_PATH, [combo('a', 8, MOGUL, M9)])
     const site = renderSite(MOGUL_PATH, { api })
-    expect(await screen.findByText('1 combo')).toBeInTheDocument()
+    expect(await screen.findByText(ONE_M9)).toBeInTheDocument()
 
     api.reply('network-error', 'network-error')
     await act(() => site.queryClient.refetchQueries().catch(() => {}))
@@ -390,7 +449,7 @@ describe('failures', () => {
 
     api.combos(MOGUL_PATH, [combo('a', 8, MOGUL, M9)])
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('1 combo')).toBeInTheDocument()
+    expect(await screen.findByText(ONE_M9)).toBeInTheDocument()
   })
 
   it('says the finish was not found on a 404, without retrying', async () => {
@@ -419,7 +478,7 @@ describe('failures', () => {
 
     api.combos(MOGUL_PATH, [combo('a', 8, MOGUL, M9)])
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('1 combo')).toBeInTheDocument()
+    expect(await screen.findByText(ONE_M9)).toBeInTheDocument()
     expect(titles()).toEqual(['M9 Bayonet | Urban Masked'])
     expect(api.requests).toHaveLength(3)
     expect(screen.queryByText('Combos could not be loaded.')).toBeNull()
@@ -445,7 +504,7 @@ describe('the cache', () => {
     api.combos(MOGUL_PATH, [combo('a', 8, MOGUL, M9)])
     api.combos(RUBY_PATH, [combo('b', 9, KIMONO, KARAMBIT_RUBY)])
     const site = renderSite(MOGUL_PATH, { api })
-    expect(await screen.findByText('1 combo')).toBeInTheDocument()
+    expect(await screen.findByText(ONE_M9)).toBeInTheDocument()
 
     site.navigate(RUBY_PATH)
     expect(await screen.findByText('Specialist Gloves | Crimson Kimono')).toBeInTheDocument()

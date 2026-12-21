@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ComboCounts, PublicCombo } from '@/api/client'
 import { gloveTypes, knifeTypes } from '@/data'
 import { combo, item, screenshotOf } from '@/test/fakeApi'
-import { MAX_DESCRIPTION, prerenderSite, type Catalog, type Files } from './prerender'
+import { MAX_DESCRIPTION, jsonLd, prerenderSite, type Catalog, type Files } from './prerender'
 
 const SITE = 'https://combo.skin'
 const IMAGES = 'https://img.combo.skin'
@@ -78,9 +78,11 @@ const FADE = item({
 })
 const LORE = item({ type_slug: 'bayonet', type_name: 'Bayonet', finish_slug: 'lore', display_name: 'Lore' })
 
-const BEST = combo('c-best', 9.5, MOGUL, FADE, 'Green on green.', screenshotOf('c-best'))
-const SECOND = combo('c-second', 8, MOGUL, LORE, null, screenshotOf('c-second'))
-const THIRD = combo('c-third', 7, VICE, FADE, null, screenshotOf('c-third'))
+const BEST = combo('c-best', 9.5, MOGUL, FADE, 'Green on green.', screenshotOf('c-best', IMAGES))
+const SECOND = combo('c-second', 8, MOGUL, LORE, null, screenshotOf('c-second', IMAGES))
+const THIRD = combo('c-third', 7, VICE, FADE, null, screenshotOf('c-third', IMAGES))
+/** A screenshot version's URL on the image host. */
+const SHOT = (id: string, width: number) => `${IMAGES}/local-images/combos/${id}/v0000000000a/${width}.webp`
 
 interface Data {
   combos?: PublicCombo[]
@@ -186,6 +188,16 @@ function head(doc: Document) {
   }
 }
 
+const SITEMAP = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+const IMAGE_SITEMAP = 'http://www.google.com/schemas/sitemap-image/1.1'
+
+type LdData = Record<string, unknown> & { '@type': string }
+
+/** A page's JSON-LD blocks, parsed. */
+function jsonLdOf(doc: Document): LdData[] {
+  return [...doc.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')].map((script) => JSON.parse(script.text))
+}
+
 const ROUTE_PAGES = [
   'index.html',
   'gloves.html',
@@ -262,20 +274,19 @@ describe('prerender: one page per route (criterion 1)', () => {
     }
   })
 
-  it('titles each kind of page as the design says', () => {
+  it('titles each kind of page for the searches it answers (Implementation notes, 9)', () => {
     const { page } = run()
-    expect(page('index.html').title).toBe('Combo Skin: CS2 knife and glove combos')
-    expect(page('gloves.html').title).toBe('Gloves – Combo Skin')
-    expect(page('knives.html').title).toBe('Knives – Combo Skin')
-    expect(page('gloves/specialist.html').title).toBe('Specialist Gloves finishes – Combo Skin')
+    expect(page('index.html').title).toBe('Combo Skin: CS2 knife and glove combos with screenshots')
+    expect(page('gloves.html').title).toBe('CS2 gloves: knife combos by glove type – Combo Skin')
+    expect(page('knives.html').title).toBe('CS2 knives: glove combos by knife type – Combo Skin')
+    expect(page('gloves/specialist.html').title).toBe('Specialist Gloves: CS2 knife combos by finish – Combo Skin')
+    expect(page('knives/karambit.html').title).toBe('Karambit: CS2 glove combos by finish – Combo Skin')
     expect(page('gloves/specialist/mogul/combos.html').title).toBe(
-      'Specialist Gloves | Mogul: 2 knife combos – Combo Skin',
+      'Specialist Gloves Mogul: 2 CS2 knife combos – Combo Skin',
     )
-    expect(page('knives/bayonet/lore/combos.html').title).toBe(
-      'Bayonet | Lore: 1 glove combo – Combo Skin',
-    )
+    expect(page('knives/bayonet/lore/combos.html').title).toBe('Bayonet Lore: 1 CS2 glove combo – Combo Skin')
     expect(page('knives/karambit/doppler-ruby/combos.html').title).toBe(
-      'Karambit | Doppler (Ruby): 0 glove combos – Combo Skin',
+      'Karambit Doppler (Ruby): 0 CS2 glove combos – Combo Skin',
     )
     expect(page('terms.html').title).toBe('Terms of Usage – Combo Skin')
     expect(page('privacy.html').title).toBe('Privacy Policy – Combo Skin')
@@ -285,14 +296,22 @@ describe('prerender: one page per route (criterion 1)', () => {
   it("names a combos page's best-rated pairings in its description", () => {
     const { page } = run()
     expect(head(page('gloves/specialist/mogul/combos.html')).description).toBe(
-      '2 knife combos for Specialist Gloves | Mogul, best rated first: Karambit | Fade (9.5), ' +
-        'Bayonet | Lore (8).',
+      '2 CS2 knife combos for the Specialist Gloves Mogul, with screenshots. Best rated: Karambit Fade ' +
+        '(9.5), Bayonet Lore (8).',
     )
-    expect(head(page('gloves/specialist.html')).description).toContain(
-      'best rated: Mogul with Karambit | Fade',
+    expect(head(page('gloves/specialist.html')).description).toBe(
+      '2 CS2 knife combos for 2 Specialist Gloves finishes, with screenshots. Best rated: Mogul with ' +
+        'Karambit Fade, Mogul with Bayonet Lore.',
     )
     expect(head(page('knives.html')).description).toContain(
-      'best rated: Karambit | Fade with Specialist Gloves | Mogul',
+      '3 CS2 combos for 2 knife types, with screenshots. Best rated: Karambit Fade with Specialist Gloves Mogul',
+    )
+    expect(head(page('index.html')).description).toContain(
+      'The knives that match your CS2 gloves, and the gloves that match your knife: 3 rated combos with screenshots.',
+    )
+    expect(head(page('gloves/specialist/crimson-kimono/combos.html')).description).toBe(
+      'No CS2 knife combos for the Specialist Gloves Crimson Kimono yet. Combo Skin pairs CS2 knives and ' +
+        'gloves, rated, with screenshots.',
     )
   })
 
@@ -311,27 +330,83 @@ describe('prerender: one page per route (criterion 1)', () => {
     }
   })
 
-  it("puts a combos page's content in #root: heading, count, each combo, and its links", () => {
+  it("puts a combos page's content in #root: heading, summary, each combo, and its links", () => {
     const { page } = run()
     const root = page('gloves/specialist/mogul/combos.html').getElementById('root')!
     expect(root.querySelector('h1')?.textContent).toBe('Specialist Gloves | Mogul')
-    expect(root.textContent).toContain('2 combos')
+    expect(root.querySelector('h1 + p')?.textContent).toBe(
+      '2 CS2 knife combos for the Specialist Gloves Mogul, best rated first.',
+    )
+    expect(page('knives/bayonet/lore/combos.html').querySelector('#root h1 + p')?.textContent).toBe(
+      '1 CS2 glove combo for the Bayonet Lore.',
+    )
+    expect(page('gloves/specialist/crimson-kimono/combos.html').querySelector('#root h1 + p')?.textContent).toBe(
+      'No combos yet',
+    )
     const cards = [...root.querySelectorAll('article')]
     expect(cards.map((card) => card.querySelector('h2')?.textContent)).toEqual([
       'Karambit | Fade',
       'Bayonet | Lore',
     ])
-    const first = cards[0].textContent!
-    expect(first).toContain('Score: 9.5')
-    expect(first).toContain('Green on green.')
-    expect(first).toContain('Glove Pattern: Any')
-    expect(first).toContain('Knife Pattern: 412, 1000')
-    expect(first).toContain('Glove Float: 0.06 - 0.15')
-    expect(first).toContain('Knife Float: Any')
+    // Only the conditions that say something; "Any" and "None" are left out.
+    expect([...cards[0].querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+      'Score: 9.5 of 10',
+      'Green on green.',
+    ])
+    expect([...cards[0].querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+      'Knife Pattern: 412, 1000',
+      'Glove Float: 0.06 - 0.15',
+    ])
+    expect([...cards[1].querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Glove Float: 0.06 - 0.15'])
+    // A combo whose conditions are all "Any" has no list.
+    const plain = run({ combos: [combo('c-z', 8, VICE, LORE)] }).page('gloves/sport/vice/combos.html')
+    expect(plain.querySelector('#root article ul')).toBeNull()
+    expect(cards[0].textContent).not.toContain('Any')
     expect(cards[0].querySelector('h2 a')?.getAttribute('href')).toBe('/knives/karambit/fade/combos')
-    const links = [...root.querySelectorAll('a')].map((link) => link.getAttribute('href'))
-    expect(links).toContain('/gloves/specialist')
-    expect(links).toContain('/gloves')
+    // The breadcrumb: home, the kind, the type, the page.
+    const trail = root.querySelector('nav[aria-label="Breadcrumb"]')!
+    expect(trail.textContent).toBe('Combo Skin › Gloves › Specialist Gloves › Mogul')
+    expect([...trail.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
+      '/',
+      '/gloves',
+      '/gloves/specialist',
+    ])
+  })
+
+  it("shows each combo's screenshot as the app's card does, the first at once", () => {
+    const { page } = run()
+    const images = [...page('gloves/specialist/mogul/combos.html').querySelectorAll('#root article img')]
+    expect(images).toHaveLength(2)
+    const [first, second] = images
+    expect(first.getAttribute('src')).toBe(SHOT('c-best', 1280))
+    expect(first.getAttribute('srcset')).toBe(
+      [640, 1280, 1920].map((width) => `${SHOT('c-best', width)} ${width}w`).join(', '),
+    )
+    expect(first.getAttribute('sizes')).toBe('(min-width: 1024px) 50vw, 100vw')
+    expect(first.getAttribute('width')).toBe('1920')
+    expect(first.getAttribute('height')).toBe('1080')
+    expect(first.getAttribute('alt')).toBe('Specialist Gloves Mogul with Karambit Fade, CS2 combo')
+    expect(first.getAttribute('fetchpriority')).toBe('high')
+    expect(first.hasAttribute('loading')).toBe(false)
+    expect(first.getAttribute('decoding')).toBe('async')
+    expect(first.getAttribute('referrerpolicy')).toBe('no-referrer')
+    expect(second.getAttribute('loading')).toBe('lazy')
+    expect(second.hasAttribute('fetchpriority')).toBe(false)
+    expect(second.getAttribute('alt')).toBe('Specialist Gloves Mogul with Bayonet Lore, CS2 combo')
+    // On the knife's page, the knife comes first.
+    const knife = page('knives/karambit/fade/combos.html').querySelector('#root article img')!
+    expect(knife.getAttribute('alt')).toBe('Karambit Fade with Specialist Gloves Mogul, CS2 combo')
+  })
+
+  it('shows no picture for a screenshot off the image host, as the app shows none', () => {
+    const elsewhere = combo('c-x', 9, MOGUL, FADE, null, screenshotOf('c-x', 'https://example.com'))
+    const none = combo('c-y', 8, MOGUL, LORE)
+    const { page, folder } = run({ combos: [elsewhere, none] })
+    const doc = page('gloves/specialist/mogul/combos.html')
+    expect(doc.querySelectorAll('#root article')).toHaveLength(2)
+    expect(doc.querySelectorAll('img')).toHaveLength(0)
+    expect(folder.files.get('sitemap.xml')).not.toContain('image:image')
+    expect(jsonLdOf(doc).map((data) => data['@type'])).toEqual(['BreadcrumbList'])
   })
 
   it('puts the heading, counts and links of the other pages in #root', () => {
@@ -341,7 +416,8 @@ describe('prerender: one page per route (criterion 1)', () => {
     const finishes = [...type.querySelectorAll('li')].map((li) => li.textContent)
     expect(finishes).toEqual(['Mogul: 2 combos', 'Crimson Kimono: No combos yet'])
     expect(type.querySelector('a[href="/gloves/specialist/mogul/combos"]')).not.toBeNull()
-    expect(type.querySelector('a[href="/gloves"]')).not.toBeNull()
+    expect(type.querySelector('nav')?.textContent).toBe('Combo Skin › Gloves › Specialist Gloves')
+    expect(type.querySelector('nav a[href="/gloves"]')).not.toBeNull()
 
     const kind = page('gloves.html').getElementById('root')!
     expect(kind.querySelector('h1')?.textContent).toBe('Search by gloves')
@@ -350,15 +426,20 @@ describe('prerender: one page per route (criterion 1)', () => {
       'Sport Gloves: 1 finish, 1 combo',
     ])
 
+    expect(kind.querySelector('nav')?.textContent).toBe('Combo Skin › Gloves')
+
+    // Home's own words, in its order (prerenderedText.test.tsx checks the page shows each).
     const home = page('index.html').getElementById('root')!
-    expect(home.querySelector('h1')?.textContent).toBe('Combo Skin: CS2 knife and glove combos')
-    expect(home.textContent).toContain('3 combos')
-    expect(home.querySelector('a[href="/gloves"]')).not.toBeNull()
-    expect(home.querySelector('a[href="/knives"]')).not.toBeNull()
+    expect(home.querySelector('h1')?.textContent).toBe('Find your perfect combo')
     expect(home.querySelector('a[href="/gloves"]')?.textContent).toBe('Browse by gloves')
-    // The playground's teaser, as the home page shows it.
-    expect(home.querySelector('h2')?.textContent).toBe('Make your own combo')
+    expect(home.querySelector('a[href="/knives"]')?.textContent).toBe('Browse by knives')
+    expect([...home.querySelectorAll('h2')].map((h2) => h2.textContent)).toEqual([
+      'Make your own combo',
+      'About Us',
+      "Want to work together? Let's talk",
+    ])
     expect(home.textContent).toContain('Any gloves, any knife, in 3D. Start from our top pair and change one at a time.')
+    expect([...home.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['/gloves', '/knives'])
     expect(home.textContent).not.toContain('Sport Gloves | Hedge Maze with Karambit | Vanilla')
   })
 
@@ -415,7 +496,7 @@ describe('prerender: text from data is escaped (criterion 2)', () => {
       ...CATALOG,
       knives: [{ ...CATALOG.knives[0], name: NASTY_NAME }, CATALOG.knives[1]],
     }
-    const folder = site({ combos: [combo('c1', 9, MOGUL, knife, NASTY_TEXT)] })
+    const folder = site({ combos: [combo('c1', 9, MOGUL, knife, NASTY_TEXT, screenshotOf('c1', IMAGES))] })
     prerenderSite(folder, { catalog })
     return folder.files
   }
@@ -430,28 +511,41 @@ describe('prerender: text from data is escaped (criterion 2)', () => {
     }
     // The title and meta tags of the knife's page hold the type name.
     const knife = parse(knifePage)
-    expect(knife.title).toBe(`${NASTY_NAME} | Fade: 1 glove combo – Combo Skin`)
-    expect(knifePage).toContain('<title>A &quot;&amp;&quot; &lt;B&gt; | Fade')
+    expect(knife.title).toBe(`${NASTY_NAME} Fade: 1 CS2 glove combo – Combo Skin`)
+    expect(knifePage).toContain('<title>A &quot;&amp;&quot; &lt;B&gt; Fade')
     expect(head(knife).ogTitle).toBe(knife.title)
     // The glove's page names the knife in its meta tags and shows the description and group.
     const glove = parse(glovePage)
-    expect(head(glove).description).toContain(`${NASTY_NAME} | ${NASTY_TEXT}`)
+    expect(head(glove).description).toContain(`${NASTY_NAME} ${NASTY_TEXT}`)
     expect(glovePage).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     const card = glove.querySelector('#root article')!
     expect(card.querySelector('h2')?.textContent).toBe(`${NASTY_NAME} | ${NASTY_TEXT}`)
     expect(card.textContent).toContain(NASTY_TEXT)
     expect(card.textContent).toContain(`Knife Pattern: ${NASTY_NAME} · 387`)
+    // The structured data holds the same names, escaped as JSON.
+    const list = jsonLdOf(glove).find((data) => data['@type'] === 'ItemList')!
+    expect(JSON.stringify(list)).toContain(JSON.stringify(`Specialist Gloves | Mogul with ${NASTY_NAME} | ${NASTY_TEXT}`))
+    expect(jsonLdOf(knife)[0]).toMatchObject({
+      itemListElement: [{}, {}, { name: NASTY_NAME }, { name: 'Fade' }],
+    })
   })
 
-  it('writes no inline script and no style on any page', () => {
+  it('writes no inline script and no style on any page, only JSON-LD in the head', () => {
     const files = nasty()
     for (const [path, html] of files) {
       if (!path.endsWith('.html')) continue
       const doc = parse(html)
-      const scripts = [...doc.querySelectorAll('script')]
-      expect(scripts.every((script) => script.hasAttribute('src') && script.text === ''), path).toBe(
-        true,
-      )
+      for (const script of doc.querySelectorAll('script')) {
+        if (script.hasAttribute('src')) {
+          expect(script.text, path).toBe('')
+        } else {
+          // Structured data, which never runs, so the CSP's script-src does not apply to it.
+          expect(script.getAttribute('type'), path).toBe('application/ld+json')
+          expect(script.parentElement, path).toBe(doc.head)
+          expect(script.text, path).not.toMatch(/[<>&]/)
+          expect(() => JSON.parse(script.text), path).not.toThrow()
+        }
+      }
       expect(doc.querySelectorAll('[style], style'), path).toHaveLength(0)
       expect(doc.querySelectorAll('#root script'), path).toHaveLength(0)
     }
@@ -467,7 +561,7 @@ describe('prerender: link preview images (criterion 3)', () => {
       height: '720',
       imageType: 'image/jpeg',
       card: 'summary_large_image',
-      robots: null,
+      robots: 'max-image-preview:large',
     })
     expect(head(page('knives/bayonet/lore/combos.html')).image).toBe(
       `${IMAGES}/og/c-second/v0000000000a.jpg`,
@@ -515,7 +609,7 @@ describe('prerender: link preview images (criterion 3)', () => {
   it('uses the site image on every other page', () => {
     const { page } = run()
     for (const path of ['index.html', 'gloves.html', 'knives/karambit.html', 'terms.html']) {
-      expect(head(page(path)), path).toMatchObject({ ...SITE_IMAGE, robots: null })
+      expect(head(page(path)), path).toMatchObject({ ...SITE_IMAGE, robots: 'max-image-preview:large' })
     }
   })
 })
@@ -541,7 +635,9 @@ describe('prerender: 404 page, sitemap and robots.txt (criteria 5 and 6)', () =>
     const xml = new DOMParser().parseFromString(folder.files.get('sitemap.xml')!, 'application/xml')
     expect(xml.querySelector('parsererror')).toBeNull()
     expect(xml.documentElement.namespaceURI).toBe('http://www.sitemaps.org/schemas/sitemap/0.9')
-    const urls = [...xml.getElementsByTagName('loc')].map((loc) => loc.textContent)
+    const urls = [...xml.getElementsByTagNameNS(SITEMAP, 'loc')].map((loc) => loc.textContent)
+    // Home first, then the kind pages and the documents, the type pages, the combos pages.
+    expect(urls.slice(0, 3)).toEqual([`${SITE}/`, `${SITE}/gloves`, `${SITE}/knives`])
     expect(urls.sort()).toEqual(
       [
         `${SITE}/`,
@@ -562,10 +658,128 @@ describe('prerender: 404 page, sitemap and robots.txt (criteria 5 and 6)', () =>
     )
   })
 
+  it("lists each combos page's screenshots, the largest version, as image entries", () => {
+    const { folder } = run()
+    const xml = new DOMParser().parseFromString(folder.files.get('sitemap.xml')!, 'application/xml')
+    expect(xml.querySelector('parsererror')).toBeNull()
+    const images = new Map(
+      [...xml.getElementsByTagNameNS(SITEMAP, 'url')].map((url) => [
+        url.getElementsByTagNameNS(SITEMAP, 'loc')[0].textContent,
+        [...url.getElementsByTagNameNS(IMAGE_SITEMAP, 'loc')].map((loc) => loc.textContent),
+      ]),
+    )
+    expect(images.get(`${SITE}/gloves/specialist/mogul/combos`)).toEqual([SHOT('c-best', 1920), SHOT('c-second', 1920)])
+    // The same screenshot on the glove's page and the knife's.
+    expect(images.get(`${SITE}/knives/karambit/fade/combos`)).toEqual([SHOT('c-best', 1920), SHOT('c-third', 1920)])
+    expect(images.get(`${SITE}/gloves/sport/vice/combos`)).toEqual([SHOT('c-third', 1920)])
+    expect(images.get(`${SITE}/`)).toEqual([])
+    expect(images.get(`${SITE}/gloves/specialist`)).toEqual([])
+  })
+
   it('disallows /data/ and names the sitemap in robots.txt', () => {
     const { folder } = run()
     expect(folder.files.get('robots.txt')).toBe(
       `User-agent: *\nDisallow: /data/\n\nSitemap: ${SITE}/sitemap.xml\n`,
     )
+  })
+})
+
+describe('prerender: structured data (Implementation notes, 12)', () => {
+  const crumbs = (names: [string, string][]) => ({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: names.map(([name, path], index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name,
+      item: `${SITE}${path}`,
+    })),
+  })
+
+  it('names the site on the home page', () => {
+    const { page } = run()
+    expect(jsonLdOf(page('index.html'))).toEqual([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'Combo Skin',
+        alternateName: 'combo.skin',
+        url: `${SITE}/`,
+      },
+    ])
+  })
+
+  it('gives kind, type and combos pages the breadcrumb their page shows', () => {
+    const { page } = run()
+    expect(jsonLdOf(page('knives.html'))).toEqual([crumbs([['Combo Skin', '/'], ['Knives', '/knives']])])
+    expect(jsonLdOf(page('knives/karambit.html'))).toEqual([
+      crumbs([['Combo Skin', '/'], ['Knives', '/knives'], ['Karambit', '/knives/karambit']]),
+    ])
+    const combos = page('knives/karambit/fade/combos.html')
+    const trail = crumbs([
+      ['Combo Skin', '/'],
+      ['Knives', '/knives'],
+      ['Karambit', '/knives/karambit'],
+      ['Fade', '/knives/karambit/fade/combos'],
+    ])
+    expect(jsonLdOf(combos)[0]).toEqual(trail)
+    // The same trail as the page's own breadcrumb line.
+    const line = combos.querySelector('#root nav')!
+    expect(line.textContent).toBe(trail.itemListElement.map((crumb) => crumb.name).join(' › '))
+    for (const crumb of trail.itemListElement.slice(0, -1)) {
+      expect(line.querySelector(`a[href="${crumb.item.slice(SITE.length)}"]`)).not.toBeNull()
+    }
+  })
+
+  it("lists a combos page's screenshots as the page shows them, best rated first", () => {
+    const { page } = run()
+    const doc = page('gloves/specialist/mogul/combos.html')
+    const list = jsonLdOf(doc)[1]
+    expect(list).toMatchObject({
+      '@type': 'ItemList',
+      name: 'CS2 knife combos for the Specialist Gloves | Mogul',
+      itemListOrder: 'https://schema.org/ItemListOrderDescending',
+      numberOfItems: 2,
+    })
+    const items = (list.itemListElement as { position: number; item: Record<string, unknown> }[])
+    const images = [...doc.querySelectorAll('#root img')]
+    expect(items.map((one) => one.position)).toEqual([1, 2])
+    expect(items.map((one) => one.item)).toEqual(
+      images.map((image, index) => ({
+        '@type': 'ImageObject',
+        contentUrl: SHOT(['c-best', 'c-second'][index], 1920),
+        width: 1920,
+        height: 1080,
+        name: ['Specialist Gloves | Mogul with Karambit | Fade', 'Specialist Gloves | Mogul with Bayonet | Lore'][index],
+        caption: image.getAttribute('alt'),
+        creditText: 'Combo Skin',
+      })),
+    )
+  })
+
+  it('marks nothing up as a review, a rating or a product, and leaves noindex pages without any', () => {
+    const { folder, page } = run()
+    const types = new Set<string>()
+    const collect = (value: unknown): void => {
+      if (Array.isArray(value)) value.forEach(collect)
+      else if (value && typeof value === 'object') {
+        for (const [key, inner] of Object.entries(value)) {
+          if (key === '@type') types.add(String(inner))
+          collect(inner)
+        }
+      }
+    }
+    for (const [path, html] of folder.files) {
+      if (path.endsWith('.html')) jsonLdOf(parse(html)).forEach(collect)
+    }
+    expect([...types].sort()).toEqual(['BreadcrumbList', 'ImageObject', 'ItemList', 'ListItem', 'WebSite'])
+    expect(jsonLdOf(page('gloves/specialist/crimson-kimono/combos.html'))).toEqual([])
+    expect(jsonLdOf(page('404.html'))).toEqual([])
+    expect(jsonLdOf(page('terms.html'))).toEqual([])
+  })
+
+  it('escapes what could close the element or break the line', () => {
+    expect(jsonLd({ name: '</script><b>&\u2028' })).toBe('{"name":"\\u003c/script\\u003e\\u003cb\\u003e\\u0026\\u2028"}')
+    expect(JSON.parse(jsonLd({ name: '</script>&' }))).toEqual({ name: '</script>&' })
   })
 })

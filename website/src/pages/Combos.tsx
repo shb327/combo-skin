@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { useParams, useLocation } from 'react-router-dom'
+import { Link, useParams, useLocation } from 'react-router-dom'
 import { ApiError, type Kind, type PublicCombo } from '@/api/client'
 import { useFinishCombos } from '@/api/queries'
 import { ComboPictures } from '@/components/ComboPictures'
-import { comboCount, floatRange, itemName, patternSeeds } from '@/components/comboText'
+import { comboAlt, comboConditions, comboSummary, itemName } from '@/components/comboText'
 import { Message } from '@/components/Message'
 import { scoreColor } from '@/components/score'
 import { getAllGloves } from '@/data/gloves'
@@ -67,7 +67,9 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
           />
           <div className="flex-1 min-w-0">
             <h1 className="text-lg md:text-2xl font-semibold text-white md:truncate">{item.fullName}</h1>
-            {combos && <p className="text-white/60 text-xs md:text-sm mt-1">{comboCount(combos.length)}</p>}
+            {combos && (
+              <p className="text-white/60 text-xs md:text-sm mt-1">{comboSummary(kind, item.fullName, combos.length)}</p>
+            )}
           </div>
         </div>
 
@@ -91,8 +93,8 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
           combos &&
           combos.length > 0 && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6 mt-4 md:mt-8">
-              {combos.map((combo) => (
-                <ComboCard key={combo.id} combo={combo} isGlove={kind === 'gloves'} />
+              {combos.map((combo, index) => (
+                <ComboCard key={combo.id} combo={combo} isGlove={kind === 'gloves'} first={index === 0} />
               ))}
             </div>
           )
@@ -142,22 +144,39 @@ function ScoreCircle({ score }: { score: number }) {
   )
 }
 
-function ComboCard({ combo, isGlove }: { combo: PublicCombo; isGlove: boolean }) {
+/** The paired finish's combos page, or null for a finish the bundled catalog does not know. */
+function pairedPage(isGlove: boolean, other: PublicCombo['glove']): string | null {
+  const items = isGlove ? getAllKnives() : getAllGloves()
+  const known = items.some((one) => one.typeId === other.type_slug && one.finishId === other.finish_slug)
+  return known ? `/${isGlove ? 'knives' : 'gloves'}/${other.type_slug}/${other.finish_slug}/combos` : null
+}
+
+// Focus shows as the hover's look, as on every link of the site (index.css).
+const PAIRED_LINK = 'hover:text-accent focus-visible:text-accent transition-colors'
+
+/** A combo card. The first one's screenshot, the largest thing on the page, loads at once. Its
+ * heading links to the paired finish's own combos page. */
+function ComboCard({ combo, isGlove, first }: { combo: PublicCombo; isGlove: boolean; first: boolean }) {
+  const own = isGlove ? combo.glove : combo.knife
   const other = isGlove ? combo.knife : combo.glove
-  const conditions = [
-    ['Glove Pattern', patternSeeds(combo.glove)],
-    ['Knife Pattern', patternSeeds(combo.knife)],
-    ['Glove Float', floatRange(combo.glove)],
-    ['Knife Float', floatRange(combo.knife)],
-  ]
+  const conditions = comboConditions(combo)
+  const to = pairedPage(isGlove, other)
 
   return (
     <article id={combo.id} className="group bg-white/5 rounded-lg overflow-hidden">
-      <ComboPictures combo={combo} />
+      <ComboPictures combo={combo} alt={comboAlt(own, other)} priority={first} />
       <div className="p-3 md:p-4">
         <div className="flex items-start justify-between gap-3 md:gap-4">
           <div className="flex-1 min-w-0">
-            <h3 className="text-base md:text-lg font-semibold text-white">{itemName(other)}</h3>
+            <h3 className="text-base md:text-lg font-semibold text-white">
+              {to ? (
+                <Link to={to} className={PAIRED_LINK}>
+                  {itemName(other)}
+                </Link>
+              ) : (
+                itemName(other)
+              )}
+            </h3>
             {combo.description && (
               <p className="text-white/60 text-sm md:text-base mt-1 md:mt-2 whitespace-pre-line">
                 {combo.description}

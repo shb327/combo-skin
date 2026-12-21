@@ -29,6 +29,7 @@ import {
 import {
   A,
   A_ID,
+  A_ALT,
   A_NAME,
   B,
   B_ID,
@@ -139,7 +140,7 @@ describe('the button', () => {
     stubWebGL2()
     await site({ combos: [combo(A_ID, 9.5, GLOVES, RUBY, 'Red on gold.', screenshotOf(A_ID)), B] })
     for (const part of [
-      inCard(0).getByRole('img', { name: A_NAME }),
+      inCard(0).getByRole('img', { name: A_ALT }),
       inCard(0).getByRole('heading', { name: 'Karambit | Doppler (Ruby)' }),
       inCard(0).getByText('Red on gold.'),
       inCard(0).getByText('Glove Pattern:'),
@@ -165,7 +166,7 @@ describe('opening the window', () => {
     expect(inWindow().getByRole('heading', { name: A_NAME })).toBeInTheDocument()
     expect(inWindow().getByLabelText('Rating 9.5')).toHaveTextContent('9.5')
     // The card keeps its screenshot; the viewer is in the window only.
-    expect(inCard(0).getByRole('img', { name: A_NAME })).toBeInTheDocument()
+    expect(inCard(0).getByRole('img', { name: A_ALT })).toBeInTheDocument()
     expect(dialog).toContainElement(frame())
     const iframe = frame()
     expect(iframe.getAttribute('src')).toBe(viewerUrl(VIEWER_ORIGIN, A))

@@ -69,7 +69,7 @@ describe('document.title (criterion 4)', () => {
     api.combos('/gloves/specialist/mogul/combos', COMBOS)
     renderSite('/gloves/specialist/mogul/combos', { api })
     await waitFor(() =>
-      expect(document.title).toBe('Specialist Gloves | Mogul: 2 knife combos – Combo Skin'),
+      expect(document.title).toBe('Specialist Gloves Mogul: 2 CS2 knife combos – Combo Skin'),
     )
   })
 
