@@ -47,6 +47,9 @@ def generate(settings: SiteOrigins) -> str:
         # Vite's hashed files and fonts never change under the same name.
         ("/assets/*", {"Cache-Control": IMMUTABLE}),
         ("/fonts/*", {"Cache-Control": IMMUTABLE}),
+        # Crawlers may read the data files, which the app needs to show a page's combos, but the
+        # files themselves stay out of search results.
+        ("/data/*", {"X-Robots-Tag": "noindex"}),
         # Every pages.dev address, production and preview, stays out of search engines.
         ("https://:project.pages.dev/*", {"X-Robots-Tag": "noindex"}),
         ("https://:version.:project.pages.dev/*", {"X-Robots-Tag": "noindex"}),
