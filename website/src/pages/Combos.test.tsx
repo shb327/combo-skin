@@ -370,7 +370,8 @@ describe('a glove finish page', () => {
     renderSite(MOGUL_PATH, { api })
 
     expect(await screen.findByText('Loading combos…')).toBeInTheDocument()
-    expect(countLine()).toBeNull()
+    // No count yet: the line under the heading is an empty stand-in.
+    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toHaveClass('invisible')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Specialist Gloves | Mogul')
 
     answer.resolve(json([combo('a', 8, MOGUL, M9), combo('b', 7, MOGUL, KARAMBIT_RUBY), combo('c', 6, MOGUL, BUTTERFLY)]))
@@ -378,6 +379,32 @@ describe('a glove finish page', () => {
       await screen.findByText('3 CS2 knife combos for the Specialist Gloves Mogul, best rated first.'),
     ).toBeInTheDocument()
     expect(screen.queryByText('Loading combos…')).toBeNull()
+  })
+
+  it('keeps the line\'s room and a screen\'s height while loading', async () => {
+    const api = fakeApi()
+    const answer = deferred()
+    api.reply(answer.reply)
+    renderSite(MOGUL_PATH, { api })
+    expect(await screen.findByText('Loading combos…')).toBeInTheDocument()
+
+    // The empty line wraps like a real one, takes its size and room, and is neither seen nor read.
+    const heading = screen.getByRole('heading', { level: 1 })
+    const room = heading.nextElementSibling
+    expect(room).toHaveAttribute('aria-hidden', 'true')
+    expect(room).toHaveClass('invisible', 'text-xs', 'md:text-sm', 'mt-1')
+    expect(room).toHaveTextContent('10 CS2 knife combos for the Specialist Gloves Mogul, best rated first.')
+    // The footer starts below the screen, so the cards don't push it down.
+    expect(heading.closest('.min-h-svh')).not.toBeNull()
+
+    answer.resolve(json([combo('a', 8, MOGUL, M9)]))
+    expect(await screen.findByText(ONE_M9)).toBeInTheDocument()
+    const line = screen.getByRole('heading', { level: 1 }).nextElementSibling
+    expect(line).toHaveTextContent(ONE_M9)
+    expect(line).not.toHaveAttribute('aria-hidden')
+    expect(line).not.toHaveClass('invisible')
+    expect(line).toHaveClass('text-xs', 'md:text-sm', 'mt-1')
+    expect(document.querySelector('.min-h-svh')).toBeNull()
   })
 
   it('says "1 combo" for one', async () => {

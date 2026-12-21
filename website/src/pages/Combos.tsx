@@ -16,6 +16,9 @@ import { Unknown } from '@/pages/NotFound'
 
 type CatalogItem = ReturnType<typeof getAllGloves>[number]
 
+/** The line under the heading's size, shared by its empty stand-in while the combos load. */
+const SUMMARY_LINE = 'text-xs md:text-sm mt-1'
+
 export function Combos() {
   const { itemId, finishId } = useParams<{ itemId: string; finishId: string }>()
   const location = useLocation()
@@ -55,7 +58,9 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
 
   return (
     <ViewerHost combos={combos}>
-      <div className="px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16">
+      {/* While the combos load, the page is at least a screen tall, so the footer starts below the
+          screen and doesn't jump when the cards arrive. */}
+      <div className={`px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16${loading ? ' min-h-svh' : ''}`}>
         <div className="bg-white/5 rounded-lg p-3 md:p-4 flex items-center gap-3 md:gap-6">
           <CatalogImage
             key={item.id}
@@ -67,8 +72,16 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
           />
           <div className="flex-1 min-w-0">
             <h1 className="text-lg md:text-2xl font-semibold text-white md:truncate">{item.fullName}</h1>
-            {combos && (
-              <p className="text-white/60 text-xs md:text-sm mt-1">{comboSummary(kind, item.fullName, combos.length)}</p>
+            {combos ? (
+              <p className={`text-white/60 ${SUMMARY_LINE}`}>{comboSummary(kind, item.fullName, combos.length)}</p>
+            ) : (
+              loading && (
+                // The line's room, kept empty while the combos load, so the heading doesn't move; a
+                // ten-combo line wraps like the real one.
+                <p aria-hidden="true" className={`invisible ${SUMMARY_LINE}`}>
+                  {comboSummary(kind, item.fullName, 10)}
+                </p>
+              )
             )}
           </div>
         </div>
