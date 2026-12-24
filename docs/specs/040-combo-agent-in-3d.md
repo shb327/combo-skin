@@ -1,6 +1,6 @@
 # 040: View in 3D on the combo's own agent
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (api, deploy, website)
@@ -187,7 +187,28 @@ None. On 2026-12-24 the owner approved the draft with its three recommendations:
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+No deviations from the requirements or the design. The publish package needed no code change: it already checks the data against the API's schema.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `api/tests/combos/test_agents.py::test_public_combos_carry_the_agent_they_are_drawn_with` |
+| 2 | `api/tests/screenshots/test_queue.py::test_public_combos_name_the_agent_of_their_job` |
+| 3 | `api/tests/combos/test_agents.py::test_public_responses_have_only_the_agent_index`, `api/tests/combos/test_public.py` (the exact keys) |
+| 4 | `api/tests/combos/test_schema.py::test_agent_operations_in_schema` |
+| 5 | `deploy/tests/test_export.py::test_each_combo_keeps_the_index_of_its_agent` |
+| 6 | `deploy/tests/test_export.py::test_a_combo_without_its_agent_stops_the_publish`, `::test_an_extra_field_stops_the_publish`; `deploy/tests/test_schema.py::test_a_combo_needs_the_index_of_its_agent`, `::test_fields_the_schema_does_not_list_are_refused` |
+| 7 | `deploy/tests/test_deploy_build.py::test_data_published_without_agents_needs_a_publish_before_the_code_that_reads_them` |
+| 8 | `website/src/viewer/params.test.ts`: "sends the combo’s agent, or none for a combo without one", and `comboAgent` |
+| 9 to 11, 14, 16 | `website/src/viewer/ViewerControls.test.tsx`, "the combo’s agent"; 11 also in `state.test.ts` |
+| 12, 13 | `website/src/viewer/ViewerControls.test.tsx`, "an agent the viewer refuses" |
+| 15 | `website/src/pages/Playground.test.tsx`: "takes no agent from a combo’s window, and gives it none" |
+| 17 | `website/src/meta/prerender.test.ts`: "writes the same files whether or not the combos have an agent" |
+| 18 | By hand on 2026-12-24, in Chrome at 1440 by 900 with the hosted viewer and a local stack: three combos on one finish page, two with Bloody Darryl The Strapped and one without an agent. Also tried there: an agent the viewer doesn't have, and data without the field |
+| 19 | Read against the list in Design |
+| 20 | The Test plan's commands |
+
+- The combos of criterion 18 had no screenshots of their own on the local stack. The two whose live screenshot shows the same agent, Broken Fang Gloves | Yellow-banded and Moto Gloves | Transport, both with Karambit | Case Hardened, were compared with that screenshot.
+- The viewer answers an index above 65535 with `bad-params`, not `unknown-agent`, so R9's fallback doesn't cover one. No agent in the game's data has such an index.
 
 ## Audit
 
