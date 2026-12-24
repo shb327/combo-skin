@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
 import { TeaserImage } from '@/components/TeaserImage'
+import { count } from '@/usage/count'
 import { useCloseViewer } from './open'
 import { LookControls, NoLook } from './LookControls'
 import { PLAYGROUND, START, kindOf, lookUp, pairKey, pairName, type Pair, type Pick } from './pair'
@@ -128,6 +129,8 @@ export default function PlaygroundWindow() {
   const body = useRef<BodyHandle>(null)
   const active = state.active?.comboId === PLAYGROUND ? state.active : null
   const phase = active?.phase ?? null
+  // The finishes chosen and not drawn yet: each is counted once it is.
+  const chosen = useRef<Partial<Pair>>({})
   const latest = useRef({ phase })
   useEffect(() => {
     latest.current = { phase }
@@ -147,7 +150,19 @@ export default function PlaygroundWindow() {
     setPicker(null)
     const next = { ...pair, [side]: pick }
     if (samePair(next, pair) && latest.current.phase !== 'error') return
+    chosen.current = { ...chosen.current, [side]: pick }
     load(next, { ...looks, [side]: swappedLook(kindOf(side), looks[side], pick) })
+  }
+
+  const onDrawn = (shown: PairTarget) => {
+    if (drawn === null) count('playground_open')
+    for (const side of ['gloves', 'knife'] as const) {
+      const pick = chosen.current[side]
+      if (!pick || pick.type !== shown.pair[side].type || pick.finish !== shown.pair[side].finish) continue
+      count('playground_pick', `${side === 'gloves' ? 'glove' : 'knife'}/${pick.type}/${pick.finish}`)
+      delete chosen.current[side]
+    }
+    setDrawn(shown)
   }
 
   const changeLook = (side: Side, look: Look) => load(pair, { ...looks, [side]: look })
@@ -198,7 +213,7 @@ export default function PlaygroundWindow() {
         bodyRef: body,
         // The section's teaser holds the first load; the view shows from its first frame.
         covered: drawn === null,
-        onDrawn: (shown: ViewTarget) => setDrawn(shown as PairTarget),
+        onDrawn: (shown: ViewTarget) => onDrawn(shown as PairTarget),
         chooser: (enabled: boolean, lookLoading: boolean, live: boolean) => (
           <Chooser
             pair={pair}

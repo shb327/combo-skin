@@ -29,6 +29,7 @@ import { Maximize2, Minimize2, X } from 'lucide-react'
 import type { PublicCombo } from '@/api/client'
 import { LoadingBar } from '@/components/LoadingBar'
 import { scoreColor } from '@/components/score'
+import { count } from '@/usage/count'
 import { ComboViewer, type ViewerCommands, type ViewerHandlers } from './ComboViewer'
 import type { Capabilities } from './features'
 import { BAR_WIDTH, Centre, LoadingLayer } from './Loader'
@@ -38,7 +39,7 @@ import { useViewerState, type ActiveView } from './state'
 import { comboTarget, type ViewTarget } from './target'
 import { ViewerControls } from './ViewerControls'
 
-/** Called once per attempt, when its combo is first drawn: where counting 3D opens will go. */
+/** Called once per opening, when the combo is first drawn: a retry or a reload adds none. */
 export type OnViewerLoaded = (view: { comboId: string; ms: number | null }) => void
 
 /** The screenshot's width in the window. */
@@ -80,6 +81,12 @@ export default function ViewerWindow({
   onLoaded?: OnViewerLoaded
 }) {
   const target = useMemo(() => comboTarget(combo), [combo])
+  const told = useRef(false)
+  const onFirstLoaded: OnViewerLoaded = (view) => {
+    if (told.current) return
+    told.current = true
+    onLoaded?.(view)
+  }
   return (
     <WindowShell
       windowId={combo.id}
@@ -87,7 +94,7 @@ export default function ViewerWindow({
       rating={target.rating}
       onClose={onClose}
       Body={WindowBody}
-      bodyProps={{ target, onLoaded }}
+      bodyProps={{ target, onLoaded: onFirstLoaded }}
     />
   )
 }
@@ -332,6 +339,8 @@ interface Notice {
 interface Request {
   target: ViewTarget
   choice: Choice
+  /** What the visitor picked for it, counted once it's drawn. */
+  picked?: 'map' | 'agent'
 }
 
 const sameChoice = (a: Choice, b: Choice) => a.map === b.map && a.agent === b.agent
@@ -538,6 +547,12 @@ export function WindowBody({
     },
   }))
 
+  /** A map or agent the visitor picked was drawn. The default ones are picked as null. */
+  const countPick = (picked: 'map' | 'agent', { map, agent }: Choice) => {
+    const id = picked === 'map' ? (map ?? capabilities?.defaultMap) : (agent ?? capabilities?.defaultAgent)
+    if (id != null) count(picked === 'map' ? 'map_pick' : 'agent_pick', String(id))
+  }
+
   const handlers: ViewerHandlers = {
     onReady: (found, webgl2) => {
       if (!webgl2) return dispatch({ type: 'fail', ...at, failure: failureFor('no-webgl2', false) })
@@ -548,7 +563,10 @@ export function WindowBody({
       else setChangeProgress({ loaded, total })
     },
     onLoaded: ({ ms, first, actions: built }) => {
-      const now = requested.current
+      const { picked, ...now } = requested.current
+      // Counted once: a reload after a lost GPU context draws the same request again.
+      requested.current = now
+      if (picked) countPick(picked, now.choice)
       setActions(built)
       setDrawn(now)
       setPending(null)
@@ -580,7 +598,7 @@ export function WindowBody({
         const ownRefused = own !== null && own === asked.choice.agent && !active.ownRefused
         // A refused pick goes back to the combo's agent, else, as a refused map, to the default.
         const instead = ownRefused || active.ownRefused ? null : own
-        const fallback = { ...asked, choice: { ...asked.choice, [field]: instead } }
+        const fallback: Request = { target: asked.target, choice: { ...asked.choice, [field]: instead } }
         if (ownRefused) dispatch({ type: 'agent', comboId, agent: null, ownRefused: true })
         else {
           if (field === 'map' || !isCombo(asked.target)) {
@@ -713,8 +731,8 @@ export function WindowBody({
           hints={hints}
           drawn={shown.choice}
           onPlay={(action) => viewer.current?.play(action)}
-          onMap={(map) => change({ ...drawn, choice: { ...drawn.choice, map } })}
-          onAgent={(agent) => change({ ...drawn, choice: { ...drawn.choice, agent } })}
+          onMap={(map) => change({ ...drawn, choice: { ...drawn.choice, map }, picked: 'map' })}
+          onAgent={(agent) => change({ ...drawn, choice: { ...drawn.choice, agent }, picked: 'agent' })}
           onListOpen={(open) => {
             listOpenRef.current = open
           }}

@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from "@tailwindcss/vite";
 import * as path from "node:path";
-import { devApiOrigin, devInboxOrigin, imageBaseUrl, viewerOrigin } from "./src/api/origin";
+import { devApiOrigin, devInboxOrigin, imageBaseUrl, siteOrigin, viewerOrigin } from "./src/api/origin";
 import { refuseRemovedSettings } from "./scripts/removedSettings";
 import { licencesPlugin } from "./scripts/licences";
 import { dataProxy } from "./src/api/devData";
@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
   const images = imageBaseUrl(process.env.VITE_IMAGE_BASE_URL ?? env.VITE_IMAGE_BASE_URL)
   // And for VITE_VIEWER_ORIGIN, the 3D viewer shown by "View in 3D".
   const viewer = viewerOrigin(process.env.VITE_VIEWER_ORIGIN ?? env.VITE_VIEWER_ORIGIN)
+  // And for VITE_SITE_ORIGIN, where the site counts its use. Unset, it doesn't.
+  siteOrigin(process.env.VITE_SITE_ORIGIN ?? env.VITE_SITE_ORIGIN)
 
   return {
     plugins: [

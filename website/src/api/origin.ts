@@ -64,6 +64,12 @@ export function checkImageBaseUrl(value: string): string {
   return `${url.origin}${url.pathname}`.replace(/\/+$/, '')
 }
 
+/** The site's own origin, the only one usage is counted on, or undefined when unset or empty. */
+export function siteOrigin(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  return checkOrigin('VITE_SITE_ORIGIN', 'https://example.com', value, ['localhost', '127.0.0.1'])
+}
+
 /** The viewer also runs locally on 127.0.0.1, its own preview address. */
 export function checkViewerOrigin(value: string): string {
   return checkOrigin('VITE_VIEWER_ORIGIN', 'https://viewer.example.com', value, ['localhost', '127.0.0.1'])

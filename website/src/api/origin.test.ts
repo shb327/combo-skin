@@ -10,6 +10,7 @@ import {
   devApiOrigin,
   devInboxOrigin,
   imageBaseUrl,
+  siteOrigin,
   viewerOrigin,
 } from './origin'
 
@@ -125,5 +126,18 @@ describe('devInboxOrigin', () => {
   it('refuses anything but an origin, naming the variable', () => {
     for (const value of ['http://localhost:8787/', 'localhost:8787', 'http://inbox.example.com'])
       expect(() => devInboxOrigin(value)).toThrow(/DEV_INBOX_URL/)
+  })
+})
+
+describe('the site’s own origin', () => {
+  it('is optional: without it nothing is counted', () => {
+    expect(siteOrigin(undefined)).toBeUndefined()
+    expect(siteOrigin('')).toBeUndefined()
+    expect(siteOrigin('https://example.com')).toBe('https://example.com')
+    expect(siteOrigin('http://localhost:5173')).toBe('http://localhost:5173')
+  })
+
+  it.each(['https://example.com/', 'example.com', 'http://example.com'])('refuses %s by name', (value) => {
+    expect(() => siteOrigin(value)).toThrow(/VITE_SITE_ORIGIN/)
   })
 })

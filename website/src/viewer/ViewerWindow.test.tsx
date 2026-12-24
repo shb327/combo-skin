@@ -230,7 +230,7 @@ describe('opening the window', () => {
     expect(windowScreenshot()).toBeNull()
   })
 
-  it('calls the hook once per attempt, when its combo is first drawn', async () => {
+  it('calls the hook once per opening, when its combo is first drawn', async () => {
     stubWebGL2()
     const onLoaded = vi.fn()
     const api = fakeApi()
