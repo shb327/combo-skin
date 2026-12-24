@@ -1,6 +1,6 @@
 # 040: View in 3D on the combo's own agent
 
-**Status:** Implemented
+**Status:** Audited
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (api, deploy, website)
@@ -212,4 +212,42 @@ No deviations from the requirements or the design. The publish package needed no
 
 ## Audit
 
-Filled in by the audit: one line per acceptance criterion (pass or fail, with evidence), the results of lint, tests, build and the secret scan, and a verdict of Pass, Pass with follow-ups, or Fail.
+**Date:** 2026-12-24 · **Branch:** 040-combo-agent-in-3d · **Commit:** c9f7a36
+**Verdict:** Pass with follow-ups
+
+| # | Criterion | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | The agent in both lists, own, retired and default | Pass | `test_agents.py::test_public_combos_carry_the_agent_they_are_drawn_with`, `uv run pytest` |
+| 2 | Same agent as the worker's job | Pass | `test_queue.py::test_public_combos_name_the_agent_of_their_job` |
+| 3 | Nothing else about agents is public | Pass | `test_agents.py::test_public_responses_have_only_the_agent_index` |
+| 4 | Required, non-null integer in the schema | Pass | `test_schema.py::test_agent_operations_in_schema` |
+| 5 | Exported unchanged | Pass | `test_export.py::test_each_combo_keeps_the_index_of_its_agent` |
+| 6 | Missing, malformed or extra fields stop the publish | Pass | `test_export.py::test_a_combo_without_its_agent_stops_the_publish`, `::test_an_extra_field_stops_the_publish`, `test_schema.py::test_a_combo_needs_the_index_of_its_agent` |
+| 7 | A merge deploy on old data stops | Pass | `test_deploy_build.py::test_data_published_without_agents_needs_a_publish_before_the_code_that_reads_them` |
+| 8 | The agent in the address and load, or none | Pass | `params.test.ts`, `npm test` |
+| 9 | Opens on the combo's agent, shown in the menu | Pass | `ViewerControls.test.tsx`, "the combo’s agent" |
+| 10 | The next window opens on its own agent, the map stays | Pass | `ViewerControls.test.tsx`, "opens every window on its own combo’s agent…" |
+| 11 | A drawn pick stays over a map change and a retry | Pass | The same test, and "keeps a drawn pick through Try again after a failure" |
+| 12 | The combo's agent refused | Pass | `ViewerControls.test.tsx`, "draws the default for the combo’s own…"; also seen with the hosted viewer |
+| 13 | A pick refused | Pass | `ViewerControls.test.tsx`, both "goes back to…" tests |
+| 14 | A combo without an agent | Pass | `ViewerControls.test.tsx`, "opens a combo without one…"; also seen with the hosted viewer |
+| 15 | The playground keeps its own agent | Pass | `Playground.test.tsx`, "takes no agent from a combo’s window, and gives it none" |
+| 16 | An agent the website's list lacks | Pass | `ViewerControls.test.tsx`, "names nothing for one the website’s list lacks" |
+| 17 | Prerendered pages unchanged | Pass | `prerender.test.ts`, "writes the same files whether or not the combos have an agent" |
+| 18 | In a real browser | Pass | By hand, with screenshots; no console errors from the site |
+| 19 | Documents | Pass | Read: 4 lines in spec 012, 7 in spec 016 and 11 in spec 018, and both READMEs |
+| 20 | Commands and secret scan | Pass | Below |
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Lint | ruff, mypy and the three `--check` commands in `api/`; ruff and mypy in `deploy/`; `api:types:check` and `lint` in `website/` and `admin/` | Pass, all exit 0 |
+| Tests | `pytest` in `api/` (718) and `deploy/` (316); `npm test` in `website/` and `admin/` | Pass, all exit 0 |
+| Build | `npm run build` in `website/` and `admin/`, `check:bundle` in `admin/` | Pass, all exit 0 |
+| Secret scan | gitleaks, the branch's commits and the folder | Pass, no leaks |
+| Public exposure | manual review | Pass |
+| Design conformance | manual review | Pass |
+
+**Findings**
+
+- (follow-up) The API suite was run in four parts, each with its own database, and dependencies came from existing copies that match the lockfiles, not from a clean install. CI does both the usual way.
+- (follow-up) An agent index above 65535 gets `bad-params` from the viewer, so the window says the combo can't be shown instead of drawing the default. The highest index today is 5602; nothing to do unless that changes.
