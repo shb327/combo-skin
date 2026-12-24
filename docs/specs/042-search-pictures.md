@@ -1,6 +1,6 @@
 # 042: Pictures in the search
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -122,7 +122,22 @@ None. On 2026-12-24 the owner approved the draft with its recommendations: on de
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+No deviations from the requirements. One addition: a finish wider than the whole line, which happens on the narrowest phones, is cut with an ellipsis too, instead of running past the row's edge.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `Search.test.tsx`: "shows each result’s published combos on its second line, and says so for none", "has the item’s picture…" |
+| 2 | `Search.test.tsx`: "keeps an empty second line while counts load and when they fail"; row heights measured in Chrome |
+| 3 | `Search.test.tsx`: "has the item’s picture: our copy, then the game’s, loaded lazily and without a referrer", "is named by the item and its combos" |
+| 4 to 7 | Measured in Chrome on the production build |
+| 8 | `Search.test.tsx`: "opening the search", "opens the item’s combos from the keyboard"; `website/src/usage/pages.test.tsx`: "the search"; by keyboard in Chrome |
+| 9 | `ViewerControls.test.tsx`: "shows the pictures at 40 px in the list, and at 28 px on the button of a larger screen", "keeps the picture’s space for a default the website has no picture of"; heights in Chrome |
+| 10 | By hand in Chrome with the hosted viewer, at 1440 and 390 px wide |
+| 11 | Read against Design |
+| 12 | The Test plan's commands |
+
+- Names cut in the type: 37 of 670 at 390 px wide, 69 at 375 px and 104 at 360 px, with every finish whole. At 320 px, 309 names are cut, and the 40 longest finishes, such as "Gamma Doppler (Phase 2)", lose their last characters.
+- Opening the search loads the six default results' pictures, about 100 KB each, as every change of the results loads the new ones. Smaller copies would be a change to the catalog tooling.
 
 ## Audit
 
