@@ -1,9 +1,10 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { act, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { getAllGloves } from '@/data/gloves'
 import { COUNTS_PATH, deferred, fakeApi, json, type FakeApi } from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
 
@@ -18,6 +19,7 @@ function results(): HTMLElement[] {
   return within(lists[lists.length - 1]).getAllByRole('button')
 }
 const result = (name: string) => results().find((button) => button.textContent?.startsWith(name))!
+const secondLine = (row: HTMLElement) => row.querySelector<HTMLElement>('[data-count]')!
 
 async function search(text: string) {
   const user = userEvent.setup()
@@ -45,25 +47,77 @@ describe('header search counts', () => {
     expect(countRequests(api)).toHaveLength(1)
   })
 
-  it('shows each result’s published combos, and nothing for none', async () => {
+  it('shows each result’s published combos on its second line, and says so for none', async () => {
     renderSite('/', { api: withCounts() })
     await search('specialist')
     expect(await within(result('Specialist Gloves | Crimson Kimono')).findByText('3 combos')).toBeInTheDocument()
-    expect(result('Specialist Gloves | Mogul')).toHaveTextContent(/Mogul 1 combo$/)
+    expect(secondLine(result('Specialist Gloves | Crimson Kimono'))).toHaveTextContent(/^3 combos$/)
+    expect(secondLine(result('Specialist Gloves | Mogul'))).toHaveTextContent(/^1 combo$/)
     const other = results().find((button) => !/Crimson Kimono|Mogul/.test(button.textContent!))!
-    expect(other).not.toHaveTextContent(/combo/)
+    expect(secondLine(other)).toHaveTextContent(/^No combos yet$/)
   })
 
-  it('shows names only while counts load and when they fail', async () => {
+  it('keeps an empty second line while counts load and when they fail', async () => {
+    const empty = () => {
+      expect(results()).toHaveLength(6)
+      for (const button of results()) {
+        expect(button).not.toHaveTextContent(/combo/)
+        expect(secondLine(button)).toBeEmptyDOMElement()
+        // As tall as a line of text, so the row keeps its height.
+        expect(secondLine(button)).toHaveClass('block', 'h-5')
+      }
+    }
     const api = fakeApi()
     const pending = deferred()
     api.reply(pending.reply)
     renderSite('/', { api })
     await search('specialist')
-    for (const button of results()) expect(button).not.toHaveTextContent(/combo/)
+    empty()
     await act(async () => pending.resolve(json({ detail: 'boom' }, 500)))
     await settle()
-    for (const button of results()) expect(button).not.toHaveTextContent(/combo/)
+    empty()
+  })
+})
+
+describe('a search result', () => {
+  const NAME = 'Specialist Gloves | Crimson Kimono'
+  const finish = getAllGloves().find((glove) => glove.fullName === NAME)!
+
+  it('has the item’s picture: our copy, then the game’s, loaded lazily and without a referrer', async () => {
+    renderSite('/', { api: withCounts() })
+    await search('crimson kimono')
+    const picture = result(NAME).querySelector('img')!
+    expect(picture).toHaveAttribute('src', `http://localhost:9000/local-images/${finish.imageKey}`)
+    expect(picture).toHaveAttribute('loading', 'lazy')
+    expect(picture).toHaveAttribute('referrerpolicy', 'no-referrer')
+    expect(picture).toHaveAttribute('alt', '')
+    fireEvent.error(picture)
+    expect(result(NAME).querySelector('img')).toHaveAttribute('src', finish.image)
+  })
+
+  it('is named by the item and its combos', async () => {
+    renderSite('/', { api: withCounts() })
+    await search('crimson kimono')
+    await within(result(NAME)).findByText('3 combos')
+    expect(result(NAME)).toHaveAccessibleName(`${NAME} 3 combos`)
+  })
+
+  it('cuts a long name in its type, never in its finish', async () => {
+    renderSite('/', { api: withCounts() })
+    await search('crimson kimono')
+    const row = within(result(NAME))
+    expect(row.getByText('Specialist Gloves')).toHaveClass('truncate', 'min-w-0')
+    // Unless the finish alone is wider than the line.
+    expect(row.getByText('| Crimson Kimono')).toHaveClass('shrink-0', 'max-w-full', 'truncate')
+  })
+
+  it('opens the item’s combos from the keyboard', async () => {
+    const user = userEvent.setup()
+    const { url } = renderSite('/', { api: withCounts() })
+    await search('crimson kimono')
+    result(NAME).focus()
+    await user.keyboard('{Enter}')
+    expect(url()).toBe('/gloves/specialist/crimson-kimono/combos')
   })
 })
 

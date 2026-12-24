@@ -51,7 +51,7 @@ A combo's screenshot is drawn on the agent the owner chose for it, but "View in 
 **The window**
 
 - R4. A combo's window opens on the combo's agent: from its card, from its address (`?3d=`), and whatever was picked in an earlier window.
-- R5. The agent menu shows the agent drawn, on its button and with the check mark in its list. When the combo's agent is the viewer's default, that is the first entry. Labels, order and layout stay as they are.
+- R5. The agent menu shows the agent drawn, on its button and with the check mark in its list. When the combo's agent is the viewer's default, that is the first entry. Labels, order and layout stay as they are. Changed by spec 042: the labels leave out "Default" and most units.
 - R6. The visitor can pick any agent in the menu, the default included. The pick lasts until the window closes: it survives a change of map, and "Try again" after a failure once it has been drawn.
 - R7. The map is still remembered for the visit, across windows and the playground.
 - R8. The playground opens on the viewer's default agent. An agent picked there is remembered for the visit, for the playground only.

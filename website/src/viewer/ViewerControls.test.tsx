@@ -24,7 +24,7 @@ const DARRYL = 'Bloody Darryl The Strapped | The Professionals'
 const DARRYL_INDEX = 4613
 const PICK = 'Operator | FBI SWAT'
 const PICK_INDEX = 5305
-const DEFAULT = 'Default (Lt. Commander Ricksaw | NSWC SEAL)'
+const DEFAULT = 'Lt. Commander Ricksaw | NSWC SEAL'
 
 beforeAll(loadWindowCode)
 
@@ -261,18 +261,29 @@ describe('the map menu', () => {
 })
 
 describe('the agent', () => {
-  it('leaves the unit out of the names on phones', async () => {
+  it('leaves the unit out of the names, except where two agents share one', async () => {
     await drawn()
-    const unit = (root: Element) => [...root.querySelectorAll('[class~="max-md:hidden"]')].map((e) => e.textContent)
-    expect(unit(agentButton())).toEqual([' | NSWC SEAL'])
+    expect(agentButton()).toHaveTextContent(/^AgentLt\. Commander Ricksaw$/)
     await userEvent.click(agentButton())
     const options = within(inWindow().getByRole('listbox', { name: 'Agents' })).getAllByRole('option')
-    expect(options.length).toBeGreaterThan(1)
-    expect(options[0]).toHaveTextContent('Default (Lt. Commander Ricksaw | NSWC SEAL)')
-    for (const option of options) {
-      expect(unit(option)).toHaveLength(1)
-      expect(unit(option)[0]).toMatch(/^ \| [^)]+$/)
-    }
+    const names = options.map((option) => option.textContent)
+    expect(names[0]).toBe('Lt. Commander Ricksaw')
+    expect(names.filter((name) => name!.includes(' | '))).toEqual([
+      "'Two Times' McCoy | TACP Cavalry",
+      "'Two Times' McCoy | USAF TACP",
+      'Dragomir | Sabre',
+      'Dragomir | Sabre Footsoldier',
+    ])
+    expect(new Set(names).size).toBe(options.length)
+  })
+
+  it('still finds an agent by its unit, and names it in full to screen readers', async () => {
+    await drawn()
+    await userEvent.click(agentButton())
+    await userEvent.keyboard('bloody strapped professionals')
+    const option = within(inWindow().getByRole('listbox')).getByRole('option')
+    expect(option).toHaveTextContent(/^Bloody Darryl The Strapped$/)
+    expect(option).toHaveAccessibleName(DARRYL)
   })
 
   it('lists the agents both the viewer and the website know, the default first, then by team', async () => {
@@ -284,7 +295,7 @@ describe('the agent', () => {
     await userEvent.click(agentButton())
     const list = inWindow().getByRole('listbox', { name: 'Agents' })
     const options = within(list).getAllByRole('option')
-    expect(options[0]).toHaveTextContent(DEFAULT)
+    expect(options[0]).toHaveAccessibleName(DEFAULT)
     expect(options).toHaveLength(63)
     const groups = within(list).getAllByRole('group')
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['Counter-Terrorists', 'Terrorists'])
@@ -298,11 +309,28 @@ describe('the agent', () => {
     }
   })
 
+  it('shows the pictures at 40 px in the list, and at 28 px on the button of a larger screen', async () => {
+    await drawn()
+    expect(agentButton().querySelector('img')).toHaveClass('w-6', 'h-6', 'roomy:w-7', 'roomy:h-7')
+    await userEvent.click(agentButton())
+    const pictures = inWindow().getByRole('listbox').querySelectorAll('img')
+    expect(pictures.length).toBeGreaterThan(1)
+    for (const img of pictures) expect(img).toHaveClass('w-10', 'h-10')
+  })
+
+  it('keeps the picture’s space for a default the website has no picture of', async () => {
+    await drawn({ defaultAgent: 99999, agents: [99999, 4613] })
+    await userEvent.click(agentButton())
+    const [first] = within(inWindow().getByRole('listbox')).getAllByRole('option')
+    expect(first.querySelector('img')).toBeNull()
+    expect(first.firstElementChild).toHaveClass('w-10', 'h-10')
+  })
+
   it('lists only the agents in both lists', async () => {
     await drawn({ agents: [5404, 4613, 99999] })
     await userEvent.click(agentButton())
     const options = within(inWindow().getByRole('listbox')).getAllByRole('option')
-    expect(options.map((o) => o.textContent)).toEqual([DEFAULT, DARRYL])
+    expect(options.map((o) => o.getAttribute('aria-label'))).toEqual([DEFAULT, DARRYL])
   })
 
   it('chooses an agent by keyboard and loads it; Default loads without an agent', async () => {
@@ -416,7 +444,7 @@ async function chooseAgent(name: string) {
 async function checkedAgents() {
   await userEvent.click(agentButton())
   const options = within(inWindow().getByRole('listbox', { name: 'Agents' })).getAllByRole('option')
-  const checked = options.filter((option) => option.querySelector('svg')).map((option) => option.textContent)
+  const checked = options.filter((option) => option.querySelector('svg')).map((option) => option.getAttribute('aria-label'))
   await userEvent.keyboard('{Escape}')
   return checked
 }
@@ -538,7 +566,7 @@ describe('the combo’s agent', () => {
     const options = within(inWindow().getByRole('listbox', { name: 'Agents' })).getAllByRole('option')
     expect(options.filter((option) => option.querySelector('svg'))).toHaveLength(0)
     // Every entry can be picked, the default too.
-    expect(options[0]).toHaveTextContent(DEFAULT)
+    expect(options[0]).toHaveAccessibleName(DEFAULT)
   })
 })
 

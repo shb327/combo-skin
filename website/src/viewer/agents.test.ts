@@ -9,7 +9,7 @@ const darryl = all.find((a) => a.def_index === 4613)!
 describe('agentChoices', () => {
   it('starts with the default, then Counter-Terrorists and Terrorists, each by name', () => {
     const choices = agentChoices(new Set(all.map((a) => a.def_index)), 5404)
-    expect(choices[0]).toMatchObject({ value: null, label: 'Default (Lt. Commander Ricksaw | NSWC SEAL)' })
+    expect(choices[0]).toMatchObject({ value: null, label: 'Lt. Commander Ricksaw | NSWC SEAL' })
     expect(choices[0].agent).toBe(ricksaw)
     expect(choices).toHaveLength(63)
     const rest = choices.slice(1)
