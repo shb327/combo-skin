@@ -1,7 +1,7 @@
 /** Which combo's 3D window is open, and what the visit has learnt: whether the visitor accepted
  * the download, whether the browser can show 3D, which combos the viewer cannot draw, the map
- * the visitor chose, and the agent they chose in the playground. One window at a time. Held for the app's life (a visit), so
- * it survives moving between finish pages; nothing of it is stored. */
+ * the visitor chose, and the agent they chose in the playground. One window at a time. Held for the
+ * app's life (a visit), so it survives moving between finish pages; nothing of it is stored. */
 import { createContext, useContext, type Dispatch } from 'react'
 import type { Failure } from './messages'
 import { DEFAULT_CHOICE, type Choice } from './params'
