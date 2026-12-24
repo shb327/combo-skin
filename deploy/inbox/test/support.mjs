@@ -40,7 +40,7 @@ export async function startInbox({ token = TOKEN, migrate = true } = {}) {
   const call = async (path, init = {}) => {
     const answer = await server.fetch(`${WORKER}${path}`, { redirect: 'manual', ...init })
     const text = await answer.text()
-    return { status: answer.status, headers: answer.headers, text, json: JSON.parse(text) }
+    return { status: answer.status, headers: answer.headers, text, json: text ? JSON.parse(text) : null }
   }
   return {
     db: DB,
