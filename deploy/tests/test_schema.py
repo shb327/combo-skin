@@ -78,6 +78,7 @@ def combo() -> dict[str, Any]:
         "id": "c1",
         "rating": 9.5,
         "description": None,
+        "agent_def_index": 4613,
         "glove": item,
         "knife": copy.deepcopy(item),
         "screenshot": {
@@ -105,11 +106,23 @@ def test_fields_the_schema_does_not_list_are_refused() -> None:
     schema = PublicSchema(openapi())
     extra = combo()
     extra["status"] = "draft"
+    extra["screenshot_agent"] = 4613
     extra["glove"]["screenshot_agent"] = 4613
     assert sorted(schema.combo_errors(extra)) == [
         "combo.glove: field screenshot_agent is not in the public schema",
+        "combo: field screenshot_agent is not in the public schema",
         "combo: field status is not in the public schema",
     ]
+
+
+def test_a_combo_needs_the_index_of_its_agent() -> None:
+    schema = PublicSchema(openapi())
+    missing = combo()
+    del missing["agent_def_index"]
+    assert schema.combo_errors(missing) == ["combo: missing field agent_def_index"]
+    for value in (None, "4613", 46.5, True, {"def_index": 4613}):
+        errors = schema.combo_errors(combo() | {"agent_def_index": value})
+        assert [error.split(":")[0] for error in errors] == ["combo.agent_def_index"], value
 
 
 def test_wrong_types_and_missing_fields_are_refused() -> None:

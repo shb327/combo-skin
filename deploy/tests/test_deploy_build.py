@@ -145,6 +145,30 @@ def test_a_public_schema_change_needs_a_publish_before_npm_runs(live: World) -> 
     assert npm_builds(live) == 1
 
 
+def test_data_published_without_agents_needs_a_publish_before_the_code_that_reads_them(
+    world: World,
+) -> None:
+    merged = (world.repo / "api/openapi.json").read_text()
+    before = json.loads(merged)
+    public = before["components"]["schemas"]["PublicCombo"]
+    del public["properties"]["agent_def_index"]
+    public["required"].remove("agent_def_index")
+    world.commit_on_main("api/openapi.json", json.dumps(before), "Before")
+    world.api.openapi = before
+    old = combo("a", ("specialist", "mogul"), ("karambit", "fade"))
+    del old["agent_def_index"]
+    world.add(old)
+    published = world.run("publish")
+    assert published.code == 0, published.err
+    world.commit_on_main("api/openapi.json", merged, "After")
+    code, _, err, _ = build(world)
+    assert code == 1
+    assert err.strip() == (
+        "Needs a publish from the Mac: the merged code expects public schemas the live data "
+        "doesn't have (PublicCombo)."
+    )
+
+
 def test_a_change_to_titles_and_descriptions_only_builds(live: World) -> None:
     openapi = json.loads((live.repo / "api/openapi.json").read_text())
     openapi["components"]["schemas"]["PublicCombo"]["description"] = "Reworded."
