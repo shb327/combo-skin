@@ -312,6 +312,9 @@ class PublicCombo(BaseModel):
     id: str
     rating: float
     description: str | None
+    # The agent the screenshot is drawn with, by the game's definition index: the combo's own or
+    # the default, without saying which.
+    agent_def_index: int
     glove: Item
     knife: Item
     # The current screenshot's public versions, or null before the first one is stored.
