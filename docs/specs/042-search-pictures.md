@@ -8,7 +8,7 @@
 
 ## Summary
 
-The site's search lists plain names with the combo count after them, and long ones wrap. Each result becomes a row with the item's picture, its name on one line and its combos under it. The agent pictures in the 3D window get slightly bigger.
+The site's search lists plain names with the combo count after them, and long ones wrap. Each result becomes a row with the item's picture, its name on one line and its combos under it. The agent pictures in the 3D window get slightly bigger, and the agents' names fit on one line.
 
 ## Goals and non-goals
 
@@ -50,6 +50,9 @@ The site's search lists plain names with the combo count after them, and long on
 
 - R8. Agent pictures are 40 px in the list, on every screen. On the button they are 28 px on a larger screen, and stay 24 px on a phone. The button keeps its height and its width limit.
 - R9. The playground's agent list is the same.
+- R10. Every agent's name is on one line, without its unit ("| NSWC SEAL"), in the list and on the button, on every screen. Agents that would then have the same name keep theirs: 'Two Times' McCoy and Dragomir, two of each.
+- R11. The first entry is the viewer's default, named like the others, without "Default".
+- R12. The search still finds an agent by its unit, and the accessible names keep it.
 
 ## Design
 
@@ -73,8 +76,10 @@ The designs are drawn from the site itself with the real catalog.
 | Where a name is cut | In the type | At the end: the five Gamma Doppler results of a knife would read the same |
 | Low screens | The results' box is at most as tall as the space under the top bar, and scrolls | Fewer results: changes what the search finds |
 | Agent pictures | 40 px in the list: rows grow from 44 to 52 px. 28 px on a larger screen's button, which is 36 px tall | 48 px: rows of 60 px show too few agents. 28 px on a phone's button: the name loses another letter or two |
+| Agent names | No unit, except for the two pairs with the same name | The whole name: 11 of 63 wrap even without "Default". No units at all: the pairs would read the same. The whole name cut with an ellipsis: half a unit says little |
+| The default agent | First in the list, above the teams, with the check mark while it is drawn | "Default (…)": it made the name wrap, and the check mark already shows what is drawn |
 
-Spec 019's R11 ("nothing for none") gets a note: "Changed by spec 042: a finish without combos says 'No combos yet'."
+Spec 018's R10 and spec 040's R5 get notes about the agents' names. Spec 019's R11 ("nothing for none") gets a note: "Changed by spec 042: a finish without combos says 'No combos yet'."
 
 `website/README.md` says what the search and the agent list show.
 
@@ -99,8 +104,10 @@ None.
 8. Matching, order, the limit of six, Tab and Enter, Escape, a press outside, "Cancel" and each result's page are as before: the existing search tests pass, with changes only where they read a row's text.
 9. Agent pictures are 40 px in the list, an agent without one keeps the same space, and the button's are 28 px on a larger screen and 24 px on a phone. In a browser the button is still 36 px and 44 px tall.
 10. In a browser, the agent list shows the new sizes in a combo's 3D window and in the playground, and can still be searched and used by keyboard. No console errors.
-11. Spec 019 carries its note, and `website/README.md` says what the code does.
+11. Specs 018, 019 and 040 carry their notes, and `website/README.md` says what the code does.
 12. Every command in the Test plan exits 0, no file in `website/src/data/` changes, and the secret scan finds nothing.
+13. In the list, only the two pairs show a unit, and no two entries read the same. The first is "Lt. Commander Ricksaw". The button shows the same name. In a browser at 1440 and 390 px wide, all 63 names take one line, in the 3D window and in the playground.
+14. Typing a unit finds its agents, and the accessible names have the unit.
 
 ## Test plan
 
@@ -113,12 +120,13 @@ None.
 | 10 | By hand in Chrome with the hosted viewer, with screenshots |
 | 11 | Read against Design |
 | 12 | The commands below |
+| 13, 14 | Vitest: `website/src/viewer/ViewerControls.test.tsx`, `agents.test.ts`; line counts in Chrome |
 
 - `website/`: `npm run api:types:check`, `npm run lint`, `npm test`, `npm run build` (which typechecks)
 
 ## Open questions
 
-None. On 2026-12-24 the owner approved the draft with its recommendations: on desktop the field and its results widen together, and on a phone a long name is cut in the type.
+None. On 2026-12-24 the owner approved the draft with its recommendations: on desktop the field and its results widen together, and on a phone a long name is cut in the type. After seeing the build, the owner asked for the agents' names on one line, without "Default" and without units except for the pairs that share a name (R10 to R12).
 
 ## Implementation notes
 
@@ -135,13 +143,16 @@ No deviations from the requirements. One addition: a finish wider than the whole
 | 10 | By hand in Chrome with the hosted viewer, at 1440 and 390 px wide |
 | 11 | Read against Design |
 | 12 | The Test plan's commands |
+| 13 | `ViewerControls.test.tsx`: "leaves the unit out of the names, except where two agents share one"; `agents.test.ts`; Chrome |
+| 14 | `ViewerControls.test.tsx`: "still finds an agent by its unit, and names it in full to screen readers" |
 
+- R10 to R12, criteria 13 and 14 and their design rows were added on 2026-12-24, after the first audit. They replace the names spec 040 kept.
 - Names cut in the type: 37 of 670 at 390 px wide, 69 at 375 px and 104 at 360 px, with every finish whole. At 320 px, 309 names are cut, and the 40 longest finishes, such as "Gamma Doppler (Phase 2)", lose their last characters.
 - Opening the search loads the six default results' pictures, about 100 KB each, as every change of the results loads the new ones. Smaller copies would be a change to the catalog tooling.
 
 ## Audit
 
-**Date:** 2026-12-24 · **Branch:** 042-search-pictures · **Commit:** 970008f
+**Date:** 2026-12-24 · **Branch:** 042-search-pictures · **Commit:** 07951bd (first audited at 970008f, then again after R10 to R12)
 **Verdict:** Pass with follow-ups
 
 | # | Criterion | Result | Evidence |
@@ -154,16 +165,18 @@ No deviations from the requirements. One addition: a finish wider than the whole
 | 6 | No second line at 390 and 320 px; every finish uncut at 390 px | Pass | Chrome: every name line 20 px tall; at 390 px 37 names cut, no finish |
 | 7 | Every result reachable at 844 × 390 px | Pass | Chrome: the last result ends inside the screen once scrolled, at 844 × 320 px too |
 | 8 | The search behaves as before | Pass | `Search.test.tsx`, `website/src/usage/pages.test.tsx`; Chrome: Tab, Enter and Escape |
-| 9 | Agent picture sizes; button heights | Pass | `ViewerControls.test.tsx:301`, `:310`; Chrome: 40 px in the list, 28 px in a 36 px button, 24 px in a 44 px one on a phone |
+| 9 | Agent picture sizes; button heights | Pass | `ViewerControls.test.tsx:312`, `:321`; Chrome: 40 px in the list, 28 px in a 36 px button, 24 px in a 44 px one on a phone |
 | 10 | The agent list in the 3D window and the playground | Pass | Chrome at 1440 and 390 px: listed, searched and chosen by keyboard in both, no console errors |
-| 11 | Spec 019's note and the README | Pass | `docs/specs/019-cleanup.md`, R11; `website/README.md`, Search, and Map and agent |
+| 11 | The earlier specs' notes and the README | Pass | Specs 018 (R10), 019 (R11) and 040 (R5); `website/README.md`, Search, and Map and agent |
 | 12 | The commands, no data change, the secret scan | Pass | The table below; `git diff` has no file in `website/src/data/` |
+| 13 | One line for every agent, units only for the two pairs | Pass | `ViewerControls.test.tsx`, "leaves the unit out…"; Chrome at 1440 and 390 px, 3D window and playground: 63 names, all different, none on two lines |
+| 14 | Found by unit, named in full | Pass | `ViewerControls.test.tsx`, "still finds an agent by its unit…"; Chrome: "professionals strapped" and Enter chose Bloody Darryl The Strapped |
 
 | Check | Command | Result |
 | --- | --- | --- |
 | Generated types | `npm run api:types:check` | Pass |
 | Lint | `npm run lint` | Pass |
-| Tests | `npm test`: 734 passed | Pass |
+| Tests | `npm test`: 735 passed | Pass |
 | Build | `npm run build` | Pass |
 | Secret scan | gitleaks, on the branch's commits and its files | Pass |
 | Public exposure | manual review | Pass |
