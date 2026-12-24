@@ -1718,6 +1718,10 @@
       },
       "PublicCombo": {
         "properties": {
+          "agent_def_index": {
+            "title": "Agent Def Index",
+            "type": "integer"
+          },
           "description": {
             "anyOf": [
               {
@@ -1758,6 +1762,7 @@
           "id",
           "rating",
           "description",
+          "agent_def_index",
           "glove",
           "knife",
           "screenshot"

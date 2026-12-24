@@ -46,6 +46,19 @@ ComboColumns = tuple[
     Combo, Finish, ItemType, Finish, ItemType, str, str, Agent | None, ComboScreenshot | None
 ]
 ComboRow = Row[*ComboColumns]
+PublicColumns = tuple[
+    Combo,
+    Finish,
+    ItemType,
+    Finish,
+    ItemType,
+    str,
+    str,
+    Agent | None,
+    ComboScreenshot | None,
+    int,
+]
+PublicRow = Row[*PublicColumns]
 AdminColumns = tuple[
     Combo,
     Finish,
@@ -86,6 +99,11 @@ def combos() -> Select[*ComboColumns]:
         .outerjoin(Agent, Combo.screenshot_agent_id == Agent.id)
         .outerjoin(ComboScreenshot, ComboScreenshot.combo_id == Combo.id)
     )
+
+
+def public_combos() -> Select[*PublicColumns]:
+    """`combos()` with the definition index of the agent each screenshot is drawn with."""
+    return combos().add_columns(inputs.effective_agent(Agent.def_index).label("agent_def_index"))
 
 
 def admin_combos() -> Select[*AdminColumns]:
@@ -291,12 +309,13 @@ def admin_out(row: AdminRow, base_url: str, groups: GroupRefs) -> AdminCombo:
     )
 
 
-def public_out(row: ComboRow, base_url: str, groups: GroupRefs) -> PublicCombo:
-    combo, glove, glove_type, knife, knife_type, *_, shot = row
+def public_out(row: PublicRow, base_url: str, groups: GroupRefs) -> PublicCombo:
+    combo, glove, glove_type, knife, knife_type, *_, shot, agent_def_index = row
     return PublicCombo(
         id=combo.public_id,
         rating=float(combo.rating),
         description=combo.description,
+        agent_def_index=agent_def_index,
         glove=combo_item(combo, "glove", glove, glove_type, base_url, groups),
         knife=combo_item(combo, "knife", knife, knife_type, base_url, groups),
         screenshot=screenshot_out(combo.public_id, shot, base_url),

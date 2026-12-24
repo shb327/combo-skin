@@ -1,7 +1,7 @@
 /** Which combo's 3D window is open, and what the visit has learnt: whether the visitor accepted
- * the download, whether the browser can show 3D, which combos the viewer cannot draw, and the
- * map and agent the visitor chose. One window at a time. Held for the app's life (a visit), so
- * it survives moving between finish pages; nothing of it is stored. */
+ * the download, whether the browser can show 3D, which combos the viewer cannot draw, the map
+ * the visitor chose, and the agent they chose in the playground. One window at a time. Held for the
+ * app's life (a visit), so it survives moving between finish pages; nothing of it is stored. */
 import { createContext, useContext, type Dispatch } from 'react'
 import type { Failure } from './messages'
 import { DEFAULT_CHOICE, type Choice } from './params'
@@ -18,6 +18,11 @@ export interface ActiveView {
   dataWarning: boolean
   progress: { loaded: number; total: number }
   failure: Failure | null
+  /** The agent drawn in a combo's window since it opened (null: the viewer's default), kept over
+   * a retry; undefined until one is drawn that isn't the combo's own. */
+  agent: number | null | undefined
+  /** The viewer refused the combo's own agent: it isn't asked for again. */
+  ownRefused: boolean
 }
 
 export interface ViewerState {
@@ -28,7 +33,8 @@ export interface ViewerState {
   noWebGL2: boolean
   /** Combos the viewer cannot draw. */
   cannotDraw: ReadonlySet<string>
-  /** The visitor's map and agent: the next window opens with them. */
+  /** The visitor's map, for every window, and the agent picked in the playground, for the
+   * playground only: a combo's window opens on the combo's agent (spec 040). */
   choice: Choice
 }
 
@@ -43,6 +49,8 @@ export type ViewerAction =
   /** After a failure, a new attempt whatever the error: the playground's next pair. */
   | { type: 'restart'; comboId: string }
   | { type: 'choose'; choice: Choice }
+  /** The agent of a combo's open window: a pick drawn, or the default for a refused own one. */
+  | { type: 'agent'; comboId: string; agent: number | null; ownRefused?: boolean }
   | ({ type: 'progress'; loaded: number; total: number } & Attempt)
   | ({ type: 'loaded' } & Attempt)
   | ({ type: 'recovering' } & Attempt)
@@ -81,6 +89,8 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
           dataWarning,
           progress: NO_PROGRESS,
           failure: null,
+          agent: undefined,
+          ownRefused: false,
         },
       }
     }
@@ -98,6 +108,9 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
       return update({ phase: 'loading', attempt: active.attempt + 1, progress: NO_PROGRESS, failure: null })
     case 'choose':
       return { ...state, choice: action.choice }
+    case 'agent':
+      if (!active) return state
+      return update({ agent: action.agent, ownRefused: action.ownRefused ?? active.ownRefused })
     case 'progress':
       if (active?.phase !== 'loading') return state
       return update({ progress: { loaded: action.loaded, total: action.total } })

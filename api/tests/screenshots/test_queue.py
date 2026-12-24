@@ -288,6 +288,24 @@ async def test_job_carries_what_the_viewer_needs(setup: Setup) -> None:
         assert word not in str(job)
 
 
+async def test_public_combos_name_the_agent_of_their_job(setup: Setup) -> None:
+    ids = []
+    for knife, agent in ((("karambit", "vanilla"), 4613), (("karambit", "fade"), None)):
+        combo = await create(setup.client, setup.headers, glove=MOGUL, knife=knife)
+        if agent is not None:
+            await update(setup.client, setup.headers, combo, screenshot_agent=agent)
+        ids.append(combo["id"])
+    await setup.client.post("/admin/combos/publish", json={"ids": ids}, headers=setup.headers)
+    drawn = {}
+    for _ in ids:
+        job = await setup.claim()
+        assert job is not None
+        drawn[job["combo_id"]] = job["agent"]["def_index"]
+    listed = (await setup.client.get("/gloves/specialist/mogul/combos")).json()
+    assert {combo["id"]: combo["agent_def_index"] for combo in listed} == drawn
+    assert drawn == {ids[0]: 4613, ids[1]: 5404}
+
+
 async def test_vanilla_is_drawn_without_a_float(setup: Setup) -> None:
     combo = await create(setup.client, setup.headers, glove=MOGUL, knife=("karambit", "vanilla"))
     await update(setup.client, setup.headers, combo, screenshot_agent=4613)

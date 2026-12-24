@@ -96,7 +96,8 @@ export function ViewerControls({
           {agents && (
             <AgentPicker
               choices={agentChoices(agents, capabilities!.defaultAgent)}
-              current={drawn.agent}
+              // The viewer's default is the first entry, also when a combo names it.
+              current={drawn.agent === capabilities!.defaultAgent ? null : drawn.agent}
               defaultAgent={capabilities!.defaultAgent}
               enabled={enabled}
               focusSearch={hints}
@@ -270,7 +271,8 @@ function AgentPicker({
   const list = useRef<HTMLUListElement>(null)
   const shown = choices.filter((choice) => matchesAgent(query, choice.label))
   const entry = agentEntry(current ?? defaultAgent)
-  const currentName = entry?.name ?? 'Default'
+  // An agent the website's list lacks (it has left the game) has no name or picture to show.
+  const currentName = entry?.name ?? (current === null ? 'Default' : null)
 
   useEffect(() => {
     if (open) (focusSearch ? input.current : list.current)?.focus()
@@ -343,7 +345,7 @@ function AgentPicker({
       <button
         ref={button}
         type="button"
-        aria-label={`Agent: ${currentName}`}
+        aria-label={currentName === null ? 'Agent' : `Agent: ${currentName}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={!enabled}
@@ -358,7 +360,7 @@ function AgentPicker({
           className="shrink-0 w-6 h-6 object-contain"
         />
         <span className="min-w-0 truncate">
-          <AgentName name={currentName} />
+          {currentName !== null && <AgentName name={currentName} />}
         </span>
         <ChevronDown aria-hidden className="w-4 h-4 shrink-0" />
       </button>

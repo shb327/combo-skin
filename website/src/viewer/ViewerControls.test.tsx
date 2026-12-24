@@ -21,6 +21,9 @@ import { viewerCombo } from './params'
 
 const MIRAGE = { id: 'de_mirage', name: 'Mirage' }
 const DARRYL = 'Bloody Darryl The Strapped | The Professionals'
+const DARRYL_INDEX = 4613
+const PICK = 'Operator | FBI SWAT'
+const PICK_INDEX = 5305
 const DEFAULT = 'Default (Lt. Commander Ricksaw | NSWC SEAL)'
 
 beforeAll(loadWindowCode)
@@ -58,8 +61,10 @@ const loads = (posts: { messages(): Record<string, unknown>[] }) =>
   posts.messages().filter((message) => message.type === 'cs3d:load')
 const agentButton = () => inWindow().getByRole('button', { name: /^Agent: / })
 /** The item fields of combo A, as `cs3d:load` sends them. */
-const aFields = () =>
+const aFieldsOnly = () =>
   Object.fromEntries(Object.entries(viewerCombo(A)).filter(([, value]) => value !== undefined))
+/** With its agent. */
+const aFields = () => ({ ...aFieldsOnly(), agent: '5404' })
 
 describe('the game’s actions', () => {
   it('shows Inspect, Light swing and Heavy swing with their keys, disabled until the combo is drawn', async () => {
@@ -313,10 +318,10 @@ describe('the agent', () => {
     expect(agentButton()).toHaveFocus()
     await userEvent.click(agentButton())
     await userEvent.click(within(inWindow().getByRole('listbox')).getByRole('option', { name: DEFAULT }))
-    expect(posts.last('cs3d:load')).toEqual({ type: 'cs3d:load', id: expect.any(String), combo: aFields() })
+    expect(posts.last('cs3d:load')).toEqual({ type: 'cs3d:load', id: expect.any(String), combo: aFieldsOnly() })
   })
 
-  it('falls back to the default agent when the viewer refuses one', async () => {
+  it('falls back to the combo’s agent when the viewer refuses a pick', async () => {
     const { posts } = await drawn()
     await userEvent.click(agentButton())
     await userEvent.click(within(inWindow().getByRole('listbox')).getByRole('option', { name: DARRYL }))
@@ -393,36 +398,102 @@ describe('the agent', () => {
   })
 })
 
-describe('remembering the choice for the visit', () => {
-  it('opens the next window, on any finish page, with the visitor’s agent; a new visit starts from the default', async () => {
-    const C = combo('ccccccccccc3', 7, { ...GLOVES, finish_slug: 'crimson-kimono', display_name: 'Crimson Kimono' }, RUBY)
+/** The card's combo on another agent, or on what older data says. */
+const on = (one: typeof A, agent: unknown) => ({ ...one, agent_def_index: agent as number })
+const sentAgent = () => new URL(frame().src).searchParams.get('agent')
+const RICKSAW = 'Lt. Commander Ricksaw | NSWC SEAL'
+const close = () => userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
+const loadId = (posts: ReturnType<typeof recordPosts>) => posts.last('cs3d:load')!.id as string
+const sentLoad = (posts: ReturnType<typeof recordPosts>) =>
+  posts.last('cs3d:load') as { id: string; combo: Record<string, string>; map?: string }
+
+async function chooseAgent(name: string) {
+  await userEvent.click(agentButton())
+  await userEvent.click(within(inWindow().getByRole('listbox', { name: 'Agents' })).getByRole('option', { name }))
+}
+
+/** The names of the entries with the check mark. */
+async function checkedAgents() {
+  await userEvent.click(agentButton())
+  const options = within(inWindow().getByRole('listbox', { name: 'Agents' })).getAllByRole('option')
+  const checked = options.filter((option) => option.querySelector('svg')).map((option) => option.textContent)
+  await userEvent.keyboard('{Escape}')
+  return checked
+}
+
+/** The finish page with these combos, and the first one's window open and drawn. */
+async function drawnOf(combos: (typeof A)[], ready: Record<string, unknown> = {}) {
+  stubWebGL2()
+  stubMatchMedia((query) => query.includes('prefers-reduced-motion'))
+  const result = await site({ combos })
+  await open(0)
+  const posts = recordPosts()
+  viewer.ready2(ready)
+  viewer.loaded(null, { actions: ALL_ACTIONS })
+  return { ...result, posts }
+}
+
+describe('the combo’s agent', () => {
+  it('opens the window on it, named on the button and checked in the list', async () => {
+    await drawnOf([on(A, DARRYL_INDEX), B])
+    expect(sentAgent()).toBe('4613')
+    expect(agentButton()).toHaveAccessibleName(`Agent: ${DARRYL}`)
+    expect(await checkedAgents()).toEqual([DARRYL])
+  })
+
+  it('checks the first entry when it is the viewer’s default', async () => {
+    await drawnOf([A, B])
+    expect(sentAgent()).toBe('5404')
+    expect(agentButton()).toHaveAccessibleName(`Agent: ${RICKSAW}`)
+    expect(await checkedAgents()).toEqual([DEFAULT])
+  })
+
+  it('opens a window on it from the address too', async () => {
+    stubWebGL2()
+    await site({ combos: [on(A, DARRYL_INDEX), B], path: `${PATH}?3d=${A.id}` })
+    await userEvent.click(await screen.findByRole('button', { name: 'Load 3D view' }))
+    expect(sentAgent()).toBe('4613')
+  })
+
+  it('opens every window on its own combo’s agent, whatever was picked before; the map carries over', async () => {
+    const C = on(
+      combo('ccccccccccc3', 7, { ...GLOVES, finish_slug: 'crimson-kimono', display_name: 'Crimson Kimono' }, RUBY),
+      5305,
+    )
     stubWebGL2()
     stubMatchMedia((query) => query.includes('prefers-reduced-motion'))
     const api = fakeApi()
-    api.combos(PATH, [A, B])
+    api.combos(PATH, [on(A, DARRYL_INDEX), B])
     api.combos(OTHER_PATH, [C])
     const { navigate } = renderSite(PATH, { api })
     await screen.findAllByRole('article')
     await open(0)
     const posts = recordPosts()
-    viewer.ready2()
+    viewer.ready2({ maps: [VERTIGO, MIRAGE] })
     viewer.loaded(null, { actions: ALL_ACTIONS })
-    await userEvent.click(agentButton())
-    await userEvent.click(within(inWindow().getByRole('listbox')).getByRole('option', { name: DARRYL }))
-    viewer.loaded(posts.last('cs3d:load')!.id as string, { actions: ALL_ACTIONS })
-    await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
+    await chooseAgent(PICK)
+    viewer.loaded(loadId(posts), { actions: ALL_ACTIONS })
+    await chooseMap('Mirage')
+    // The pick stays through a change of map.
+    expect(sentLoad(posts)).toMatchObject({ combo: { agent: String(PICK_INDEX) }, map: 'de_mirage' })
+    viewer.loaded(loadId(posts), { actions: ALL_ACTIONS })
+    expect(agentButton()).toHaveAccessibleName(`Agent: ${PICK}`)
+    await close()
 
     await open(1)
-    expect(new URL(frame().src).searchParams.get('agent')).toBe('4613')
-    viewer.ready2()
-    expect(agentButton()).toHaveAccessibleName(`Agent: ${DARRYL}`)
-    await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
+    expect(sentAgent()).toBe('5404')
+    expect(new URL(frame().src).searchParams.get('map')).toBe('de_mirage')
+    await close()
+
+    await open(0)
+    expect(sentAgent()).toBe('4613')
+    await close()
 
     act(() => navigate(OTHER_PATH))
     await screen.findByRole('article')
     await open(0)
-    expect(new URL(frame().src).searchParams.get('agent')).toBe('4613')
-    await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
+    expect(sentAgent()).toBe('5305')
+    await close()
     expect(localStorage.length).toBe(0)
     expect(sessionStorage.length).toBe(0)
     expect(document.cookie).toBe('')
@@ -431,7 +502,98 @@ describe('remembering the choice for the visit', () => {
     cleanup()
     await site()
     await open(0)
-    expect(new URL(frame().src).searchParams.has('agent')).toBe(false)
+    expect(new URL(frame().src).searchParams.has('map')).toBe(false)
+  })
+
+  it('keeps a drawn pick through Try again after a failure', async () => {
+    const { posts } = await drawnOf([on(A, DARRYL_INDEX), B])
+    await chooseAgent(PICK)
+    viewer.loaded(loadId(posts), { actions: ALL_ACTIONS })
+    viewer.error('context-lost', true, 'x', { id: loadId(posts) })
+    await userEvent.click(inWindow().getByRole('button', { name: 'Try again' }))
+    expect(sentAgent()).toBe(String(PICK_INDEX))
+  })
+
+  it('opens a combo without one on the viewer’s default, also after a pick in another window', async () => {
+    const { posts } = await drawnOf([A, on(B, undefined)])
+    await chooseAgent(DARRYL)
+    viewer.loaded(loadId(posts), { actions: ALL_ACTIONS })
+    await close()
+    await open(1)
+    expect(sentAgent()).toBeNull()
+    viewer.ready2()
+    viewer.loaded(null, { actions: ALL_ACTIONS })
+    expect(agentButton()).toHaveAccessibleName(`Agent: ${RICKSAW}`)
+    expect(await checkedAgents()).toEqual([DEFAULT])
+    expect(inWindow().queryByText("That agent isn't available.", VISIBLE)).toBeNull()
+  })
+
+  it('names nothing for one the website’s list lacks', async () => {
+    await drawnOf([on(A, 99999), B])
+    expect(sentAgent()).toBe('99999')
+    const button = inWindow().getByRole('button', { name: 'Agent' })
+    expect(button).toHaveTextContent(/^Agent$/)
+    expect(button.querySelector('img')).toBeNull()
+    await userEvent.click(button)
+    const options = within(inWindow().getByRole('listbox', { name: 'Agents' })).getAllByRole('option')
+    expect(options.filter((option) => option.querySelector('svg'))).toHaveLength(0)
+    // Every entry can be picked, the default too.
+    expect(options[0]).toHaveTextContent(DEFAULT)
+  })
+})
+
+describe('an agent the viewer refuses', () => {
+  it('draws the default for the combo’s own, without a notice, and does not ask for it again', async () => {
+    stubWebGL2()
+    stubMatchMedia((query) => query.includes('prefers-reduced-motion'))
+    await site({ combos: [on(A, DARRYL_INDEX), B] })
+    await open(0)
+    const posts = recordPosts()
+    viewer.ready2()
+    viewer.error('unknown-agent', false, 'No such agent.')
+    const fallback = sentLoad(posts)
+    expect(fallback.combo).toEqual(aFieldsOnly())
+    viewer.loaded(fallback.id, { actions: ALL_ACTIONS })
+    expect(inWindow().queryByText("That agent isn't available.")).toBeNull()
+    expect(agentButton()).toHaveAccessibleName(`Agent: ${RICKSAW}`)
+    expect(await checkedAgents()).toEqual([DEFAULT])
+
+    viewer.error('context-lost', true, 'x', { id: fallback.id })
+    await userEvent.click(inWindow().getByRole('button', { name: 'Try again' }))
+    expect(sentAgent()).toBeNull()
+    await close()
+    expect(screen.getAllByRole('button', { name: 'View in 3D' })).toHaveLength(2)
+  })
+
+  it('goes back to the combo’s agent for a refused pick, with the notice', async () => {
+    const { posts } = await drawnOf([on(A, DARRYL_INDEX), B])
+    await chooseAgent(PICK)
+    viewer.error('unknown-agent', false, 'No such agent.', { id: loadId(posts), kept: true })
+    expect(sentLoad(posts).combo).toEqual({ ...aFieldsOnly(), agent: '4613' })
+    viewer.loaded(loadId(posts), { actions: ALL_ACTIONS })
+    expect(inWindow().getByText("That agent isn't available.", VISIBLE)).toBeInTheDocument()
+    expect(agentButton()).toHaveAccessibleName(`Agent: ${DARRYL}`)
+  })
+
+  it('goes back to the default for a refused pick when the combo’s agent was refused or is missing', async () => {
+    const { posts } = await drawnOf([on(A, undefined), on(B, DARRYL_INDEX)])
+    await chooseAgent(PICK)
+    viewer.error('unknown-agent', false, 'No such agent.', { id: loadId(posts), kept: true })
+    expect(sentLoad(posts).combo).toEqual(aFieldsOnly())
+    viewer.loaded(loadId(posts), { actions: ALL_ACTIONS })
+    expect(inWindow().getByText("That agent isn't available.", VISIBLE)).toBeInTheDocument()
+    await close()
+
+    await open(1)
+    const later = recordPosts()
+    viewer.ready2()
+    viewer.error('unknown-agent', false, 'No such agent.')
+    viewer.loaded(loadId(later), { actions: ALL_ACTIONS })
+    await chooseAgent(PICK)
+    viewer.error('unknown-agent', false, 'No such agent.', { id: loadId(later), kept: true })
+    expect(sentLoad(later).combo).not.toHaveProperty('agent')
+    viewer.loaded(loadId(later), { actions: ALL_ACTIONS })
+    expect(inWindow().getByText("That agent isn't available.", VISIBLE)).toBeInTheDocument()
   })
 })
 

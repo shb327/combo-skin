@@ -54,18 +54,24 @@ def drawn_with(side: str, finish: Any, item_type: Any) -> Any:
     )
 
 
+def effective_agent(own_def_index: Any) -> Any:
+    """The definition index of the agent a combo is drawn with: its own, else the default. The
+    public combo carries this one too (spec 040)."""
+    default = (
+        select(ScreenshotSettings.default_agent_def_index)
+        .where(ScreenshotSettings.id == 1)
+        .scalar_subquery()
+    )
+    return func.coalesce(own_def_index, default)
+
+
 def current_inputs() -> LateralFromClause:
     """A lateral subquery of the outer `Combo`: `value`, its render inputs now, and `agent`,
     the effective agent's definition index."""
     glove, knife = aliased(Finish), aliased(Finish)
     glove_type, knife_type = aliased(ItemType), aliased(ItemType)
     own = aliased(Agent)
-    default = (
-        select(ScreenshotSettings.default_agent_def_index)
-        .where(ScreenshotSettings.id == 1)
-        .scalar_subquery()
-    )
-    agent = func.coalesce(own.def_index, default)
+    agent = effective_agent(own.def_index)
     return (
         select(
             func.jsonb_build_object(

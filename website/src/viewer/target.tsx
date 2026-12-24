@@ -4,7 +4,7 @@ import type { ComboItem, PublicCombo } from '@/api/client'
 import { pictureUrl } from '@/api/images'
 import { ComboImage } from '@/components/ComboImage'
 import { itemName } from '@/components/comboText'
-import { viewerCombo, type ViewerCombo } from './params'
+import { comboAgent, viewerCombo, type ViewerCombo } from './params'
 
 /** A finish's catalog picture: our copy, then the game's. */
 export interface Picture {
@@ -20,6 +20,9 @@ export interface ViewTarget {
   rating: number | null
   /** The viewer's fields: both items' indexes, floats and seeds. */
   fields: ViewerCombo
+  /** The agent a combo's window opens on; null when its data has none (the viewer's default).
+   * Absent for a pair, which is drawn on the agent picked in the playground. */
+  agent?: number | null
   /** Shown until the first frame, and after a failure. */
   picture(alt: string, sizes: string): ReactNode
   /** The loader's pictures of the glove and knife finishes. */
@@ -43,6 +46,7 @@ export function comboTarget(combo: PublicCombo): ViewTarget {
     name: `${itemName(combo.glove)} with ${itemName(combo.knife)}`,
     rating: combo.rating,
     fields: viewerCombo(combo),
+    agent: comboAgent(combo),
     picture: (alt, sizes) => <ComboImage combo={combo} alt={alt} sizes={sizes} />,
     finishes: comboFinishes(combo),
   }

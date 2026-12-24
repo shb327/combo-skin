@@ -1434,6 +1434,8 @@ export interface components {
         };
         /** PublicCombo */
         PublicCombo: {
+            /** Agent Def Index */
+            agent_def_index: number;
             /** Description */
             description: string | null;
             glove: components["schemas"]["Item"];

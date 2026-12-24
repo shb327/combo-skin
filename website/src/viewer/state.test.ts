@@ -29,4 +29,16 @@ describe('the visit state', () => {
     const restarted = viewerReducer(failed, { type: 'restart', comboId: 'playground' })
     expect(restarted.active).toMatchObject({ phase: 'loading', attempt: 2, failure: null })
   })
+
+  it('holds the open window’s agent over a retry, and forgets it when a window opens', () => {
+    let state = viewerReducer(loaded(), { type: 'agent', comboId: 'playground', agent: 4613 })
+    expect(state.active).toMatchObject({ agent: 4613, ownRefused: false })
+    state = viewerReducer(state, { type: 'agent', comboId: 'playground', agent: null, ownRefused: true })
+    state = viewerReducer(state, { type: 'fail', comboId: 'playground', attempt: 1, failure: { ...FAILED, retryable: true } })
+    state = viewerReducer(state, { type: 'retry', comboId: 'playground' })
+    expect(state.active).toMatchObject({ attempt: 2, agent: null, ownRefused: true })
+    expect(viewerReducer(state, { type: 'agent', comboId: 'other', agent: 1 })).toBe(state)
+    state = viewerReducer(state, { type: 'open', comboId: 'other', warn: false })
+    expect(state.active).toMatchObject({ agent: undefined, ownRefused: false })
+  })
 })

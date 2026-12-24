@@ -6,6 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from combo_api.catalog.images import copy_url
 from combo_api.catalog.models import Agent
 from combo_api.combos.models import Combo, ScreenshotSettings
 from tests.admins.support import USERNAME
@@ -272,22 +273,77 @@ async def test_default_agent_refusals(admin_client: AsyncClient, db_session: Asy
     assert response.status_code == 403
 
 
-async def test_public_responses_have_no_agent(clients: Any, admin_client: AsyncClient) -> None:
+GLOVE_LIST = "/gloves/specialist/crimson-kimono/combos"
+
+
+async def published(client: AsyncClient, headers: dict[str, str], **body: Any) -> str:
+    """A published combo's id; `agent` is its own screenshot agent, if any."""
+    agent = body.pop("agent", None)
+    response = await client.post(
+        "/admin/combos", json=combo_body(**body) | {"screenshot_agent": agent}, headers=headers
+    )
+    assert response.status_code == 201, response.text
+    combo_id: str = response.json()["id"]
+    await client.post("/admin/combos/publish", json={"ids": [combo_id]}, headers=headers)
+    return combo_id
+
+
+async def test_public_combos_carry_the_agent_they_are_drawn_with(
+    clients: Any, admin_client: AsyncClient, db_session: AsyncSession
+) -> None:
     headers = await logged_in(admin_client)
-    combo = await create(admin_client, headers)
-    path = f"/admin/combos/{combo['id']}"
-    await admin_client.put(path, json=change(screenshot_agent=DARRYL), headers=headers)
-    await admin_client.post("/admin/combos/publish", json={"ids": [combo["id"]]}, headers=headers)
+    own = await published(admin_client, headers, agent=DARRYL)
+    plain = await published(admin_client, headers, knife=("bayonet", "fade"))
+    retired = await published(admin_client, headers, knife=("flip", "fade"), agent=OPERATOR)
+    await retire_agent(db_session, OPERATOR)
     public = clients("127.0.0.9")
-    for route in (
-        "/gloves/specialist/crimson-kimono/combos",
-        "/knives/karambit/doppler-ruby/combos",
-        "/combo-counts",
-    ):
+
+    async def agents(route: str) -> dict[str, Any]:
+        response = await public.get(route)
+        assert response.status_code == 200
+        return {combo["id"]: combo["agent_def_index"] for combo in response.json()}
+
+    assert await agents(GLOVE_LIST) == {own: DARRYL, plain: RICKSAW, retired: OPERATOR}
+    assert await agents("/knives/karambit/doppler-ruby/combos") == {own: DARRYL}
+    assert await agents("/knives/bayonet/fade/combos") == {plain: RICKSAW}
+    assert await agents("/knives/flip/fade/combos") == {retired: OPERATOR}
+
+    # Another default moves only the combos without their own agent.
+    changed = await admin_client.put(
+        "/admin/screenshot-settings", json={"default_agent": DARRYL}, headers=headers
+    )
+    assert changed.status_code == 200, changed.text
+    assert await agents(GLOVE_LIST) == {own: DARRYL, plain: DARRYL, retired: OPERATOR}
+    assert await agents("/knives/bayonet/fade/combos") == {plain: DARRYL}
+
+
+async def test_public_responses_have_only_the_agent_index(
+    clients: Any, admin_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await logged_in(admin_client)
+    await published(admin_client, headers, agent=DARRYL)
+    await published(admin_client, headers, knife=("bayonet", "fade"))
+    rows = (
+        await db_session.scalars(select(Agent).where(Agent.def_index.in_((DARRYL, RICKSAW))))
+    ).all()
+    assert len(rows) == 2
+    public = clients("127.0.0.9")
+    for route in (GLOVE_LIST, "/knives/karambit/doppler-ruby/combos", "/combo-counts"):
         response = await public.get(route)
         assert response.status_code == 200
         assert response.text != "[]"
-        assert "agent" not in response.text, route
+        # Neither whose choice the agent is, nor anything else about agents.
+        assert "agent" not in response.text.replace('"agent_def_index":', ""), route
+        for agent in rows:
+            for text in (
+                agent.name,
+                agent.codename,
+                copy_url("", agent.image_url),
+                agent.image_url,
+            ):
+                assert text not in response.text, route
+    assert "agent" not in (await public.get("/combo-counts")).text
+    assert (await public.get("/admin/screenshot-settings")).status_code == 401
 
 
 async def test_default_agent_missing_from_the_catalog(

@@ -37,7 +37,7 @@ async def finish_of(db: AsyncSession, kind: Kind, type_slug: str, finish_slug: s
 
 
 async def published(
-    db: AsyncSession, query: Select[*queries.ComboColumns], base_url: str
+    db: AsyncSession, query: Select[*queries.PublicColumns], base_url: str
 ) -> list[PublicCombo]:
     rows = (await db.execute(query.where(queries.PUBLISHED))).all()
     groups = await queries.group_refs(db)
@@ -51,7 +51,7 @@ async def list_glove_finish_combos(
     """The published combos of one glove finish, highest rating first; ties in knife order."""
     finish = await finish_of(db, "glove", type_slug, finish_slug)
     query = (
-        queries.combos()
+        queries.public_combos()
         .outerjoin(KnifeOrder, KnifeOrder.type_slug == queries.KnifeType.slug)
         .where(Combo.glove_finish_id == finish.id)
         .order_by(
@@ -72,7 +72,7 @@ async def list_knife_finish_combos(
     """The published combos of one knife finish, highest rating first; ties in glove order."""
     finish = await finish_of(db, "knife", type_slug, finish_slug)
     query = (
-        queries.combos()
+        queries.public_combos()
         .where(Combo.knife_finish_id == finish.id)
         .order_by(
             Combo.rating.desc(),

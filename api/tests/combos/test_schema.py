@@ -85,4 +85,8 @@ def test_agent_operations_in_schema() -> None:
     assert "screenshot_agent" in schemas["ComboUpdate"]["required"]
     assert "screenshot_agent" not in schemas["ComboIn"].get("required", [])
     assert "screenshot_agent" in schemas["BatchCreate"]["properties"]
-    assert "screenshot_agent" not in schemas["PublicCombo"]["properties"]
+    # The public combo has the index of the agent drawn, never null, and nothing else of agents.
+    public = schemas["PublicCombo"]
+    assert public["properties"]["agent_def_index"]["type"] == "integer"
+    assert "agent_def_index" in public["required"]
+    assert [name for name in public["properties"] if "agent" in name] == ["agent_def_index"]

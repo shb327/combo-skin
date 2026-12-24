@@ -164,11 +164,13 @@ def combo(
     rating: float = 9.0,
     screenshot: bool = True,
     version: str = "v1",
+    agent: int = 5404,
 ) -> Json:
     return {
         "id": combo_id,
         "rating": rating,
         "description": None,
+        "agent_def_index": agent,
         "glove": item("gloves", *glove),
         "knife": item("knives", *knife),
         "screenshot": {

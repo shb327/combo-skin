@@ -85,7 +85,35 @@ def test_an_image_url_off_the_local_base_stops_the_publish(world: World) -> None
     nothing_happened(world)
 
 
-@pytest.mark.parametrize(("where", "field"), [((), "status"), (("glove",), "screenshot_agent")])
+def test_each_combo_keeps_the_index_of_its_agent(world: World) -> None:
+    world.add(
+        combo("own", ("specialist", "mogul"), ("karambit", "fade"), agent=4613),
+        combo("plain", ("specialist", "mogul"), ("bayonet", "lore"), rating=8),
+    )
+    catalog = json.loads((world.repo / "website/src/data/catalog.json").read_text())
+    result = export(world.http, world.settings, catalog, world.api.openapi)
+    for path, expected in {
+        "data/gloves/specialist/mogul.json": {"own": 4613, "plain": 5404},
+        "data/knives/karambit/fade.json": {"own": 4613},
+    }.items():
+        listed = json.loads(result.files[path])
+        assert {one["id"]: one["agent_def_index"] for one in listed} == expected
+
+
+def test_a_combo_without_its_agent_stops_the_publish(world: World) -> None:
+    one = combo("a", ("specialist", "mogul"), ("karambit", "fade"))
+    del one["agent_def_index"]
+    world.add(one)
+    result = world.run("publish")
+    assert result.code == 1
+    assert "missing field agent_def_index" in result.err
+    nothing_happened(world)
+
+
+@pytest.mark.parametrize(
+    ("where", "field"),
+    [((), "status"), ((), "screenshot_agent"), (("glove",), "screenshot_agent")],
+)
 def test_an_extra_field_stops_the_publish(world: World, where: tuple[str, ...], field: str) -> None:
     one = combo("a", ("specialist", "mogul"), ("karambit", "fade"))
     target = one
