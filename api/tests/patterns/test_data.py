@@ -28,6 +28,7 @@ EXPECTED = [
     ("blue-gem", "Blue Gem", "case-hardened"),
     ("blaze-pattern", "Blaze Pattern", "case-hardened"),
     ("full-mesh", "Full Mesh", "safari-mesh"),
+    ("full-green", "Full Green", "safari-mesh"),
     ("full-fade", "Full Fade", "fade"),
     ("mango-fade", "Mango Fade", "fade"),
     ("cyanbit", "Cyanbit", "gamma-doppler-phase-3"),
@@ -175,6 +176,35 @@ def test_blaze_pattern_is_the_owners() -> None:
     assert blaze.sources == []
 
 
+def test_full_green_covers_every_knife() -> None:
+    """The seeds whose blade the green patch covers most, measured from the game's pattern
+    for all 1001 seeds and checked in the 3D viewer. No guide lists them, so no sources."""
+    green = {g.slug: g for g in load_groups().groups}["full-green"]
+    assert green.seeds == {
+        "bayonet": 912,
+        "bowie": 23,
+        "butterfly": 602,
+        "classic": 789,
+        "falchion": 979,
+        "flip": 297,
+        "gut": 822,
+        "huntsman": 99,
+        "karambit": 638,
+        "kukri": 479,
+        "m9-bayonet": 975,
+        "navaja": 611,
+        "nomad": 611,
+        "paracord": 133,
+        "shadow-daggers": 998,
+        "skeleton": 852,
+        "stiletto": 611,
+        "survival": 611,
+        "talon": 514,
+        "ursus": 789,
+    }
+    assert green.sources == []
+
+
 @pytest.mark.anyio
 async def test_the_committed_file_imports(catalog: AsyncSession) -> None:
     counts = await import_groups(catalog, load_groups())
@@ -184,16 +214,16 @@ async def test_the_committed_file_imports(catalog: AsyncSession) -> None:
 
 
 @pytest.mark.anyio
-async def test_blaze_pattern_imports_over_the_other_12(catalog: AsyncSession) -> None:
-    """Spec 027: a database holding the other 12 groups takes the file with Blaze Pattern. The
-    nine groups after it move down one place, and nothing frozen changes."""
+async def test_blaze_pattern_imports_over_the_others(catalog: AsyncSession) -> None:
+    """Spec 027: a database holding the other groups takes the file with Blaze Pattern. The
+    ten groups after it move down one place, and nothing frozen changes."""
     groups = load_groups()
     before = groups.model_copy(
         update={"groups": [g for g in groups.groups if g.slug != "blaze-pattern"]}
     )
     await import_groups(catalog, before)
     counts = await import_groups(catalog, groups)
-    assert (counts.inserted, counts.updated, counts.unchanged) == (1, 9, 3)
+    assert (counts.inserted, counts.updated, counts.unchanged) == (1, 10, 3)
     again = await import_groups(catalog, groups)
     assert (again.inserted, again.updated) == (0, 0)
 
@@ -218,8 +248,8 @@ MAINS_WHITE_GEM = {
 
 @pytest.mark.anyio
 async def test_white_gem_leaves_mains_groups(catalog: AsyncSession) -> None:
-    """Spec 035: a database holding main's 14 groups, and no combo using White Gem, takes the
-    committed file. White Gem and its six seeds go; the other 13 stay as they were."""
+    """Spec 035: a database holding White Gem as well, and no combo using White Gem, takes the
+    committed file. White Gem and its six seeds go; the others stay as they were."""
     groups = load_groups()
     mains = GroupsFile.model_validate(
         {"groups": [*(g.model_dump(mode="json") for g in groups.groups), MAINS_WHITE_GEM]}
@@ -228,11 +258,11 @@ async def test_white_gem_leaves_mains_groups(catalog: AsyncSession) -> None:
     before = await stored(catalog)
     assert before["white-gem"] == MAINS_WHITE_GEM["seeds"]
     counts = await import_groups(catalog, groups)
-    assert (counts.inserted, counts.updated, counts.unchanged) == (0, 0, 13)
+    assert (counts.inserted, counts.updated, counts.unchanged) == (0, 0, 14)
     assert counts.removed == ["white-gem"]
     del before["white-gem"]
     assert await stored(catalog) == before
-    assert await count(catalog) == 13
+    assert await count(catalog) == 14
     assert (
         await catalog.scalar(select(PatternGroup).where(PatternGroup.slug == "white-gem")) is None
     )
@@ -252,7 +282,7 @@ async def test_gold_gem_karambit_changes_on_mains_groups(catalog: AsyncSession) 
     {g.slug: g for g in before.groups}["gold-gem"].seeds["karambit"] = 896
     await import_groups(catalog, before)
     counts = await import_groups(catalog, groups)
-    assert (counts.inserted, counts.updated, counts.unchanged) == (0, 1, 12)
+    assert (counts.inserted, counts.updated, counts.unchanged) == (0, 1, 13)
     assert counts.removed == []
     assert counts.seed_changes == [SeedChange("gold-gem", "karambit", 896, 939, moved=[])]
     assert await stored(catalog) == {g.slug: g.seeds for g in groups.groups}
