@@ -1,6 +1,6 @@
 # 041: Usage counts
 
-**Status:** Implemented
+**Status:** Audited
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (website, deploy, api, admin)
@@ -442,4 +442,54 @@ No deviations from the requirements or the design.
 
 ## Audit
 
-Filled in by the audit: one line per acceptance criterion (pass or fail, with evidence), the results of lint, tests, build and the secret scan, and a verdict of Pass, Pass with follow-ups, or Fail.
+**Date:** 2026-12-24 · **Branch:** 041-usage-counts · **Commit:** a0f54ee
+**Verdict:** Pass with follow-ups
+
+| # | Criterion | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | One `item_view` per page opened, none for the 3D window | Pass | `pages.test.tsx`, "an item page", `npm test` |
+| 2 | A combo view after a second half in view, once | Pass | `pages.test.tsx`, "a combo card" (999 ms and 49% count nothing) |
+| 3 | A 3D view at the first draw of an opening | Pass | `pages.test.tsx`, "a 3D window" |
+| 4 | Picked maps and agents, once drawn | Pass | `pages.test.tsx`, "counts a picked map and agent…", "doesn’t count a refused pick…" |
+| 5 | Playground opens and picks | Pass | `pages.test.tsx`, "the playground" |
+| 6 | Searches, without their text | Pass | `pages.test.tsx`, "the search" |
+| 7 | One beacon when hidden or at 50, silent when it fails | Pass | `count.test.ts`, "sending" |
+| 8 | Nothing sent elsewhere, automated or with Global Privacy Control | Pass | `count.test.ts`, "nothing is counted" |
+| 9 | No cookie or storage, only `events` in a body | Pass | `count.test.ts`, "keeps nothing in the browser", "sends once…" |
+| 10 | The Worker adds 1 per distinct event, also together | Pass | `counts.test.mjs`, `npm run test:inbox` |
+| 11 | Each refusal stores nothing | Pass | `counts.test.mjs`, "anything else is refused…", and the 429 in "a day is full…"; the 503 by a script for this audit |
+| 12 | A full day refuses counts and takes the forms | Pass | `counts.test.mjs`, both "a day is full…" tests |
+| 13 | Only totals stored, nothing logged | Pass | `counts.test.mjs`, "only totals are stored, and nothing is logged" |
+| 14 | Collecting needs the token; removal has its limits | Pass | `counts.test.mjs`, "collecting needs the token…", "only a day that is over…", "at most 20,000 rows…" |
+| 15 | Days nobody collected go after 90 days | Pass | `counts.test.mjs`, "the daily run…" |
+| 16 | The inbox's own tests unchanged | Pass | Only `counts.test.mjs` is new; one line of `support.mjs` accepts an empty answer |
+| 17 | Collecting twice or stopping changes no total | Pass | `test_collector.py::test_stopping_anywhere_loses_and_repeats_nothing` (4 places), `::test_collecting_again_saves_the_total_so_far` |
+| 18 | Counts and submissions fail apart | Pass | `test_collector.py::test_counts_and_submissions_fail_apart`; also seen on the local stack |
+| 19 | Unknown targets not saved; totals outlive a combo | Pass | `test_collector.py::test_unknown_things_are_not_saved`, `test_routes.py::test_a_total_outlives_its_combo` |
+| 20 | An older Worker gives `not_counting` | Pass | `test_collector.py::test_a_worker_that_does_not_count_yet_is_named` |
+| 21 | The stats of each range, for an admin only | Pass | `test_routes.py::test_each_range`, `::test_the_days`, `::test_the_lists`, `::test_only_an_admin` |
+| 22 | The Stats page as designed | Pass | `StatsPage.test.tsx`, `bars.test.ts`; screenshots at 1440 and 390 px beside the designs, no sideways scroll, every cut name with its full text |
+| 23 | Deploys go on without counts; `--check` says so | Pass | `test_inbox.py::test_a_publish_and_a_merge_deploy_go_on_without_the_counts`, `::test_the_check_says_whether_it_counts` |
+| 24 | The site's origin in the build, `_headers` unchanged | Pass | `test_publish.py`, `test_deploy_build.py`; no change in `deploy/tests/golden/` |
+| 25 | Prerendered pages, sitemap and JSON-LD as `main`'s | Pass | The script of Implementation notes; the website's code hasn't changed since |
+| 26 | The approved Privacy Policy text | Pass | `legal.test.ts`; each paragraph also compared with this spec by a script |
+| 27 | The whole path with the real Worker | Pass | `test_whole_path.py::test_counts_travel_from_the_worker_to_postgresql` |
+| 28 | By hand on a local stack | Pass | 2026-12-24: numbers on Stats before and after a visit, and the local D1. No map could be picked |
+| 29 | After going live | Open | The owner's, after the release |
+
+| Check | Command | Result |
+| --- | --- | --- |
+| API | The Test plan's commands: format, lint, types, exports, 760 tests | Pass |
+| Deploy and Worker | The Test plan's commands: 319 tests, 92 Worker tests, lint, types | Pass |
+| Website | The Test plan's commands: 728 tests, types, lint, build | Pass |
+| Dashboard | The Test plan's commands: 502 tests, types, lint, build, bundle check | Pass |
+| Secret scan | `gitleaks git` on the branch, `gitleaks dir` on a clean export | Pass |
+| Public exposure | Manual review of the diff and the commits | Pass |
+| Design conformance | Manual review | Pass |
+
+**Findings**
+
+- (follow-up) Before the merge, set the Privacy Policy's date in `website/src/legal/updated.json` to that day (Going live, step 2).
+- (follow-up) Criterion 29, after the release.
+- (follow-up) The counts route's 503 (no token yet, or the database fails) has no test of its own. The forms' tests cover the shared code, and a script showed that the route answers 503, and stores nothing without a token.
+- (follow-up) Once the viewer has a second map, pick it on the site and check "Maps picked" on Stats.
