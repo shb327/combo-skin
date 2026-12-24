@@ -1,6 +1,6 @@
 # 041: Usage counts
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** repo (website, deploy, api, admin)
@@ -106,7 +106,7 @@ The owner approved this list on 24 December 2026.
 - R22. Stats is a page of its own, last in the navigation. It's not on Home.
 - R23. The range is 7, 30 (the default) or 90 days, or all time. Everything on the page follows it.
 - R24. Five boxes show the totals of item page views, combo views, 3D views, playground opens and searches. Choosing one shows it in the chart: per day, or per week once the range is over 120 days. Pointing at a bar shows its number.
-- R25. Three lists show the top 10 combos, gloves and knives, by views or by 3D views. Each entry links to its page in the dashboard. It takes two lines, the finish and then the item (for a combo, its gloves and then its knife), each cut short with an ellipsis if it doesn't fit.
+- R25. Three lists show the top 10 combos, gloves and knives, by views or by 3D views. Each entry links to its page in the dashboard. It takes two lines, the finish and then the item (for a combo, its gloves and then its knife), each cut short with an ellipsis if it doesn't fit, with the full name on hover.
 - R26. Three lists show the 5 most picked finishes in the playground, maps and agents.
 - R27. The page says when counts were last collected, has Collect now, and says what is wrong if the last try failed. It marks unfinished and full days.
 
@@ -400,7 +400,45 @@ None. The owner's answers on 24 December 2026:
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+No deviations from the requirements or the design.
+
+- 2026-12-24: on approving the Stats page's design, the owner added that a name cut short shows in full on hover. R25 says so now.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `website/src/usage/pages.test.tsx`, "an item page" |
+| 2 | `pages.test.tsx`, "a combo card" |
+| 3 | `pages.test.tsx`, "a 3D window": "counts a view when the combo is first drawn…", "counts nothing for a failure…" |
+| 4 | `pages.test.tsx`, "a 3D window": "counts a picked map and agent once drawn…", "doesn’t count a refused pick…" |
+| 5 | `pages.test.tsx`, "the playground" |
+| 6 | `pages.test.tsx`, "the search" |
+| 7 | `website/src/usage/count.test.ts`, "sending" |
+| 8 | `count.test.ts`, "nothing is counted"; `pages.test.tsx`, "counts nothing on a site that wasn’t built to" |
+| 9 | `count.test.ts`, "keeps nothing in the browser" and "sends once…" (the body) |
+| 10 | `deploy/inbox/test/counts.test.mjs`: "every kind of event adds 1…", "one request adds at most 1…", "requests that arrive together are all counted" |
+| 11 | `counts.test.mjs`: "anything else is refused, and stores nothing", "programs that say so are not counted…" |
+| 12 | `counts.test.mjs`: "a day is full at 70,000 rows written, and the forms go on", "a day is full at 10,000 totals…" |
+| 13 | `counts.test.mjs`, "only totals are stored, and nothing is logged" |
+| 14 | `counts.test.mjs`: "collecting needs the token…", "only a day that is over is removed", "at most 20,000 rows are removed a day" |
+| 15 | `counts.test.mjs`, "the daily run deletes days nobody collected in 90 days" |
+| 16 | `deploy/inbox/test/`: `receive`, `combo`, `collect` and `logs`, unchanged |
+| 17 | `api/tests/usage/test_collector.py::test_collecting_again_saves_the_total_so_far`, `::test_stopping_anywhere_loses_and_repeats_nothing` |
+| 18 | `test_collector.py::test_counts_and_submissions_fail_apart` |
+| 19 | `test_collector.py::test_unknown_things_are_not_saved`, `test_known.py`, `test_routes.py::test_a_total_outlives_its_combo` |
+| 20 | `test_collector.py::test_a_worker_that_does_not_count_yet_is_named` |
+| 21 | `api/tests/usage/test_routes.py` |
+| 22 | `admin/src/pages/StatsPage.test.tsx`, `admin/src/stats/bars.test.ts`; screenshots at 1440 and 390 px beside the designs |
+| 23 | `deploy/tests/test_inbox.py::test_the_check_says_whether_it_counts`; `test_a_publish_and_a_merge_deploy_go_on_without_the_counts` |
+| 24 | `deploy/tests/test_publish.py` and `test_deploy_build.py` (the build's settings, the golden `_headers`) |
+| 25 | A script, on 2026-12-24: `main` and the branch built on the same data. Of 1,382 files each, 705 of them pages, only `privacy.html` and built files' names differ |
+| 26 | `website/src/legal/legal.test.ts`, "are the approved wording of specs 023, 036, 038, 039 and 041" |
+| 27 | `api/tests/submissions/test_whole_path.py::test_counts_travel_from_the_worker_to_postgresql` |
+| 28 | By hand on 2026-12-24, in Chrome with a local Worker, database, API, site and dashboard: two item pages, a 3D window, an agent, the playground with a finish, and a search. After Collect now every number on Stats rose by what was done |
+| 29 | By the owner, after the release |
+
+- The viewer has only the Vertigo map so far, so picking another map couldn't be tried by hand for criterion 28. The tests cover it.
+- The counts have only a map's id. Stats makes the name from it (`de_vertigo` is Vertigo), with Dust II as the one exception.
+- The date in `updated.json`, 2026-12-24, stands in for the day of the merge (Going live, step 2).
 
 ## Audit
 
