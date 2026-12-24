@@ -207,7 +207,8 @@ No deviations from the requirements or the design. The publish package needed no
 | 19 | Read against the list in Design |
 | 20 | The Test plan's commands |
 
-- The combos of criterion 18 had no screenshots of their own on the local stack. The two whose live screenshot shows the same agent, Broken Fang Gloves | Yellow-banded and Moto Gloves | Transport, both with Karambit | Case Hardened, were compared with that screenshot.
+- The combos of criterion 18 had no screenshots of their own on the local stack, so two were compared with the live screenshots of the same pairs with Karambit | Case Hardened. Moto Gloves | Transport was on the same agent there, Lt. Commander Ricksaw. Broken Fang Gloves | Yellow-banded wasn't: the live combo is on Sir Bloody Skullhead Darryl, whose arms look much like Bloody Darryl The Strapped's, so that comparison didn't prove a match.
+- After the publish of 2026-12-24, four combos on the live site's Karambit | Case Hardened page each opened on the agent in their data: Yellow-banded on Sir Bloody Skullhead Darryl, Driver Gloves | Imperial Plaid on Vypa Sista of the Revolution, Driver Gloves | Diamondback on Bloody Darryl The Strapped, and Transport on Lt. Commander Ricksaw.
 - The viewer answers an index above 65535 with `bad-params`, not `unknown-agent`, so R9's fallback doesn't cover one. No agent in the game's data has such an index.
 
 ## Audit
