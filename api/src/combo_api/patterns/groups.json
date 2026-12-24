@@ -180,6 +180,35 @@
       ]
     },
     {
+      "slug": "full-green",
+      "name": "Full Green",
+      "kind": "knife",
+      "finish": "safari-mesh",
+      "seeds": {
+        "bayonet": 912,
+        "bowie": 23,
+        "butterfly": 602,
+        "classic": 789,
+        "falchion": 979,
+        "flip": 297,
+        "gut": 822,
+        "huntsman": 99,
+        "karambit": 638,
+        "kukri": 479,
+        "m9-bayonet": 975,
+        "navaja": 611,
+        "nomad": 611,
+        "paracord": 133,
+        "shadow-daggers": 998,
+        "skeleton": 852,
+        "stiletto": 611,
+        "survival": 611,
+        "talon": 514,
+        "ursus": 789
+      },
+      "sources": []
+    },
+    {
       "slug": "full-fade",
       "name": "Full Fade",
       "kind": "knife",
