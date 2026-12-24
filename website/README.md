@@ -82,6 +82,27 @@ The row beside Report a Bug opens a form to suggest gloves and a knife (specs 03
 - **A pair the site has** gets a notice with a link to it, and the description then asks why to submit it anyway. It's looked up in the data file of the gloves' finish. Only the form has this rule: the inbox and the API take a pair without a description.
 - **Nothing is published by itself.** Suggestions wait in the dashboard until the owner resolves them.
 
+## Usage counts
+
+The site counts how often its parts are used, not who uses them (spec 041). `count()` in `src/usage/count.ts` keeps an event's name and target in the page's memory, and sends what waits to the inbox in one `navigator.sendBeacon('/api/counts')` when the page is hidden, or at 50 events. The Worker adds them to daily totals, and the dashboard shows those on Stats.
+
+| Event | Target | Counted |
+| --- | --- | --- |
+| `item_view` | `glove/sport/vice` | A finish's page is opened, and looked at |
+| `combo_view` | The combo's id | At least half of its card is in view for 1 second, once each time the page is opened |
+| `view_3d` | The combo's id | The 3D window first draws it, once each time it's opened |
+| `map_pick`, `agent_pick` | `de_mirage`, the agent's number | One the visitor picked is drawn |
+| `playground_open` | None | The playground draws its first pair |
+| `playground_pick` | `knife/karambit/fade` | A finish the visitor chose is drawn |
+| `search` | None | A search with something typed is closed or leads to a result. The text goes nowhere |
+
+- **Only on the live site:** the page's address must be `VITE_SITE_ORIGIN`, which only the publish command sets. Previews, `npm run dev` and `npm run build` count nothing.
+- **Left out:** automated browsers (`navigator.webdriver`) and browsers that send Global Privacy Control.
+- **Never in the way:** what can't be sent is dropped, without a message or another try.
+- **Privacy:** no cookie, browser storage or id. A new event, or anything more in one, needs the Privacy Policy looked at first.
+
+To try it, start the Worker as for Report a Bug, and the dev server with `VITE_SITE_ORIGIN=http://localhost:5173`.
+
 ## Screenshots
 
 ![Home page: "Find your perfect combo", "Browse by gloves" and "Browse by knives", and a featured pair of gloves holding a knife with its names and wear tags](docs/screenshots/home.png)
@@ -130,6 +151,7 @@ Optional settings live in `website/.env`, which is never committed (see [`.env.e
 | `DEV_API_BASE_URL` | `http://localhost:8000` | Optional. The API the dev and preview servers read `/data/...` from; `http://localhost:8000` when unset. Never built into the site. Exactly an origin: `http` or `https`, a host and an optional port, with no path, trailing slash, query or user info; plain `http` only for `localhost`. Any other value stops the dev server and the build with an error naming the variable. The old `VITE_API_BASE_URL` is refused with a note to use this one. |
 | `VITE_IMAGE_BASE_URL` | `https://images.example.com` | Optional. The base URL of the API's public image bucket, where combo screenshots and our copies of the catalog's pictures load from: `http://localhost:9000/local-images` (the public bucket of the Compose stack's storage service) when unset. `https`, or plain `http` on `localhost`; a path is allowed, a query or fragment is not. An invalid value stops the dev server and the build with an error naming the variable; the old `VITE_IMAGE_ORIGIN` is refused with a note to use this one. |
 | `VITE_VIEWER_ORIGIN` | `https://viewer.example.com` | Optional. The 3D viewer's origin for "View in 3D"; `http://127.0.0.1:5321` (the viewer's local production build, `vite preview` in the viewer project) when unset. The same rules as `DEV_API_BASE_URL`, except that plain `http` is also allowed for `127.0.0.1`; an invalid value stops the dev server and the build with an error naming the variable. Production sets the hosted viewer. |
+| `VITE_SITE_ORIGIN` | `https://example.com` | Optional. The live site's own origin, the only address where usage is counted (Usage counts). Unset, nothing is counted. The same rules as `VITE_VIEWER_ORIGIN`. Production sets it to the site's address. |
 | `DEV_INBOX_URL` | `http://localhost:8787` | Optional. The inbox Worker the dev and preview servers send `/api/...` to; `http://localhost:8787` when unset. Never built into the site. The same rules as `DEV_API_BASE_URL`. |
 | `DEV_ALLOWED_HOSTS` | `tunnel.example.com` | Optional. Comma-separated extra hosts the dev server accepts, for example a tunnel to your machine. Dev server only. |
 
@@ -157,7 +179,8 @@ Without it, Vite answers requests for any other host with 403. `DEV_ALLOWED_HOST
 | `src/components/` | Shared UI: app bar with search, the home hero (`Hero.tsx`, its pairs in `heroPairs.ts`), item cards, footer. |
 | `src/forms/` | What the site's forms share: the window, the fields, and the draft with how sending it goes. The forms themselves are `src/components/ReportBug.tsx` and `SubmitCombo.tsx`. |
 | `src/viewer/` | "View in 3D": the viewer's address and load fields for a combo (`params.ts`), its events and the page's error text (`messages.ts`), what the viewer can do (`features.ts`), the agents to choose from (`agents.ts`), the WebGL2 and data-saving checks (`webgl.ts`), the open window and the visit's flags and choice (`state.ts`), the window's address and opening (`ViewerHost.tsx`, `open.ts`), the window (`ViewerWindow.tsx`, drawing a combo or a pair as `target.tsx` says), its controls (`ViewerControls.tsx`) and the iframe (`ComboViewer.tsx`). The card's box with its button is `src/components/ComboPictures.tsx`. The playground: its view (`PlaygroundWindow.tsx`, the window's shell drawn in the page), pickers (`Picker.tsx`, with their row of types in `TypeRow.tsx`), pair (`pair.ts`), library lookup (`library.ts`) and the viewer's fields for a pair (`viewerItems.ts`); its home section is `src/components/PlaygroundSection.tsx`. |
-| `src/api/` | The data client (`client.ts`, the only module that makes requests), its types generated from the API's OpenAPI snapshot (`schema.d.ts`), the combos and counts queries (`queries.ts`, with the count helpers in `counts.ts`), the dev and preview servers' `/data/` answers from the API (`devData.ts`), and the image origin, picture and screenshot host rules. |
+| `src/usage/` | The usage counts: the events and how they're sent (`count.ts`), and views of a finish's page and its cards (`useViews.ts`). |
+| `src/api/` | The data client (`client.ts`, the only module that makes requests; the usage counts' beacon is apart), its types generated from the API's OpenAPI snapshot (`schema.d.ts`), the combos and counts queries (`queries.ts`, with the count helpers in `counts.ts`), the dev and preview servers' `/data/` answers from the API (`devData.ts`), and the image origin, picture and screenshot host rules. |
 | `src/data/` | The generated knife and glove catalog (`catalog.json`, read by `gloves.ts` and `knives.ts`), the game's indexes of its items (`viewer-items.json`, read by `src/viewer/viewerItems.ts`) and agent list (`agents.json`, read by `src/viewer/agents.ts`), and the pattern guides Credits lists (`pattern-guides.json`). |
 | `src/assets/` | Images bundled with the site: logos, glove and knife type images, the home hero's pair renders (`hero/pairs/`) and the playground's teaser (`playground/`). |
 | `src/test/` | Test helpers: the fake API, a fake viewer (`viewer.ts`) and a renderer for the whole site. Tests sit next to the code as `*.test.ts(x)`. |
@@ -198,7 +221,7 @@ Type and finish slugs (`bloodhound`, `doppler-phase-2`) are the ones in the site
 
 ## Publishing
 
-The site is published from the back office Mac with `uv run --project deploy python -m combo_publish publish`: it builds this folder from the tip of `origin/main` with the production settings (`VITE_IMAGE_BASE_URL=https://img.combo.skin`, `VITE_VIEWER_ORIGIN=https://view.combo.skin`), adds the data files and the `_headers` file (security headers and the Content Security Policy), uploads new images to `img.combo.skin`, and deploys to Cloudflare Pages. A merge goes live on the next publish. See [`deploy/README.md`](../deploy/README.md) for the command, the headers and the runbooks.
+The site is published from the back office Mac with `uv run --project deploy python -m combo_publish publish`: it builds this folder from the tip of `origin/main` with the production settings (`VITE_IMAGE_BASE_URL=https://img.combo.skin`, `VITE_VIEWER_ORIGIN=https://view.combo.skin`, `VITE_SITE_ORIGIN=https://combo.skin`), adds the data files and the `_headers` file (security headers and the Content Security Policy), uploads new images to `img.combo.skin`, and deploys to Cloudflare Pages. A merge goes live on the next publish. See [`deploy/README.md`](../deploy/README.md) for the command, the headers and the runbooks.
 
 - **Fonts.** Montserrat is bundled from `@fontsource/montserrat` (weights 400 to 700, Latin), as the admin does; the site loads nothing from Google's font hosts, as its CSP requires.
 - **After a new deployment**, a page loaded from the older one may ask for a lazy chunk that is gone; it then reloads once (`src/staleChunks.ts`). A second failure in the same visit shows the error.
