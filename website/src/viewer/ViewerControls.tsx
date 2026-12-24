@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, Eye, Sword, Swords } from 'lucide-react'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
-import { agentChoices, agentEntry, matchesAgent, type AgentChoice } from './agents'
+import { agentChoices, agentEntry, matchesAgent, shownName, type AgentChoice } from './agents'
 import type { Capabilities, MapChoice } from './features'
 import type { Action } from './messages'
 import type { Choice } from './params'
@@ -227,19 +227,6 @@ function MapPicker({
   )
 }
 
-/** "Lt. Commander Ricksaw | NSWC SEAL", without the unit on a phone, where the two don't fit on a
- * line. */
-function AgentName({ name }: { name: string }) {
-  const unit = name.indexOf(' | ')
-  if (unit < 0) return name
-  return (
-    <>
-      {name.slice(0, unit)}
-      <span className="max-md:hidden">{name.slice(unit)}</span>
-    </>
-  )
-}
-
 /** A button with the current agent opening a searchable list: the default first, then the
  * Counter-Terrorists and the Terrorists. Type words, move with Up and Down, choose with Enter or
  * a click; Escape closes the list (and not the window). Pictures load only while it is open. */
@@ -320,13 +307,7 @@ function AgentPicker({
           <span className="w-10 h-10" />
         )}
         <span className="flex-1">
-          {choice.value === null && choice.agent ? (
-            <>
-              Default (<AgentName name={choice.agent.name} />)
-            </>
-          ) : (
-            <AgentName name={choice.label} />
-          )}
+          {shownName(choice.label)}
         </span>
         {choice.value === current && <Check aria-hidden className="w-4 h-4 text-white/60" />}
       </li>
@@ -359,9 +340,7 @@ function AgentPicker({
           fallback={pictureFallback}
           className="shrink-0 w-6 h-6 roomy:w-7 roomy:h-7 object-contain"
         />
-        <span className="min-w-0 truncate">
-          {currentName !== null && <AgentName name={currentName} />}
-        </span>
+        <span className="min-w-0 truncate">{currentName !== null && shownName(currentName)}</span>
         <ChevronDown aria-hidden className="w-4 h-4 shrink-0" />
       </button>
       {open && (

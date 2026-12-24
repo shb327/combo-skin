@@ -162,7 +162,7 @@ describe('a 3D window', () => {
     drawn()
     await pick('Agent', /Blueberries/)
     drawn()
-    await pick('Agent', /^Default/)
+    await pick('Agent', /Ricksaw/)
     drawn()
     expect(await picks()).toEqual([
       ['map_pick', 'de_mirage'],

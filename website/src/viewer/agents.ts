@@ -29,7 +29,7 @@ const AGENTS = catalog.agents as AgentCatalogEntry[]
 export function agentChoices(built: ReadonlySet<number>, defaultAgent: number, agents = AGENTS): AgentChoice[] {
   const fallback = agents.find((agent) => agent.def_index === defaultAgent)
   const choices: AgentChoice[] = [
-    { value: null, label: fallback ? `Default (${fallback.name})` : 'Default', agent: fallback },
+    { value: null, label: fallback?.name ?? 'Default', agent: fallback },
   ]
   for (const agent of agents) {
     if (agent.def_index === defaultAgent || !built.has(agent.def_index)) continue
@@ -46,6 +46,23 @@ export function agentChoices(built: ReadonlySet<number>, defaultAgent: number, a
 /** The website's entry for an agent, for the picker's button. */
 export function agentEntry(defIndex: number): AgentCatalogEntry | undefined {
   return AGENTS.find((agent) => agent.def_index === defIndex)
+}
+
+/** "Lt. Commander Ricksaw | NSWC SEAL" without its unit. */
+function withoutUnit(name: string): string {
+  return name.split(' | ')[0]
+}
+
+/** The names that more than one agent has once the units are gone. */
+const SHARED = new Set(
+  AGENTS.map((agent) => withoutUnit(agent.name)).filter((name, i, names) => names.indexOf(name) !== i),
+)
+
+/** An agent's name as the picker shows it: without its unit, so it fits on a line, unless another
+ * agent has the same name. */
+export function shownName(name: string): string {
+  const short = withoutUnit(name)
+  return SHARED.has(short) ? name : short
 }
 
 function words(text: string): string[] {
