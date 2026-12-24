@@ -39,15 +39,15 @@ SAVE_LOCK = 3_800_002
 
 
 @asynccontextmanager
-async def one_round(engine: AsyncEngine) -> AsyncIterator[None]:
+async def one_round(engine: AsyncEngine, key: int = ROUND_LOCK) -> AsyncIterator[None]:
     """Waits for a round that is already running, in this process or another."""
     async with engine.connect() as connection:
         await connection.execution_options(isolation_level="AUTOCOMMIT")
-        await connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": ROUND_LOCK})
+        await connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": key})
         try:
             yield
         finally:
-            await connection.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": ROUND_LOCK})
+            await connection.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": key})
 
 
 async def lock_saving(db: AsyncSession) -> None:

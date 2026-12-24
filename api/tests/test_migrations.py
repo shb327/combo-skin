@@ -25,6 +25,7 @@ def test_revision_history() -> None:
         "0008": "0007",
         "0009": "0008",
         "0010": "0009",
+        "0011": "0010",
     }
 
 
@@ -77,6 +78,9 @@ async def test_head_has_only_known_tables(engine: AsyncEngine) -> None:
             "submissions",
             "removed_submissions",
             "submission_collection",
+            "usage_counts",
+            "usage_days",
+            "usage_collection",
         }
 
 

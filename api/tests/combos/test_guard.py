@@ -58,6 +58,8 @@ SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any], Any]] = {
     ),
     ("GET", "/admin/submissions/summary"): ("/admin/submissions/summary", {}, None),
     ("POST", "/admin/submissions/collect"): ("/admin/submissions/collect", {}, None),
+    ("GET", "/admin/stats"): ("/admin/stats", {}, None),
+    ("POST", "/admin/stats/collect"): ("/admin/stats/collect", {}, None),
 }
 SESSION_ROUTES = {
     ("POST", "/admin/login"),
