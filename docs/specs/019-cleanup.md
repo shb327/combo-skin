@@ -131,7 +131,7 @@ API: errors, Compose and workers
 
 Website
 
-- R11. The header search's results show the finish's published combo count ("3 combos", "1 combo", nothing for none). The counts are requested when the search is first opened, not on page load.
+- R11. The header search's results show the finish's published combo count ("3 combos", "1 combo", nothing for none). The counts are requested when the search is first opened, not on page load. Changed by spec 042: a finish without combos says "No combos yet".
 - R12. `/gloves` and `/knives` have the "Has combos" filter of the type pages, which hides types without published combos and is kept in the URL as `?has=combos`.
 - R13. On iOS, with the 3D window open, nothing of the page shows under Safari's toolbar, and the window's controls stay clear of the toolbar, the home indicator and the notch, upright and sideways. The rest of the site keeps its content clear of the notch when sideways.
 - R14. The website README's screenshots show today's site: home, search by gloves with type totals, a glove finishes page, and a combos page with screenshots; their alt texts match.
