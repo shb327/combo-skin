@@ -315,9 +315,9 @@ function AgentPicker({
         onClick={() => choose(choice)}
       >
         {src || fallback ? (
-          <CatalogImage src={src} fallback={fallback} loading="lazy" className="w-8 h-8 object-contain" />
+          <CatalogImage src={src} fallback={fallback} loading="lazy" className="w-10 h-10 object-contain" />
         ) : (
-          <span className="w-8 h-8" />
+          <span className="w-10 h-10" />
         )}
         <span className="flex-1">
           {choice.value === null && choice.agent ? (
@@ -357,7 +357,7 @@ function AgentPicker({
           key={entry?.def_index}
           src={picture}
           fallback={pictureFallback}
-          className="shrink-0 w-6 h-6 object-contain"
+          className="shrink-0 w-6 h-6 roomy:w-7 roomy:h-7 object-contain"
         />
         <span className="min-w-0 truncate">
           {currentName !== null && <AgentName name={currentName} />}

@@ -298,6 +298,23 @@ describe('the agent', () => {
     }
   })
 
+  it('shows the pictures at 40 px in the list, and at 28 px on the button of a larger screen', async () => {
+    await drawn()
+    expect(agentButton().querySelector('img')).toHaveClass('w-6', 'h-6', 'roomy:w-7', 'roomy:h-7')
+    await userEvent.click(agentButton())
+    const pictures = inWindow().getByRole('listbox').querySelectorAll('img')
+    expect(pictures.length).toBeGreaterThan(1)
+    for (const img of pictures) expect(img).toHaveClass('w-10', 'h-10')
+  })
+
+  it('keeps the picture’s space for a default the website has no picture of', async () => {
+    await drawn({ defaultAgent: 99999, agents: [99999, 4613] })
+    await userEvent.click(agentButton())
+    const [first] = within(inWindow().getByRole('listbox')).getAllByRole('option')
+    expect(first.querySelector('img')).toBeNull()
+    expect(first.firstElementChild).toHaveClass('w-10', 'h-10')
+  })
+
   it('lists only the agents in both lists', async () => {
     await drawn({ agents: [5404, 4613, 99999] })
     await userEvent.click(agentButton())
