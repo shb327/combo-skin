@@ -371,6 +371,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage Stats
+         * @description What was opened on the website in the last days, today included, or in all.
+         */
+        get: operations["usage_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/stats/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect Usage
+         * @description Collect the counts now. A failure is in `GET /admin/stats`, as for a round of the API's
+         *     own.
+         */
+        post: operations["collect_usage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/submissions/collect": {
         parameters: {
             query?: never;
@@ -1244,6 +1285,13 @@ export interface components {
             /** Type Slug */
             type_slug: string;
         };
+        /** ItemName */
+        ItemName: {
+            /** Display Name */
+            display_name: string;
+            /** Type Name */
+            type_name: string;
+        };
         /** ItemTypeRef */
         ItemTypeRef: {
             /** Active */
@@ -1379,6 +1427,34 @@ export interface components {
              */
             received_at: string;
         };
+        /** Numbers */
+        Numbers: {
+            /**
+             * Combo Views
+             * @default 0
+             */
+            combo_views: number;
+            /**
+             * Item Views
+             * @default 0
+             */
+            item_views: number;
+            /**
+             * Playground Opens
+             * @default 0
+             */
+            playground_opens: number;
+            /**
+             * Searches
+             * @default 0
+             */
+            searches: number;
+            /**
+             * Views 3D
+             * @default 0
+             */
+            views_3d: number;
+        };
         /**
          * OwnCombo
          * @description The owner's combo of a suggested pair.
@@ -1431,6 +1507,94 @@ export interface components {
             title: string;
             /** Url */
             url: string;
+        };
+        /** PickedAgent */
+        PickedAgent: {
+            /** Def Index */
+            def_index: number;
+            /** Name */
+            name: string;
+            /** Picks */
+            picks: number;
+        };
+        /** PickedFinish */
+        PickedFinish: {
+            /** Display Name */
+            display_name: string;
+            /** Fallback Image Url */
+            fallback_image_url: string;
+            /** Finish Slug */
+            finish_slug: string;
+            /** Image Url */
+            image_url: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "glove" | "knife";
+            /** Picks */
+            picks: number;
+            /** Type Name */
+            type_name: string;
+            /** Type Slug */
+            type_slug: string;
+        };
+        /** PickedMap */
+        PickedMap: {
+            /** Id */
+            id: string;
+            /** Picks */
+            picks: number;
+        };
+        /** PopularCombo */
+        PopularCombo: {
+            glove: components["schemas"]["ItemName"];
+            /** Id */
+            id: string;
+            knife: components["schemas"]["ItemName"];
+            screenshot: components["schemas"]["Screenshot"] | null;
+            /** Views */
+            views: number;
+            /** Views 3D */
+            views_3d: number;
+        };
+        /** PopularCombos */
+        PopularCombos: {
+            /** By 3D Views */
+            by_3d_views: components["schemas"]["PopularCombo"][];
+            /** By Views */
+            by_views: components["schemas"]["PopularCombo"][];
+        };
+        /** PopularFinish */
+        PopularFinish: {
+            /** Display Name */
+            display_name: string;
+            /** Fallback Image Url */
+            fallback_image_url: string;
+            /** Finish Slug */
+            finish_slug: string;
+            /** Image Url */
+            image_url: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "glove" | "knife";
+            /** Type Name */
+            type_name: string;
+            /** Type Slug */
+            type_slug: string;
+            /** Views */
+            views: number;
+            /** Views 3D */
+            views_3d: number;
+        };
+        /** PopularFinishes */
+        PopularFinishes: {
+            /** By 3D Views */
+            by_3d_views: components["schemas"]["PopularFinish"][];
+            /** By Views */
+            by_views: components["schemas"]["PopularFinish"][];
         };
         /** PublicCombo */
         PublicCombo: {
@@ -1620,6 +1784,64 @@ export interface components {
             scale?: number | null;
             /** Width */
             width: number;
+        };
+        /** Stats */
+        Stats: {
+            /** Agents */
+            agents: components["schemas"]["PickedAgent"][];
+            /** Collecting */
+            collecting: boolean;
+            combos: components["schemas"]["PopularCombos"];
+            /** Days */
+            days: components["schemas"]["StatsDay"][];
+            gloves: components["schemas"]["PopularFinishes"];
+            knives: components["schemas"]["PopularFinishes"];
+            /** Last Collected At */
+            last_collected_at: string | null;
+            /** Last Error */
+            last_error: ("unreachable" | "refused" | "bad_answer" | "not_saved") | "not_counting" | null;
+            /** Maps */
+            maps: components["schemas"]["PickedMap"][];
+            /** Playground */
+            playground: components["schemas"]["PickedFinish"][];
+            totals: components["schemas"]["Numbers"];
+        };
+        /** StatsDay */
+        StatsDay: {
+            /**
+             * Combo Views
+             * @default 0
+             */
+            combo_views: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Full */
+            full: boolean;
+            /**
+             * Item Views
+             * @default 0
+             */
+            item_views: number;
+            /**
+             * Playground Opens
+             * @default 0
+             */
+            playground_opens: number;
+            /**
+             * Searches
+             * @default 0
+             */
+            searches: number;
+            /** Unfinished */
+            unfinished: boolean;
+            /**
+             * Views 3D
+             * @default 0
+             */
+            views_3d: number;
         };
         /** Stored */
         Stored: {
@@ -3179,6 +3401,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    usage_stats: {
+        parameters: {
+            query?: {
+                range?: "7" | "30" | "90" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stats"];
+                };
+            };
+            /** @description `not_authenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `origin_not_allowed` or `csrf_failed` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    collect_usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_authenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `origin_not_allowed` or `csrf_failed` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `collecting_off` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description `internal_error` */

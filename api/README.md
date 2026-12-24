@@ -346,6 +346,12 @@ Submissions are deleted 90 days after they were marked done or resolved, and 12 
 
 Nothing of a submission is ever logged: the engine hides the values of a failed statement, the collector logs counts, ids and kinds of error only, and the Compose stack's PostgreSQL leaves the details of an error, which hold the whole row, out of its log.
 
+## Usage counts
+
+How often things on the site are used is added up by the same Worker, in daily totals that say nothing about a visitor (spec 041). The API collects them when it starts, every hour, and at once with `POST /admin/stats/collect`: it saves each day's totals in PostgreSQL, today's so far included, and has the Worker remove a day only once it's over and saved. A total only ever goes up, so collecting twice or stopping in between changes nothing.
+
+Totals of items, combos and agents the database doesn't know are left out. A total stays when its combo is deleted. `GET /admin/stats` adds them up for the last 7, 30 or 90 days, or for all of them; days are UTC. Counts and submissions are collected apart, each with its own errors, so either works while the other fails. With a Worker that doesn't count yet, `last_error` is `not_counting`.
+
 ## OpenAPI snapshot
 
 `openapi.json` is a committed copy of the API schema, used to generate TypeScript types for the website and admin. After changing any route, regenerate it from `api/`:
@@ -382,7 +388,7 @@ Settings come from environment variables. For local use they are read from `api/
 | `STORAGE_PUBLIC_BUCKET` | yes | | The bucket for public versions. Must differ from the originals bucket. |
 | `IMAGE_BASE_URL` | yes | | The public bucket's base URL; image URLs are this plus the key. `https`, or plain http on `localhost`; an optional path (path-style locally), no query. |
 | `INBOX_URL` | no | empty | The inbox's origin: the site's own, `https`, or plain http on `localhost` or `host.docker.internal` in development. Set with `INBOX_TOKEN` or not at all. |
-| `INBOX_TOKEN` | no | empty | The token that lists and removes what waits in the inbox, the same as the Worker's secret `COLLECT_TOKEN`; at least 32 characters. Never logged. |
+| `INBOX_TOKEN` | no | empty | The token that lists and removes what waits in the inbox, the same as the Worker's secret `COLLECT_TOKEN`; it collects the usage counts too; at least 32 characters. Never logged. |
 
 A missing or invalid setting stops startup with an error that names the variable but never shows its value.
 
@@ -418,6 +424,8 @@ A missing or invalid setting stops startup with an error that names the variable
 | `POST /admin/suggestions/resolve` | Resolve up to 50 messages, or mark them new again: `{"ids": [...], "resolved": true}` |
 | `DELETE /admin/suggestions/{id}` | Delete one message. 404 `suggestion_not_found` |
 | `GET /admin/submissions/summary`, `POST /admin/submissions/collect` | How many reports and suggested pairs are new and how collecting goes; collect now (409 `collecting_off` without an inbox) |
+| `GET /admin/stats` | Usage totals, days and most popular lists for `range` (`7`, `30`, the default, `90` or `all`), and how collecting goes |
+| `POST /admin/stats/collect` | Collect the usage counts now (409 `collecting_off` without an inbox) |
 | `GET /worker/me`, `POST /worker/jobs/claim`, `PUT /worker/jobs/{job}/screenshot`, `POST /worker/jobs/{job}/fail`, `POST /worker/jobs/{job}/release` | Worker routes, with a worker token (see Screenshots) |
 | `GET /docs`, `GET /openapi.json` | Interactive docs and the schema, unless `DOCS_ENABLED=false`. |
 
@@ -436,6 +444,7 @@ A missing or invalid setting stops startup with an error that names the variable
 | `src/combo_api/admins/` | Admin tables, accounts command, passwords, sessions, rate limits, `require_admin` and login endpoints |
 | `src/combo_api/screenshots/` | Storage (S3 and in memory), screenshot tables, workers and `require_worker`, render inputs and the queue, uploads, images and the watermark logo, admin and worker endpoints, commands |
 | `src/combo_api/submissions/` | Requests to the inbox, the collector and how long submissions are kept, submission tables and the admin endpoints for bug reports and suggested combos |
+| `src/combo_api/usage/` | The usage counts' collector, tables and admin endpoints |
 | `migrations/` | Alembic environment and revisions |
 | `tests/` | pytest suite |
 | `Dockerfile` | Production image: non-root, runtime dependencies only |

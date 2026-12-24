@@ -18,6 +18,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { ScreenshotsPage } from './pages/ScreenshotsPage'
+import { StatsPage } from './pages/StatsPage'
 import { SuggestionsPage } from './pages/SuggestionsPage'
 import { TypePage } from './pages/TypePage'
 
@@ -58,6 +59,7 @@ export function App({ api, queryClient }: { api: Api; queryClient: QueryClient }
                 <Route path="screenshots" element={<ScreenshotsPage />} />
                 <Route path="suggestions" element={<SuggestionsPage />} />
                 <Route path="reports" element={<ReportsPage />} />
+                <Route path="stats" element={<StatsPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

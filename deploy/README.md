@@ -166,6 +166,8 @@ What visitors send from the site's forms, bug reports and suggested combos, land
 
 It keeps to Cloudflare's free plan. Limits, for each form apart: 5 reports or 10 combos an hour from one visitor, 100 in 24 hours from everyone, and 1,000 waiting. What nobody collects is deleted after 90 days. Its logs are off, and it has no `workers.dev` address.
 
+The Worker also counts how the site is used (spec 041): the site sends events to `/api/counts`, and the Worker adds them to daily totals, without anything about the visitor. The Mac collects them every hour, and the dashboard shows them on Stats. The free plan's daily limits are shared by everything in the account, so counting stops for the day at 70,000 rows written or 10,000 totals, and the forms go on working; Stats marks such a day. Nothing is counted on a `pages.dev` address. If counting fails, nothing stops: `inbox --check` says whether the Worker counts, and a publish and a merge don't ask.
+
 The forms work only at the site's own address: on a `pages.dev` address, sending fails and says so.
 
 ### Setting it up
@@ -250,6 +252,10 @@ A form with a kind of its own (spec 039 was the first) goes live in this order. 
 
    Until then what the new form sends waits in the inbox, for up to 90 days. The API that doesn't know it leaves it there, goes on collecting the rest, and the dashboard counts it as unreadable.
 6. **A real one.** Send one from the site, then Collect now in the dashboard, read it, and delete it.
+
+### Turning the counts off
+
+In `website/src/usage/count.ts`, make `counting` return `false`, and merge that: the site then sends nothing. Take the paragraph and its list out of the Privacy Policy in the same merge, with a new version. The Worker, the totals so far and Stats can stay as they are.
 
 ### Deleting a report or a combo on request
 

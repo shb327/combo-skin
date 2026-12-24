@@ -14,4 +14,7 @@ interface ImportMetaEnv {
   readonly VITE_IMAGE_BASE_URL: string
   /** The 3D viewer's origin, checked and defaulted by vite.config.ts. */
   readonly VITE_VIEWER_ORIGIN: string
+  /** The live site's origin, checked by vite.config.ts: usage is counted only there. Unset,
+   * nothing is counted. */
+  readonly VITE_SITE_ORIGIN?: string
 }

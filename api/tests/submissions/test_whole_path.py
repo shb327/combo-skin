@@ -1,6 +1,6 @@
 """Spec 038, criterion 18, and spec 039, criterion 15: a report and a combo posted to the real
 Worker, in wrangler's local mode, are in PostgreSQL after one collection and gone from the Worker.
-No account and no network.
+Spec 041, criterion 27: so are usage counts. No account and no network.
 
 Needs the pinned wrangler (`npm ci` in deploy/): skipped without it, but in the `inbox` workflow,
 which sets INBOX_REQUIRED.
@@ -24,8 +24,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from combo_api.submissions import collector
 from combo_api.submissions.inbox import HttpInbox
+from combo_api.usage import collector as usage
 from tests.submissions.support import TOKEN, stored
 from tests.support import API_DIR
+from tests.usage.support import clean, days, saved
 
 DEPLOY = API_DIR.parent / "deploy"
 WRANGLER = DEPLOY / "node_modules" / ".bin" / "wrangler"
@@ -48,8 +50,14 @@ class Worker:
     output: Path
 
     def post(self, sent: dict[str, Any], kind: str = "bug") -> tuple[int, dict[str, Any]]:
+        return self._post(f"submissions/{kind}", sent)
+
+    def count(self, *events: list[str]) -> int:
+        return self._post("counts", {"events": events})[0]
+
+    def _post(self, route: str, sent: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         request = urllib.request.Request(  # noqa: S310
-            f"{self.url}/api/submissions/{kind}",
+            f"{self.url}/api/{route}",
             data=json.dumps(sent).encode(),
             headers={
                 "Origin": SITE,
@@ -59,7 +67,7 @@ class Worker:
         )
         try:
             with urllib.request.urlopen(request, timeout=10) as answer:  # noqa: S310
-                return answer.status, json.load(answer)
+                return answer.status, json.loads(answer.read() or b"{}")
         except urllib.error.HTTPError as error:
             with error:
                 return error.code, json.load(error)
@@ -203,3 +211,34 @@ async def test_a_wrong_token_collects_nothing(committed: AsyncEngine, worker: Wo
     assert await stored(committed) == []
     await collector.collect(committed, HttpInbox(worker.url, TOKEN))
     assert len(await stored(committed)) == 1
+
+
+async def test_counts_travel_from_the_worker_to_postgresql(
+    committed: AsyncEngine, worker: Worker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def found(db: Any) -> usage.Known:
+        return usage.Known(finishes={"glove/sport/vice"}, combos={"0a1b2c3d4e5f"}, agents=set())
+
+    monkeypatch.setattr(usage, "known", found)
+    await clean(committed)
+    try:
+        view = ["item_view", "glove/sport/vice"]
+        assert worker.count(view, ["combo_view", "0a1b2c3d4e5f"], ["search"]) == 204
+        assert worker.count(view, ["item_view", "glove/mark/mark"]) == 204
+        assert worker.count(["item_view", "MARK"]) == 422
+        inbox = HttpInbox(worker.url, TOKEN)
+        # Twice: saving the totals again changes nothing.
+        for _ in range(2):
+            await usage.collect(committed, inbox)
+        [totals] = (await saved(committed)).values()
+        assert totals == {
+            ("item_view", "glove/sport/vice"): 2,
+            ("combo_view", "0a1b2c3d4e5f"): 1,
+            ("search", ""): 1,
+        }
+        # Today isn't over, so it stays in the Worker.
+        assert list((await days(committed)).values()) == [(False, False)]
+        assert len((await inbox.days())["days"]) == 1
+    finally:
+        await clean(committed)
+    assert "mark" not in worker.output.read_text().lower()

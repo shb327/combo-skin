@@ -1,4 +1,4 @@
-/** The Privacy Policy, as approved in specs 023, 036, 038 and 039. Changing the text needs a new entry in
+/** The Privacy Policy, as approved in specs 023, 036, 038, 039 and 041. Changing the text needs a new entry in
  * `updated.json` (its test says so). */
 import { CONTACT_EMAIL } from '@/contact'
 import { bold, link, list, mail, p, type LegalDocument } from './document'
@@ -75,6 +75,18 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
             why('to learn which pages are useful and how fast the site is.'),
             basis('our legitimate interest in understanding how the site is used (Article 6(1)(f) GDPR).'),
             howLong('Cloudflare keeps the detailed records for 7 days; after that, only a sample remains for the longer-term charts.'),
+          ),
+          p(
+            "We also count for ourselves how often things on the site are used: views of each item page and combo, combos opened in 3D, maps and agents picked, use of the playground, and searches made (not what was typed). Your browser sends these to our site in small batches, usually when you leave or hide the page. We add no cookie, ID or details of your device, and store nothing in your browser for it. Cloudflare receives your IP address with a batch, as with any request, but we don't use or store it. Each batch is only added to daily totals, such as \"this combo: 12 views on 24 December\", and isn't kept. We can't tell who did what or whether two views came from the same person. We leave out programs that say they are bots.",
+          ),
+          list(
+            why('to learn which combos and features people like, and improve the site.'),
+            basis(
+              "our legitimate interest in understanding how the site is used (Article 6(1)(f) GDPR). If your browser sends the Global Privacy Control signal, we don't count anything from it.",
+            ),
+            howLong(
+              'Cloudflare stores the daily totals in the European Union until our own computer collects them, for at most 90 days, and can restore them for 7 days after that. We keep the totals, which say nothing about any person, for as long as we run the site.',
+            ),
           ),
         ],
       },
@@ -203,7 +215,7 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
           list(
             [
               bold('Cloudflare, Inc.'),
-              ' delivers the site, the images and the 3D viewer, receives bug reports and suggested combos and stores them in the European Union until we collect them, stores our database backups, and runs Web Analytics, as our processor under its ',
+              ' delivers the site, the images and the 3D viewer, receives bug reports, suggested combos and our usage counts and stores them in the European Union until we collect them, stores our database backups, and runs Web Analytics, as our processor under its ',
               link('Data Processing Addendum', 'https://www.cloudflare.com/cloudflare-customer-dpa/'),
               ', which is part of our agreement with Cloudflare. Cloudflare has servers around the world, and a request is usually handled at the one nearest you. Cloudflare publishes the ',
               link('list of its own sub-processors', 'https://www.cloudflare.com/gdpr/subprocessors/'),

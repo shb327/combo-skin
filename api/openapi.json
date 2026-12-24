@@ -1241,6 +1241,24 @@
         "title": "ItemIn",
         "type": "object"
       },
+      "ItemName": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_name",
+          "display_name"
+        ],
+        "title": "ItemName",
+        "type": "object"
+      },
       "ItemTypeRef": {
         "properties": {
           "active": {
@@ -1596,6 +1614,37 @@
         "title": "NewestMessage",
         "type": "object"
       },
+      "Numbers": {
+        "properties": {
+          "combo_views": {
+            "default": 0,
+            "title": "Combo Views",
+            "type": "integer"
+          },
+          "item_views": {
+            "default": 0,
+            "title": "Item Views",
+            "type": "integer"
+          },
+          "playground_opens": {
+            "default": 0,
+            "title": "Playground Opens",
+            "type": "integer"
+          },
+          "searches": {
+            "default": 0,
+            "title": "Searches",
+            "type": "integer"
+          },
+          "views_3d": {
+            "default": 0,
+            "title": "Views 3D",
+            "type": "integer"
+          }
+        },
+        "title": "Numbers",
+        "type": "object"
+      },
       "OwnCombo": {
         "description": "The owner's combo of a suggested pair.",
         "properties": {
@@ -1714,6 +1763,246 @@
           "checked"
         ],
         "title": "PatternSource",
+        "type": "object"
+      },
+      "PickedAgent": {
+        "properties": {
+          "def_index": {
+            "title": "Def Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "picks": {
+            "title": "Picks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "def_index",
+          "name",
+          "picks"
+        ],
+        "title": "PickedAgent",
+        "type": "object"
+      },
+      "PickedFinish": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "fallback_image_url": {
+            "title": "Fallback Image Url",
+            "type": "string"
+          },
+          "finish_slug": {
+            "title": "Finish Slug",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "glove",
+              "knife"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "picks": {
+            "title": "Picks",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "type_slug": {
+            "title": "Type Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_name",
+          "display_name",
+          "kind",
+          "type_slug",
+          "finish_slug",
+          "image_url",
+          "fallback_image_url",
+          "picks"
+        ],
+        "title": "PickedFinish",
+        "type": "object"
+      },
+      "PickedMap": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "picks": {
+            "title": "Picks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "picks"
+        ],
+        "title": "PickedMap",
+        "type": "object"
+      },
+      "PopularCombo": {
+        "properties": {
+          "glove": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "knife": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "screenshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Screenshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "views": {
+            "title": "Views",
+            "type": "integer"
+          },
+          "views_3d": {
+            "title": "Views 3D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "glove",
+          "knife",
+          "screenshot",
+          "views",
+          "views_3d"
+        ],
+        "title": "PopularCombo",
+        "type": "object"
+      },
+      "PopularCombos": {
+        "properties": {
+          "by_3d_views": {
+            "items": {
+              "$ref": "#/components/schemas/PopularCombo"
+            },
+            "title": "By 3D Views",
+            "type": "array"
+          },
+          "by_views": {
+            "items": {
+              "$ref": "#/components/schemas/PopularCombo"
+            },
+            "title": "By Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "by_views",
+          "by_3d_views"
+        ],
+        "title": "PopularCombos",
+        "type": "object"
+      },
+      "PopularFinish": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "fallback_image_url": {
+            "title": "Fallback Image Url",
+            "type": "string"
+          },
+          "finish_slug": {
+            "title": "Finish Slug",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "glove",
+              "knife"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "type_slug": {
+            "title": "Type Slug",
+            "type": "string"
+          },
+          "views": {
+            "title": "Views",
+            "type": "integer"
+          },
+          "views_3d": {
+            "title": "Views 3D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_name",
+          "display_name",
+          "kind",
+          "type_slug",
+          "finish_slug",
+          "image_url",
+          "fallback_image_url",
+          "views",
+          "views_3d"
+        ],
+        "title": "PopularFinish",
+        "type": "object"
+      },
+      "PopularFinishes": {
+        "properties": {
+          "by_3d_views": {
+            "items": {
+              "$ref": "#/components/schemas/PopularFinish"
+            },
+            "title": "By 3D Views",
+            "type": "array"
+          },
+          "by_views": {
+            "items": {
+              "$ref": "#/components/schemas/PopularFinish"
+            },
+            "title": "By Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "by_views",
+          "by_3d_views"
+        ],
+        "title": "PopularFinishes",
         "type": "object"
       },
       "PublicCombo": {
@@ -2264,6 +2553,151 @@
           "height"
         ],
         "title": "Size",
+        "type": "object"
+      },
+      "Stats": {
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/PickedAgent"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "collecting": {
+            "title": "Collecting",
+            "type": "boolean"
+          },
+          "combos": {
+            "$ref": "#/components/schemas/PopularCombos"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/StatsDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "gloves": {
+            "$ref": "#/components/schemas/PopularFinishes"
+          },
+          "knives": {
+            "$ref": "#/components/schemas/PopularFinishes"
+          },
+          "last_collected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Collected At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unreachable",
+                  "refused",
+                  "bad_answer",
+                  "not_saved"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "not_counting",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "maps": {
+            "items": {
+              "$ref": "#/components/schemas/PickedMap"
+            },
+            "title": "Maps",
+            "type": "array"
+          },
+          "playground": {
+            "items": {
+              "$ref": "#/components/schemas/PickedFinish"
+            },
+            "title": "Playground",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Numbers"
+          }
+        },
+        "required": [
+          "totals",
+          "days",
+          "combos",
+          "gloves",
+          "knives",
+          "playground",
+          "maps",
+          "agents",
+          "collecting",
+          "last_collected_at",
+          "last_error"
+        ],
+        "title": "Stats",
+        "type": "object"
+      },
+      "StatsDay": {
+        "properties": {
+          "combo_views": {
+            "default": 0,
+            "title": "Combo Views",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "full": {
+            "title": "Full",
+            "type": "boolean"
+          },
+          "item_views": {
+            "default": 0,
+            "title": "Item Views",
+            "type": "integer"
+          },
+          "playground_opens": {
+            "default": 0,
+            "title": "Playground Opens",
+            "type": "integer"
+          },
+          "searches": {
+            "default": 0,
+            "title": "Searches",
+            "type": "integer"
+          },
+          "unfinished": {
+            "title": "Unfinished",
+            "type": "boolean"
+          },
+          "views_3d": {
+            "default": 0,
+            "title": "Views 3D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "full",
+          "unfinished"
+        ],
+        "title": "StatsDay",
         "type": "object"
       },
       "Stored": {
@@ -4601,6 +5035,141 @@
           }
         },
         "summary": "Request Screenshots",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/stats": {
+      "get": {
+        "description": "What was opened on the website in the last days, today included, or in all.",
+        "operationId": "usage_stats",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "default": "30",
+              "enum": [
+                "7",
+                "30",
+                "90",
+                "all"
+              ],
+              "title": "Range",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stats"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`not_authenticated`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`origin_not_allowed` or `csrf_failed`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`internal_error`"
+          }
+        },
+        "summary": "Usage Stats",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/stats/collect": {
+      "post": {
+        "description": "Collect the counts now. A failure is in `GET /admin/stats`, as for a round of the API's\nown.",
+        "operationId": "collect_usage",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`not_authenticated`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`origin_not_allowed` or `csrf_failed`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`collecting_off`"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`internal_error`"
+          }
+        },
+        "summary": "Collect Usage",
         "tags": [
           "admin"
         ]

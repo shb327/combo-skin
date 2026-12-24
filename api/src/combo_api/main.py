@@ -38,6 +38,8 @@ from combo_api.submissions import reports, suggestions
 from combo_api.submissions import routes as submissions
 from combo_api.submissions.collector import keep_collecting
 from combo_api.submissions.inbox import HttpInbox
+from combo_api.usage import collector as usage_collector
+from combo_api.usage import routes as usage
 
 # LOG_LEVEL applies to the API's own logs and to uvicorn's error and access logs.
 LOGGERS = ("combo_api", "uvicorn", "uvicorn.error", "uvicorn.access")
@@ -215,8 +217,8 @@ def create_app(
     storage: Storage | None = None,
     background: bool = False,
 ) -> FastAPI:
-    """The app. `background` runs its own work beside the requests: collecting submissions and
-    deleting old ones. Tests leave it out."""
+    """The app. `background` runs its own work beside the requests: collecting submissions
+    and usage counts, and deleting old submissions. Tests leave it out."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -238,16 +240,19 @@ def create_app(
                 "SESSION_COOKIE_SECURE is false: the session cookie is sent over plain http"
             )
         app.state.inbox = inbox_of(app.state.settings)
-        work = None
+        engine, inbox = app.state.engine, app.state.inbox
+        work = []
         if background:
-            work = asyncio.create_task(keep_collecting(app.state.engine, app.state.inbox))
+            work.append(asyncio.create_task(keep_collecting(engine, inbox)))
+            if inbox is not None:
+                work.append(asyncio.create_task(usage_collector.keep_collecting(engine, inbox)))
         try:
             yield
         finally:
-            if work is not None:
-                work.cancel()
+            for task in work:
+                task.cancel()
                 with suppress(asyncio.CancelledError):
-                    await work
+                    await task
             await app.state.engine.dispose()
 
     # Docs routes are added below so DOCS_ENABLED can be read at request time.
@@ -274,6 +279,7 @@ def create_app(
     app.include_router(submissions.router)
     app.include_router(reports.router)
     app.include_router(suggestions.router)
+    app.include_router(usage.router)
     # Innermost first: errors become responses before the CORS layers see them.
     app.add_middleware(InternalErrors)
     app.add_middleware(AdminCors)

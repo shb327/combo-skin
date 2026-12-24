@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, type RefObject } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { FiSearch } from 'react-icons/fi'
@@ -8,6 +8,7 @@ import { finishCount } from '@/api/counts'
 import { useComboCounts } from '@/api/queries'
 import { comboCount } from '@/components/comboText'
 import { matcher } from '@/components/match'
+import { count } from '@/usage/count'
 
 interface SearchItem {
   id: string
@@ -25,6 +26,8 @@ export function Search() {
   const desktopInput = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const phoneResults = useRef<HTMLDivElement>(null)
+  // Whether something was typed since the search was opened: closing it then counts one search.
+  const typed = useRef(false)
   const navigate = useNavigate()
 
   const allItems = useMemo<SearchItem[]>(() => {
@@ -58,6 +61,17 @@ export function Search() {
     flushSync(() => setIsOpen(true))
     input.current?.focus({ preventScroll: true })
   }
+
+  const type = (text: string) => {
+    typed.current = text.trim() !== ''
+    setQuery(text)
+  }
+
+  const close = useCallback(() => {
+    setIsOpen(false)
+    if (typed.current) count('search')
+    typed.current = false
+  }, [])
 
   // On a phone the page behind the overlay doesn't scroll (index.css).
   useEffect(() => {
@@ -101,13 +115,13 @@ export function Search() {
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false)
+        close()
       }
     }
 
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsOpen(false)
+        close()
       }
     }
 
@@ -117,10 +131,10 @@ export function Search() {
       document.removeEventListener('mousedown', handleClickOutside)
       document.removeEventListener('keydown', handleEscape)
     }
-  }, [])
+  }, [close])
 
   const handleItemClick = (item: SearchItem) => {
-    setIsOpen(false)
+    close()
     setQuery('')
     if (item.type === 'knife') {
       navigate(`/knives/${item.typeId}/${item.finishId}/combos`)
@@ -161,7 +175,7 @@ export function Search() {
                   ref={phoneInput}
                   type="text"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => type(e.target.value)}
                   placeholder="Search knives & gloves..."
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -170,7 +184,7 @@ export function Search() {
                 />
                 <button
                   onClick={() => {
-                    setIsOpen(false)
+                    close()
                     setQuery('')
                   }}
                   className="text-white/50 hover:text-white focus-visible:text-white text-sm"
@@ -209,7 +223,7 @@ export function Search() {
                 ref={desktopInput}
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => type(e.target.value)}
                 placeholder="Search knives & gloves..."
                 className="flex-1 bg-transparent text-base roomy:text-sm text-white placeholder-white/50 outline-none"
               />

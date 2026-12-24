@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { GUIDES, credits } from '@/legal/credits'
-import { link, p, type LegalDocument } from '@/legal/document'
+import { link, longDate, p, type LegalDocument } from '@/legal/document'
 import { VERSIONS } from '@/legal/updated'
 import { renderSite } from '@/test/render'
 import { LegalDocumentView } from './LegalDocumentView'
@@ -37,10 +37,11 @@ describe('the legal pages', () => {
     ['/privacy', 'privacy'],
   ] as const)('%s shows its "Last updated" date', (path, name) => {
     renderSite(path)
-    const time = screen.getByText('16 December 2026')
+    const { date } = VERSIONS[name].at(-1)!
+    const time = screen.getByText(longDate(date))
     expect(time.tagName).toBe('TIME')
-    expect(time).toHaveAttribute('datetime', VERSIONS[name].at(-1)!.date)
-    expect(time.parentElement).toHaveTextContent('Last updated: 16 December 2026')
+    expect(time).toHaveAttribute('datetime', date)
+    expect(time.parentElement).toHaveTextContent(`Last updated: ${longDate(date)}`)
   })
 
   it('Credits has no date', () => {

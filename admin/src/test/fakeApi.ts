@@ -1,11 +1,12 @@
 /** A fake of the API for tests: a `fetch` function that routes by method and path, answers
  * with bodies typed from the generated schema, and records every request. Login and session
  * routes, the catalog, combos, agents, the default agent and pattern groups (through
- * `ComboStore`), bug reports (through `ReportStore`) and suggested combos
- * (through `SuggestionStore`). Usernames, passwords and tokens here are
- * placeholders. */
+ * `ComboStore`), bug reports (through `ReportStore`), suggested combos (through
+ * `SuggestionStore`) and usage counts (through `StatsStore`). Usernames, passwords and tokens here
+ * are placeholders. */
 import type { components } from '../api/schema'
 import { ComboStore, catalogAnswer, type Answer, type Kind } from './fakeCatalog'
+import { StatsStore } from './fakeStats'
 import { ReportStore, SuggestionStore } from './fakeSubmissions'
 
 type AdminSession = components['schemas']['AdminSession']
@@ -54,6 +55,8 @@ export type Route =
   | 'DELETE /admin/suggestions/{id}'
   | 'GET /admin/submissions/summary'
   | 'POST /admin/submissions/collect'
+  | 'GET /admin/stats'
+  | 'POST /admin/stats/collect'
 
 const FIXED = new Set([
   '/admin/me',
@@ -76,6 +79,8 @@ const FIXED = new Set([
   '/admin/suggestions/resolve',
   '/admin/submissions/summary',
   '/admin/submissions/collect',
+  '/admin/stats',
+  '/admin/stats/collect',
   '/gloves',
   '/knives',
 ])
@@ -142,6 +147,7 @@ export class FakeApi {
   store = new ComboStore()
   reports = new ReportStore()
   suggestions = new SuggestionStore(this.store)
+  stats = new StatsStore()
   expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString()
   private tokens = 0
   private queued = new Map<Route, Reply[]>()
@@ -314,6 +320,10 @@ export class FakeApi {
         return [200, this.summary()]
       case 'POST /admin/submissions/collect':
         return this.reports.collect() ? [200, this.summary()] : [409, { detail: 'collecting_off' }]
+      case 'GET /admin/stats':
+        return this.stats.read(query)
+      case 'POST /admin/stats/collect':
+        return this.stats.collect()
       default:
         return [404, { detail: 'Not Found' }]
     }

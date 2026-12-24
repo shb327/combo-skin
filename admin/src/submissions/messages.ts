@@ -1,12 +1,16 @@
 import { ApiError, errorMessage } from '../api/errors'
+import type { components } from '../api/schema'
 import type { Summary } from './queries'
 
+export type CollectError = NonNullable<Summary['last_error'] | components['schemas']['Stats']['last_error']>
+
 /** Why the last try to collect failed. */
-export const COLLECT_ERRORS: Record<NonNullable<Summary['last_error']>, string> = {
+export const COLLECT_ERRORS: Record<CollectError, string> = {
   unreachable: "The inbox didn't answer.",
   refused: 'The inbox refused the token. Set the same one in Cloudflare and in api/.env.',
   bad_answer: 'The inbox answered something unexpected.',
   not_saved: "What was collected couldn't be saved in the database.",
+  not_counting: "The inbox doesn't count yet. Deploy it again with the inbox command (deploy/README.md).",
 }
 
 /** The last try failed. Nothing is wrong while collecting is off. */

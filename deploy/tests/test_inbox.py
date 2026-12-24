@@ -23,6 +23,7 @@ database_name = "inbox-db-test"
 database_id = "{DATABASE}"
 site_origin = "https://combo.skin"
 """
+COUNTS_URL = "https://combo.skin/api/counts"
 
 
 @pytest.fixture
@@ -56,6 +57,9 @@ def test_it_makes_the_tables_then_deploys_on_the_site_s_route(ready: World) -> N
         assert call["files"] == [
             "migrations/0001_submissions.sql",
             "migrations/0002_limits_by_kind.sql",
+            "migrations/0003_counts.sql",
+            "src/counts.js",
+            "src/http.js",
             "src/kinds.js",
             "src/store.js",
             "src/visitor.js",
@@ -170,7 +174,7 @@ def test_the_check_asks_the_site_s_own_address(ready: World) -> None:
     assert deploys(ready) == []
     asked = dict(ready.http.requests)
     forms = [f"POST {INBOX_URL}/{kind}" for kind in ("bug", "combo")]
-    assert set(asked) == {INBOX_URL, *forms, "https://combo.skin/"}
+    assert set(asked) == {INBOX_URL, *forms, COUNTS_URL, "https://combo.skin/"}
     for form in forms:
         assert asked[form]["Origin"] == "https://combo.skin"
     assert "authorization" not in {name.lower() for sent in asked.values() for name in sent}
@@ -243,6 +247,49 @@ def test_the_check_and_the_worker_know_every_form_of_the_site() -> None:
     assert site
     assert site <= set(FORMS)
     assert set(FORMS) == worker
+
+
+# Spec 041, criterion 23: the counts never stop anything.
+
+COUNTS = "It counts how the site is used."
+NO_COUNTS = "It doesn't count how the site is used yet."
+
+
+def no_answer() -> Response:
+    raise HttpError("No answer")
+
+
+def test_the_check_says_whether_it_counts(ready: World) -> None:
+    result = ready.run("inbox", "--check")
+    assert COUNTS in result.out
+    for answer in (UNKNOWN, json_response({"error": "unavailable"}, 503), no_answer):
+        ready.http.override[COUNTS_URL] = answer
+        result = ready.run("inbox", "--check")
+        assert result.code == 0, result.err
+        assert NO_COUNTS in result.out
+        assert COUNTS not in result.out
+
+
+def test_a_deploy_waits_for_the_worker_that_counts(ready: World) -> None:
+    answers = [UNKNOWN, UNKNOWN]
+
+    def late() -> Response:
+        return answers.pop() if answers else json_response({"error": "not_authenticated"}, 401)
+
+    ready.http.override[COUNTS_URL] = late
+    result = ready.run("inbox")
+    assert result.code == 0, result.err
+    assert COUNTS in result.out
+
+
+def test_a_publish_and_a_merge_deploy_go_on_without_the_counts(ready: World) -> None:
+    ready.http.override[COUNTS_URL] = UNKNOWN
+    ready.add(combo("a", ("specialist", "mogul"), ("karambit", "fade")))
+    result = ready.run("publish")
+    assert result.code == 0, result.err
+    result = ready.run("deploy-code", "build", "--out", str(ready.root / "out"))
+    assert result.code == 0, result.err
+    assert COUNTS_URL not in dict(ready.http.requests)
 
 
 # Criterion 30

@@ -26,6 +26,12 @@ We use Cloudflare Web Analytics to see which pages are visited. It doesn't use c
 - Legal basis: our legitimate interest in understanding how the site is used (Article 6(1)(f) GDPR).
 - How long: Cloudflare keeps the detailed records for 7 days; after that, only a sample remains for the longer-term charts.
 
+We also count for ourselves how often things on the site are used: views of each item page and combo, combos opened in 3D, maps and agents picked, use of the playground, and searches made (not what was typed). Your browser sends these to our site in small batches, usually when you leave or hide the page. We add no cookie, ID or details of your device, and store nothing in your browser for it. Cloudflare receives your IP address with a batch, as with any request, but we don't use or store it. Each batch is only added to daily totals, such as "this combo: 12 views on 24 December", and isn't kept. We can't tell who did what or whether two views came from the same person. We leave out programs that say they are bots.
+
+- Why: to learn which combos and features people like, and improve the site.
+- Legal basis: our legitimate interest in understanding how the site is used (Article 6(1)(f) GDPR). If your browser sends the Global Privacy Control signal, we don't count anything from it.
+- How long: Cloudflare stores the daily totals in the European Union until our own computer collects them, for at most 90 days, and can restore them for 7 days after that. We keep the totals, which say nothing about any person, for as long as we run the site.
+
 Pictures from Steam
 
 We show our own copies of the game's item pictures. If one of ours fails to load, your browser loads that picture once from Steam's image server instead (community.akamai.steamstatic.com, run for Valve over Akamai's network). That server then receives your IP address, your browser's name and version and which picture was asked for, but not which of our pages you were on.
@@ -78,7 +84,7 @@ Your browser also keeps its usual cache of the files it downloaded, such as pict
 
 Who receives data
 
-- Cloudflare, Inc. delivers the site, the images and the 3D viewer, receives bug reports and suggested combos and stores them in the European Union until we collect them, stores our database backups, and runs Web Analytics, as our processor under its Data Processing Addendum, which is part of our agreement with Cloudflare. Cloudflare has servers around the world, and a request is usually handled at the one nearest you. Cloudflare publishes the list of its own sub-processors.
+- Cloudflare, Inc. delivers the site, the images and the 3D viewer, receives bug reports, suggested combos and our usage counts and stores them in the European Union until we collect them, stores our database backups, and runs Web Analytics, as our processor under its Data Processing Addendum, which is part of our agreement with Cloudflare. Cloudflare has servers around the world, and a request is usually handled at the one nearest you. Cloudflare publishes the list of its own sub-processors.
 - Cloudflare also receives the email you send to our combo.skin address and forwards it to our mailbox (Cloudflare Email Routing), as our processor.
 - Google provides that mailbox (Gmail). For now it's a personal Gmail account, so Google handles the email in it under its own terms and privacy policy, not under a processing agreement with us. For accounts in the EEA, that's Google Ireland Limited. We'll move to a mailbox with a processing agreement before Combo Skin earns anything.
 - GitHub, Inc. hosts the site's public code, and with it the names on our Credits page, under its own privacy statement.

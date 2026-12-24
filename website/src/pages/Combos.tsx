@@ -13,6 +13,8 @@ import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
 import { useDocumentTitle } from '@/meta/useDocumentTitle'
 import { Unknown } from '@/pages/NotFound'
+import { count } from '@/usage/count'
+import { useComboViews, useItemView } from '@/usage/useViews'
 
 type CatalogItem = ReturnType<typeof getAllGloves>[number]
 
@@ -55,9 +57,12 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
   const combos = loading || query.isError ? undefined : query.data
   useDocumentTitle({ page: 'combos', kind, name: item.fullName, count: combos?.length })
   useScrollToCard(combos)
+  const grid = useRef<HTMLDivElement>(null)
+  useItemView(`${kind === 'gloves' ? 'glove' : 'knife'}/${item.typeId}/${item.finishId}`)
+  useComboViews(grid, combos)
 
   return (
-    <ViewerHost combos={combos}>
+    <ViewerHost combos={combos} onLoaded={({ comboId }) => count('view_3d', comboId)}>
       {/* While the combos load, the page is at least a screen tall, so the footer starts below the
           screen and doesn't jump when the cards arrive. */}
       <div className={`px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16${loading ? ' min-h-svh' : ''}`}>
@@ -105,7 +110,7 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
         ) : (
           combos &&
           combos.length > 0 && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6 mt-4 md:mt-8">
+            <div ref={grid} className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6 mt-4 md:mt-8">
               {combos.map((combo, index) => (
                 <ComboCard key={combo.id} combo={combo} isGlove={kind === 'gloves'} first={index === 0} />
               ))}

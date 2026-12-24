@@ -242,6 +242,7 @@ def test_the_build_uses_the_manifest_origins_and_the_publish_headers(live: World
     builds = [call for call in live.calls("npm") if call["argv"] == ["run", "build"]]
     assert builds[-1]["env"]["VITE_IMAGE_BASE_URL"] == "https://img.combo.skin"
     assert builds[-1]["env"]["VITE_VIEWER_ORIGIN"] == "https://view.combo.skin"
+    assert builds[-1]["env"]["VITE_SITE_ORIGIN"] == "https://combo.skin"
     assert (folder / "site" / "_headers").read_text() == generate(live.settings)
     published = live.root / "deployments" / "dep2" / "_headers"
     assert (folder / "site" / "_headers").read_bytes() == published.read_bytes()
