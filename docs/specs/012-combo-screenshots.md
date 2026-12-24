@@ -8,7 +8,7 @@
 
 ## Summary
 
-Combo screenshots will show the knife and gloves on a game agent's arms, so each combo can name the agent its screenshot is drawn with (for example for custom sleeves), picked in the dashboard from a new agents catalog. Empty means one default agent, Lt. Commander Ricksaw | NSWC SEAL, kept as one setting. Batches get a batch-wide agent with per-knife overrides. The agent is admin-only.
+Combo screenshots will show the knife and gloves on a game agent's arms, so each combo can name the agent its screenshot is drawn with (for example for custom sleeves), picked in the dashboard from a new agents catalog. Empty means one default agent, Lt. Commander Ricksaw | NSWC SEAL, kept as one setting. Batches get a batch-wide agent with per-knife overrides. The agent is admin-only. Changed by spec 040: a public combo carries `agent_def_index`, the index of the agent its screenshot is drawn with.
 
 The first draft of this spec also covered image storage, screenshot workers and showing screenshots. When the owner approved it on 2026-11-05, it was split as that draft recommended: this spec keeps Part A, the agents; Parts B and C moved unchanged to spec 015, built after this one. The branch name stays as it was created.
 
@@ -17,7 +17,7 @@ The first draft of this spec also covered image storage, screenshot workers and 
 **Goals**
 
 - Agents in the catalog, from the same dataset and commit as knives and gloves.
-- An optional screenshot agent per combo, a batch-wide agent with per-knife overrides, and one default agent setting. Admin-only.
+- An optional screenshot agent per combo, a batch-wide agent with per-knife overrides, and one default agent setting. Admin-only. Changed by spec 040: a public combo carries `agent_def_index`, the index of the agent its screenshot is drawn with.
 - An agent picker in the dashboard, and a Screenshots page holding the default agent.
 
 **Non-goals**
@@ -55,7 +55,7 @@ Specs 001 to 011, 013 and 014 are Audited and merged.
 - R3. One default screenshot agent is stored as a setting, seeded with Lt. Commander Ricksaw | NSWC SEAL (definition index 5404). Changing it changes no combo row.
 - R4. A combo has an optional screenshot agent. Empty means the default agent. Creating and editing a combo sets it; it is part of the combo's content, so changing it raises `version`. A retired agent cannot be chosen for a new choice; a combo that already has one keeps it.
 - R5. A batch has a batch-wide screenshot agent, and each new knife row can override it, as with float ranges and seeds. Rows updating an existing combo keep that combo's agent.
-- R6. The screenshot agent and the default agent appear only in admin responses. No public response mentions agents.
+- R6. The screenshot agent and the default agent appear only in admin responses. No public response mentions agents. Changed by spec 040: a public combo carries `agent_def_index`, the index of the agent its screenshot is drawn with, without saying whether it is the combo's own or the default. Nothing else about agents is public, and the default agent setting stays admin-only.
 - R7. The dashboard picks an agent from a searchable list with each agent's picture, name and team, and shows "Default" with the default agent's name and picture when the combo has none. The default agent is changed on a Screenshots page, after a confirmation that says how many combos use the default agent.
 - R8. `api/README.md` and `admin/README.md` are updated; the OpenAPI snapshot includes the new routes and fields; the admin's and the website's generated types are regenerated.
 
@@ -139,7 +139,7 @@ Logger `combo_api.combos`: `default agent changed` (admin, `def_index`, `using_d
 ## Security
 
 - S1. The new routes require an authenticated, enabled admin through `require_admin`; the existing guard test covers them. `PUT /admin/screenshot-settings` needs an allowed Origin and the CSRF token (spec 007).
-- S2. No public response contains an agent or the default agent: the public combo lists and `GET /combo-counts` are unchanged.
+- S2. No public response contains an agent or the default agent: the public combo lists and `GET /combo-counts` are unchanged. Changed by spec 040: a public combo carries `agent_def_index`, the index of the agent its screenshot is drawn with, and nothing else about agents. `GET /combo-counts` still has none.
 - S3. Agent pictures are shown only from the game's image host, without a referrer, under the admin CSP as it is; agent names are rendered as text.
 - S4. `refresh` still downloads only from the dataset's public repository at a full commit SHA, and validation rejects agent images on any other host. No new setting, secret or dependency.
 

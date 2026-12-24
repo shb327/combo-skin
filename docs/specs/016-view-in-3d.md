@@ -15,7 +15,7 @@ Each combo card on the website gets a "View in 3D" button. Clicking it opens the
 **Goals**
 
 - A "View in 3D" button on every combo card, shown only in browsers with WebGL2. The viewer opens in the card's 16:9 box, with progress, full screen and close.
-- The viewer gets the items by definition index and paint index, with the float and seed of the card's screenshot, and the viewer's default agent.
+- The viewer gets the items by definition index and paint index, with the float and seed of the card's screenshot, and the viewer's default agent. Changed by spec 040: the viewer gets the agent of the combo's screenshot too.
 - A warning about the download on phones and small screens before the first 3D view.
 - A short message, the screenshot again and, where it can help, "Try again" for every viewer error and for a viewer that never answers.
 - `def_index` and `paint_index` on every combo item in the API's responses.
@@ -25,7 +25,7 @@ Each combo card on the website gets a "View in 3D" button. Clicking it opens the
 
 - Changes to the viewer, its embed contract or its hosting.
 - The dashboard: a 3D preview of a combo on its screenshot agent is a later spec. The dashboard only gets regenerated types.
-- The screenshot worker, the screenshot rules of spec 015, and the combo's screenshot agent, which stays admin-only (spec 012).
+- The screenshot worker, the screenshot rules of spec 015, and the combo's screenshot agent, which stays admin-only (spec 012). Changed by spec 040: a public combo carries `agent_def_index`, the index of the agent its screenshot is drawn with.
 - Counting 3D opens, and any other analytics (a later spec; this one leaves a hook).
 - A Content Security Policy for the website (the cleanup spec; what it needs is in Design).
 - Deployment, a lighter 3D mode for phones, a choice of map or agent for visitors, and the follow-ups of earlier specs.
@@ -74,7 +74,7 @@ Specs 001 to 015 are Audited and merged.
 **What is drawn**
 
 - R6. The viewer gets both items by the game's definition index and paint index. Each item's float and seed are those its screenshot is drawn with (spec 015): the start of the combo's float range, else the finish's lowest float; the combo's lowest seed, else no seed (the viewer then draws its default, as for the screenshot). A vanilla knife is sent with paint index 0 and no float or seed.
-- R7. No agent is sent: the viewer draws its default agent for every combo. The combo's screenshot agent never appears in a public response or in the viewer's address.
+- R7. No agent is sent: the viewer draws its default agent for every combo. The combo's screenshot agent never appears in a public response or in the viewer's address. Changed by spec 040: the combo's agent is public as `agent_def_index`, and is sent as `agent`.
 
 **Phones and small screens**
 
@@ -139,8 +139,8 @@ Sketch of a card, closed and open (two columns on a wide screen):
 | Source of the indexes (owner's choice) | The public combo response: `Item` gains `def_index` and `paint_index`, read from the rows `item()` already loads. Covers retired items, which the bundled catalog leaves out, and adds nothing to the bundle | The website's generated catalog: about 670 more numbers in the catalog chunk, a change to `export-website` and its check, and no indexes for combos whose items are retired (spec 011 shows them). Both: two sources that must agree, for no gain. A server-built `viewer` object with indexes, float and seed: a viewer-specific shape in the public contract, when float and seed follow from fields the response already has |
 | Float and seed | `viewerCombo(combo)` in `website/src/viewer/`: float `float_from ?? float_min`, seed the lowest of `seeds`, else left out; a vanilla knife (`float_min === null`, as in spec 013) gets `knife_paint=0` and no float or seed. Floats are sent with `String(number)`, the shortest form that reads back as the same number. Its tests use the cases of spec 015's claim tests, so the two rules cannot drift unnoticed | Sending the middle of the range: spec 015 rejected it for screenshots, and the view must match the screenshot |
 | A combo without seeds (owner's choice) | The seed is left out of the address, exactly as the screenshot worker leaves out the job's `seed: null`; the viewer draws seed 0 for it in both cases, so the picture and the 3D view always match. The website never chooses a seed of its own | A fixed seed chosen on the website (drafted as 0): a second place deciding the default, which could drift from the viewer's. A random seed: a different pattern from the screenshot on every open |
-| Agent | Not sent: the viewer's default, Lt. Commander Ricksaw \| NSWC SEAL, for every combo. A combo with its own screenshot agent shows different arms in 3D than on its screenshot; accepted, as the agent is admin-only (spec 012) | Sending the combo's agent: it would make the agent public |
-| Address | `<VITE_VIEWER_ORIGIN>/combo?` + `URLSearchParams` of `knife`, `knife_paint`, `knife_float`, `knife_seed`, `gloves`, `gloves_paint`, `gloves_float`, `gloves_seed`, `ui=0`, in that order, each left out when it has no value (R6). No `agent`, `view`, `debug` or other parameter | Starting each view with a `cs3d:load` message after `cs3d:ready`: a message posted before the iframe's document is the viewer's is dropped by the browser, so it must wait for the handshake, which only delays the first frame |
+| Agent | Not sent: the viewer's default, Lt. Commander Ricksaw \| NSWC SEAL, for every combo. A combo with its own screenshot agent shows different arms in 3D than on its screenshot; accepted, as the agent is admin-only (spec 012) Changed by spec 040: the combo's agent is sent, so the arms match the screenshot | Sending the combo's agent: it would make the agent public |
+| Address | `<VITE_VIEWER_ORIGIN>/combo?` + `URLSearchParams` of `knife`, `knife_paint`, `knife_float`, `knife_seed`, `gloves`, `gloves_paint`, `gloves_float`, `gloves_seed`, `ui=0`, in that order, each left out when it has no value (R6). No `agent`, `view`, `debug` or other parameter. Changed by spec 040: `agent` is sent, after `input` (spec 018) | Starting each view with a `cs3d:load` message after `cs3d:ready`: a message posted before the iframe's document is the viewer's is dropped by the browser, so it must wait for the handshake, which only delays the first frame |
 | The iframe (sandbox: owner's choice) | Made on click with `src` above, `title` as in Labels, `sandbox="allow-scripts allow-same-origin"` (the viewer keeps its own origin for its asset requests; no popups, top navigation or forms), no `referrerpolicy` attribute (the default, `strict-origin-when-cross-origin`, lets the viewer learn the parent's origin), no `allow` attribute (full screen is requested on the page's own wrapper) | `referrerpolicy="no-referrer"` as on the pictures: older browsers could then not identify the parent until it speaks. No sandbox: the viewer could navigate the top page; there is no reason to allow it |
 
 ### Messages
@@ -207,8 +207,8 @@ Configuration (`website/.env.example`, commented out):
 - S1. The page accepts viewer events only from `VITE_VIEWER_ORIGIN` and only from the open view's own iframe; it posts to that iframe only with `VITE_VIEWER_ORIGIN` as the target origin, never `'*'`.
 - S2. The viewer's iframe is created only on a visitor's click and has `sandbox="allow-scripts allow-same-origin"`: no popups, top navigation or forms.
 - S3. Nothing from the viewer is rendered as HTML; error messages are the page's own fixed text, and `dangerouslySetInnerHTML` is still not used.
-- S4. The viewer's address carries only the two items' indexes, floats and seeds, and `ui=0`: no combo id, rating, agent or anything about the visitor.
-- S5. No public response mentions agents; the new `Item` fields are public game data from the open catalog dataset.
+- S4. The viewer's address carries only the two items' indexes, floats and seeds, and `ui=0`: no combo id, rating, agent or anything about the visitor. Changed by spec 040: it carries the agent's definition index too.
+- S5. No public response mentions agents; the new `Item` fields are public game data from the open catalog dataset. Changed by spec 040: a public combo carries `agent_def_index`, the index of the agent its screenshot is drawn with, and nothing else about agents.
 - S6. `VITE_VIEWER_ORIGIN` holds no secret; the repository holds only the local default, and no deployment hostname.
 - S7. Nothing about 3D views is stored in the browser or sent anywhere by the page.
 - S8. The `website`, `api` and `admin` workflows keep read-only permissions, no secrets and SHA-pinned actions.
