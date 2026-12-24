@@ -301,9 +301,18 @@ Done on 11 December 2026: `combo.skin` now serves this project. The steps, kept 
 4. Check `https://combo.skin`: `curl -sI` for the headers and HSTS, the pages (with `/terms`, `/privacy`, `/credits` and `/licences.txt`), the images and "View in 3D".
 5. Turn on Web Analytics for the new project, and check `combo.skin`'s history stays in its Web Analytics site. Check whether it leaves out visitors from the EEA, the UK and Switzerland. If it does, add to the Privacy Policy's "Visitor statistics" (`website/src/legal/privacy.ts`, after "We see only totals."): "Cloudflare leaves out visitors from the EEA, the UK and Switzerland by default, so if you're there, your visits aren't counted." Add its new date and hash to `website/src/legal/updated.json` (the website's tests say what's missing) and publish again (spec 023, criterion 13).
 6. Keep the `www` redirect rule as it is.
-7. Keep the coming-soon project for a week as the fallback (going back is moving the domain back), then delete it if the owner wants.
+7. Keep the coming-soon project for a week as the fallback (going back is moving the domain back), then delete it if the owner wants. It was deleted on 24 December 2026.
 
-Web Analytics adds its script to the pages only from the project's next deployment after it is turned on, so the first visits are counted after the next merge or publish.
+Step 5 turned on the project's own Web Analytics. Since 24 December 2026 the zone's is used instead: see Web Analytics.
+
+### Web Analytics
+
+Web Analytics comes from the `combo.skin` zone, not from the Pages project:
+
+- Web Analytics › `combo.skin` › Manage site is set to **Enable**, the automatic setup. Not "Enable, excluding visitor data in the EU": that leaves out visitors from the EEA, the UK and Switzerland, and the Privacy Policy doesn't say they're left out.
+- The Pages project's Metrics › Web Analytics stays **off**. Turned on, it adds a second site under the project's `pages.dev` name, its script takes the place of the zone's, and the visits are counted there instead. That was so from 11 to 24 December 2026. Turning it on or off takes effect at the project's next deployment.
+- Cloudflare adds the script at its edge, only in answers to browsers, so `curl` doesn't show it. In Chrome the beacon posts to `/cdn-cgi/rum` on the site's own address, which the CSP allows (`'self'`).
+- `pages.dev` addresses aren't in the zone, so previews aren't counted.
 
 ### Rollback
 
