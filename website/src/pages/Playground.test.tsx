@@ -333,6 +333,52 @@ describe('choosing', () => {
     expect(inWindow().queryByRole('region', { name: 'Choose gloves' })).toBeNull()
   })
 
+  it('takes no agent from a combo’s window, and gives it none', async () => {
+    stubWebGL2()
+    const path = '/knives/karambit/vanilla/combos'
+    const api = fakeApi()
+    api.counts({ gloves: { sport: { 'hedge-maze': 1 } }, knives: { karambit: { vanilla: 1 } } })
+    api.combos(path, [{ ...TOP, agent_def_index: 5305 }])
+    const { navigate } = renderSite(path, { api })
+    const sent = () => new URL(frame().src).searchParams.get('agent')
+    const pick = async (name: RegExp) => {
+      await userEvent.click(screen.getByRole('button', { name: /^Agent: / }))
+      await userEvent.click(screen.getAllByRole('option', { name })[0])
+    }
+    const openCombo = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: 'View in 3D' }))
+      await waitFor(() => expect(frames()).toHaveLength(1))
+    }
+
+    // A combo on its own agent, then on a pick.
+    await openCombo()
+    expect(sent()).toBe('5305')
+    let posts = recordPosts()
+    viewer.ready2()
+    viewer.loaded()
+    await pick(/Bloody Darryl/)
+    viewer.loaded((await nextLoad(posts)).id)
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    act(() => navigate('/'))
+    await openPlayground()
+    expect(sent()).toBeNull()
+    posts = recordPosts()
+    viewer.ready2()
+    viewer.loaded()
+    await pick(/Bloody Darryl/)
+    viewer.loaded((await nextLoad(posts)).id)
+    await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
+    // The playground remembers its own pick.
+    await openPlayground()
+    expect(sent()).toBe('4613')
+    await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
+
+    act(() => navigate(path))
+    await openCombo()
+    expect(sent()).toBe('5305')
+  })
+
   it('keeps the visitor’s map and agent in the load', async () => {
     await drawnPlayground()
     const posts = recordPosts()

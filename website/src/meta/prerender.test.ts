@@ -456,6 +456,16 @@ describe('prerender: one page per route (criterion 1)', () => {
     expect(credits.querySelector('details pre')?.textContent).toBeTruthy()
   })
 
+  it('writes the same files whether or not the combos have an agent', () => {
+    const combos = [BEST, SECOND, THIRD]
+    const pagesOf = (list: PublicCombo[]) =>
+      [...run({ combos: list }).folder.files].filter(([path]) => !path.startsWith('data/'))
+    const without = combos.map((one) => ({ ...one, agent_def_index: undefined }) as unknown as PublicCombo)
+    const pages = pagesOf(combos.map((one) => ({ ...one, agent_def_index: 4613 })))
+    expect(pages.map(([path]) => path)).toContain('sitemap.xml')
+    expect(pages).toEqual(pagesOf(without))
+  })
+
   it('keeps the rest of the built page as it was', () => {
     const { folder } = run()
     const html = folder.files.get('gloves.html')!

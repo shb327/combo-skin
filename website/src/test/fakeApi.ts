@@ -167,8 +167,9 @@ export function combo(
   knife: Item,
   description: string | null = null,
   screenshot: Screenshot | null = null,
+  agent_def_index = 5404,
 ): PublicCombo {
-  return { id, rating, description, glove, knife, screenshot }
+  return { id, rating, description, agent_def_index, glove, knife, screenshot }
 }
 
 /** A screenshot's three public versions on `origin`. */

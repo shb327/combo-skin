@@ -97,8 +97,8 @@ export function failureFor(code: string, retryable: boolean): Failure {
   if (code === 'no-webgl2') {
     return { kind: 'no-webgl2', text: "3D isn't available in this browser.", retryable: false }
   }
-  // An agent or a map the viewer refuses is the visitor's choice, not the combo: the window
-  // falls back to the default (unavailableText), and the combo stays drawable.
+  // An agent or a map the viewer refuses is not the knife or gloves: the window draws another
+  // instead (`onError` in ViewerWindow.tsx), and the combo stays drawable.
   if (code === 'unknown-agent' || code === 'unknown-map') {
     return { kind: 'other', text: NOT_LOADED, retryable: false }
   }
@@ -114,8 +114,8 @@ export function failureFor(code: string, retryable: boolean): Failure {
   return { kind: 'other', text: NOT_LOADED, retryable }
 }
 
-/** The note for an agent or a map the viewer refused, which the window replaces with the
- * default; null for any other code. */
+/** The note for a picked agent or map the viewer refused, which the window replaces with the
+ * combo's agent or the default map; null for any other code. */
 export function unavailableText(code: string): string | null {
   if (code === 'unknown-agent') return "That agent isn't available."
   if (code === 'unknown-map') return "That map isn't available."

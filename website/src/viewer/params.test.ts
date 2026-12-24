@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ComboItem } from '@/api/client'
 import { combo, item } from '@/test/fakeApi'
-import { DEFAULT_CHOICE, viewerCombo, viewerLoad, viewerUrl } from './params'
+import { DEFAULT_CHOICE, comboAgent, viewerCombo, viewerLoad, viewerUrl } from './params'
 
 const ORIGIN = 'https://viewer.example.com'
+
+/** Data published before combos had an agent, and values that are no definition index. */
+const NO_AGENT: unknown[] = [undefined, null, 0, -4613, 4613.5, '4613', NaN]
 
 const makeCombo = ({ id = 'c1', glove, knife }: { id?: string; glove: ComboItem; knife: ComboItem }) =>
   combo(id, 9, glove, knife)
@@ -46,14 +49,23 @@ describe('viewerUrl', () => {
     })
     expect(viewerUrl(ORIGIN, combo)).toBe(
       `${ORIGIN}/combo?knife=507&knife_paint=415&knife_float=0&knife_seed=387` +
-        '&gloves=5034&gloves_paint=10033&gloves_float=0.06&ui=0&input=game',
+        '&gloves=5034&gloves_paint=10033&gloves_float=0.06&ui=0&input=game&agent=5404',
     )
+  })
+
+  it('sends the combo’s agent, or none for a combo without one', () => {
+    const own = { ...makeCombo({ glove: crimson(), knife: ruby() }), agent_def_index: 4613 }
+    expect(new URL(viewerUrl(ORIGIN, own)).searchParams.get('agent')).toBe('4613')
+    for (const old of NO_AGENT) {
+      const combo = { ...own, agent_def_index: old as number }
+      expect(new URL(viewerUrl(ORIGIN, combo)).searchParams.has('agent'), String(old)).toBe(false)
+    }
   })
 
   it('adds a chosen agent and map after the input mode, and nothing for the defaults', () => {
     const combo = makeCombo({ glove: crimson(), knife: ruby({ float_from: 0, float_to: 0.01, seeds: [387] }) })
-    const base = viewerUrl(ORIGIN, combo)
-    expect(viewerUrl(ORIGIN, combo, DEFAULT_CHOICE)).toBe(base)
+    const base = viewerUrl(ORIGIN, combo, DEFAULT_CHOICE)
+    expect(base).not.toContain('agent')
     expect(viewerUrl(ORIGIN, combo, { agent: 4613, map: 'de_vertigo' })).toBe(`${base}&agent=4613&map=de_vertigo`)
     expect(viewerUrl(ORIGIN, combo, { agent: 4613, map: null })).toBe(`${base}&agent=4613`)
     expect(viewerUrl(ORIGIN, combo, { agent: null, map: 'de_vertigo' })).toBe(`${base}&map=de_vertigo`)
@@ -85,7 +97,7 @@ describe('viewerUrl', () => {
     expect(params.has('knife_seed')).toBe(false)
   })
 
-  it('sends nothing else: no agent, view, debug, capture or combo id', () => {
+  it('sends nothing else: no view, debug, capture or combo id', () => {
     const combo = makeCombo({ id: 'k3v9x0m2q7ab', glove: crimson({ seeds: [1] }), knife: ruby({ seeds: [2] }) })
     const url = new URL(viewerUrl(ORIGIN, combo))
     expect(url.origin).toBe(ORIGIN)
@@ -101,10 +113,19 @@ describe('viewerUrl', () => {
       'gloves_seed',
       'ui',
       'input',
+      'agent',
     ])
     expect(url.href).not.toContain('k3v9x0m2q7ab')
     const chosen = new URL(viewerUrl(ORIGIN, combo, { agent: 4613, map: 'de_vertigo' }))
     for (const name of ['view', 'debug', 'capture']) expect(chosen.searchParams.has(name)).toBe(false)
+  })
+})
+
+describe('comboAgent', () => {
+  it('is the combo’s agent, or null when the data has none or not a definition index', () => {
+    const combo = makeCombo({ glove: crimson(), knife: ruby() })
+    expect(comboAgent({ ...combo, agent_def_index: 4613 })).toBe(4613)
+    for (const old of NO_AGENT) expect(comboAgent({ ...combo, agent_def_index: old as number })).toBeNull()
   })
 })
 

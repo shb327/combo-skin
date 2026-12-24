@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import catalog from '@/data/catalog.json'
 import items from '@/data/viewer-items.json'
-import { fieldsLoad, fieldsUrl, viewerCombo, viewerLoad, viewerUrl } from './params'
+import { DEFAULT_CHOICE, fieldsLoad, fieldsUrl, viewerCombo, viewerLoad, viewerUrl } from './params'
 import { START, pairKey, pairName } from './pair'
 import { pairViewerCombo, rangeOf, startLook, startLooks, swappedLook } from './viewerItems'
 import { A } from '@/test/window'
@@ -58,7 +58,7 @@ describe('the address from fields', () => {
   it('is the address a combo gives, from its fields', () => {
     const choice = { agent: 4613, map: 'de_vertigo' }
     expect(fieldsUrl(ORIGIN, viewerCombo(A), choice)).toBe(viewerUrl(ORIGIN, A, choice))
-    expect(fieldsUrl(ORIGIN, viewerCombo(A))).toBe(viewerUrl(ORIGIN, A))
+    expect(fieldsUrl(ORIGIN, viewerCombo(A), DEFAULT_CHOICE)).toBe(viewerUrl(ORIGIN, A, DEFAULT_CHOICE))
     expect(fieldsLoad(viewerCombo(A), choice)).toEqual(viewerLoad(A, choice))
   })
 })

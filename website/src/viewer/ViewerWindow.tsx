@@ -362,6 +362,12 @@ function lookFields(next: ViewTarget, from: ViewTarget): Record<string, string> 
   return look
 }
 
+/** Whether a target is a combo, which has an agent of its own (or null), not a playground pair. */
+const isCombo = (target: ViewTarget): target is ViewTarget & { agent: number | null } => target.agent !== undefined
+/** The agent of a combo's open window: the last drawn, else the combo's own. */
+const windowAgent = (target: { agent: number | null }, active: ActiveView) =>
+  active.agent === undefined ? target.agent : active.agent
+
 const WEAR_TEXT = 'Loading the wear…'
 const PATTERN_TEXT = 'Loading the pattern…'
 
@@ -438,8 +444,12 @@ export function WindowBody({
   ref,
 }: BodyProps) {
   const [state, dispatch] = useViewerState()
-  // The attempt opens with its target and the visit's choice; later changes go by message.
-  const [opened] = useState<Request>(() => ({ target, choice: state.choice }))
+  // The attempt opens with its target, the visit's map and the window's agent: a combo's own until
+  // another is drawn; the playground's is the visit's. Later changes go by message.
+  const [opened] = useState<Request>(() => ({
+    target,
+    choice: isCombo(target) ? { ...state.choice, agent: windowAgent(target, active) } : state.choice,
+  }))
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null)
   const [actions, setActions] = useState<Action[] | null>(null)
   const [drawn, setDrawn] = useState<Request>(opened)
@@ -545,7 +555,13 @@ export function WindowBody({
       if (phase === 'loaded' && pending && !prefersReducedMotion()) {
         setLeaving({ target: now.target, text: pendingText, progress: changeProgress })
       }
-      if (!sameChoice(now.choice, state.choice)) dispatch({ type: 'choose', choice: now.choice })
+      const { map, agent } = now.choice
+      if (!isCombo(now.target)) {
+        if (!sameChoice(now.choice, state.choice)) dispatch({ type: 'choose', choice: now.choice })
+      } else {
+        if (map !== state.choice.map) dispatch({ type: 'choose', choice: { ...state.choice, map } })
+        if (agent !== windowAgent(now.target, active)) dispatch({ type: 'agent', comboId, agent })
+      }
       if (phase === 'loading') {
         dispatch({ type: 'loaded', ...at })
         if (!prefersReducedMotion() && !covered) setFading(true)
@@ -559,10 +575,19 @@ export function WindowBody({
       const unavailable = unavailableText(code)
       const field = code === 'unknown-agent' ? 'agent' : 'map'
       if (unavailable && asked.choice[field] !== null) {
-        // The visitor's agent or map is refused: draw the default instead, and forget it.
-        const fallback = { ...asked, choice: { ...asked.choice, [field]: null } }
-        dispatch({ type: 'choose', choice: { ...state.choice, [field]: null } })
-        setNotice({ text: unavailable, retry: null })
+        const own = field === 'agent' && isCombo(asked.target) ? asked.target.agent : null
+        // The combo's own agent, not a pick: draw the viewer's default, and say nothing.
+        const ownRefused = own !== null && own === asked.choice.agent && !active.ownRefused
+        // A refused pick goes back to the combo's agent, else, as a refused map, to the default.
+        const instead = ownRefused || active.ownRefused ? null : own
+        const fallback = { ...asked, choice: { ...asked.choice, [field]: instead } }
+        if (ownRefused) dispatch({ type: 'agent', comboId, agent: null, ownRefused: true })
+        else {
+          if (field === 'map' || !isCombo(asked.target)) {
+            dispatch({ type: 'choose', choice: { ...state.choice, [field]: null } })
+          }
+          setNotice({ text: unavailable, retry: null })
+        }
         if (phase === 'loaded') setPending(fallback)
         return load(fallback)
       }
