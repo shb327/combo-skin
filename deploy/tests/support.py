@@ -543,7 +543,7 @@ class FakeHttp:
             return Response(200, body, {"content-type": kind})
         if url.startswith("https://api.cloudflare.com/"):
             return self.world.pages_get(url)
-        if url == INBOX_URL:
+        if url in (INBOX_URL, "https://combo.skin/api/counts"):
             return json_response({"error": "not_authenticated"}, 401)
         if url == "https://combo.skin/":
             return Response(200, b"<!doctype html>", {"content-type": "text/html"})

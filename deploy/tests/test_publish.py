@@ -144,6 +144,7 @@ def test_the_production_settings_reach_the_build_as_its_environment(ready: World
     build = next(call for call in ready.calls("npm") if call["argv"] == ["run", "build"])
     assert build["env"]["VITE_IMAGE_BASE_URL"] == "https://img.combo.skin"
     assert build["env"]["VITE_VIEWER_ORIGIN"] == "https://view.combo.skin"
+    assert build["env"]["VITE_SITE_ORIGIN"] == "https://combo.skin"
     assert not {"CLOUDFLARE_API_TOKEN", "AWS_ACCESS_KEY_ID", "VITE_API_BASE_URL"} & set(
         build["env"]
     )

@@ -43,6 +43,8 @@ def build_env(settings: SiteOrigins) -> dict[str, str]:
         {
             "VITE_IMAGE_BASE_URL": settings.image_base_url,
             "VITE_VIEWER_ORIGIN": settings.viewer_origin,
+            # Where the site counts its use: at no other address, a preview's included.
+            "VITE_SITE_ORIGIN": settings.site_origin,
         }
     )
 

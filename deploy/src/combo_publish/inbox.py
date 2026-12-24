@@ -1,6 +1,7 @@
 """`inbox`: deploys the Worker that takes what visitors send from the site's forms, and checks
 that it answers at the site's address and knows every form (specs 038 and 039). A publish and a
-merge deploy run the same check, so no form goes live without it."""
+merge deploy run the same check, so no form goes live without it. It also says whether the Worker
+counts how the site is used (spec 041), which stops nothing: a lost count breaks no promise."""
 
 import json
 import re
@@ -22,6 +23,7 @@ FOLDER = Path("deploy") / "inbox"
 CONFIG = "wrangler.json"
 PARTS = ("src", "migrations")
 ROUTE = "/api/submissions"
+COUNTS = "/api/counts"
 # The site's forms by their kind, and what the Worker takes from each.
 FORMS = {"bug": "bug reports", "combo": "combos"}
 UUID = re.compile(r"^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
@@ -117,6 +119,7 @@ def run(deps: Deps, *, dry_run: bool, check_only: bool) -> None:
         check(deps.http, settings.site_origin, deps.sleep)
         _check_home(deps.http, settings.site_origin)
         out.print(f"{_answers(settings.site_origin)} The home page loads.")
+        out.print(_counts(deps.http, settings.site_origin, deps.sleep))
         return
     token = None if dry_run else deps.secret(settings.token_service)
     with deps.workdir() as work:
@@ -144,10 +147,25 @@ def run(deps: Deps, *, dry_run: bool, check_only: bool) -> None:
         out.print(NEXT)
         return
     out.print(_answers(settings.site_origin))
+    out.print(_counts(deps.http, settings.site_origin, deps.sleep))
 
 
 def _answers(site_origin: str) -> str:
     return f"The inbox answers at {site_origin}/api/ and takes {' and '.join(FORMS.values())}."
+
+
+def _counts(http: Http, site_origin: str, sleep: Callable[[float], None]) -> str:
+    """Whether the Worker counts how the site is used."""
+    for left in reversed(range(TRIES)):
+        try:
+            # Without the token, only a Worker that knows the route asks for it.
+            if _error(http.get(f"{site_origin}{COUNTS}")) == "not_authenticated":
+                return "It counts how the site is used."
+        except HttpError:
+            pass
+        if left:
+            sleep(WAIT_S)
+    return "It doesn't count how the site is used yet."
 
 
 class NoInbox(CommandError):
