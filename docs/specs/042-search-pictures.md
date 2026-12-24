@@ -1,6 +1,6 @@
 # 042: Pictures in the search
 
-**Status:** Implemented
+**Status:** Audited
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -141,4 +141,35 @@ No deviations from the requirements. One addition: a finish wider than the whole
 
 ## Audit
 
-Filled in by the audit: one line per acceptance criterion (pass or fail, with evidence), the results of lint, tests, build and the secret scan, and a verdict of Pass, Pass with follow-ups, or Fail.
+**Date:** 2026-12-24 · **Branch:** 042-search-pictures · **Commit:** 970008f
+**Verdict:** Pass with follow-ups
+
+| # | Criterion | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Picture, full name and combos in each result | Pass | `Search.test.tsx:50`, `:86`, `npm test` |
+| 2 | An empty second line while loading and after a failure; rows 56 px in all four cases | Pass | `Search.test.tsx:60`; Chrome: every row 56 px with counts, without combos, loading and failed, and with both pictures failing |
+| 3 | Our copy, the game's as fallback, lazy, no referrer, empty `alt`; the accessible name | Pass | `Search.test.tsx:86`, `:98`; Chrome: six pictures from the fallback with our copies blocked, and the name "M9 Bayonet \| Vanilla 23 combos" |
+| 4 | Only the pictures shown are requested, each once | Pass | Chrome, desktop and phone: six on opening, then only new results' pictures, none twice |
+| 5 | All 670 names uncut on one line at 768, 1280, 1440 and 1920 px, no sideways scroll | Pass | Chrome: 670 measured at each width, none cut |
+| 6 | No second line at 390 and 320 px; every finish uncut at 390 px | Pass | Chrome: every name line 20 px tall; at 390 px 37 names cut, no finish |
+| 7 | Every result reachable at 844 × 390 px | Pass | Chrome: the last result ends inside the screen once scrolled, at 844 × 320 px too |
+| 8 | The search behaves as before | Pass | `Search.test.tsx`, `website/src/usage/pages.test.tsx`; Chrome: Tab, Enter and Escape |
+| 9 | Agent picture sizes; button heights | Pass | `ViewerControls.test.tsx:301`, `:310`; Chrome: 40 px in the list, 28 px in a 36 px button, 24 px in a 44 px one on a phone |
+| 10 | The agent list in the 3D window and the playground | Pass | Chrome at 1440 and 390 px: listed, searched and chosen by keyboard in both, no console errors |
+| 11 | Spec 019's note and the README | Pass | `docs/specs/019-cleanup.md`, R11; `website/README.md`, Search, and Map and agent |
+| 12 | The commands, no data change, the secret scan | Pass | The table below; `git diff` has no file in `website/src/data/` |
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Generated types | `npm run api:types:check` | Pass |
+| Lint | `npm run lint` | Pass |
+| Tests | `npm test`: 734 passed | Pass |
+| Build | `npm run build` | Pass |
+| Secret scan | gitleaks, on the branch's commits and its files | Pass |
+| Public exposure | manual review | Pass |
+| Design conformance | manual review | Pass |
+
+**Findings**
+- (follow-up) At 320 px wide, the 40 longest finishes lose their last characters, so a knife's Gamma Doppler phases read alike there. From 360 px every finish is whole.
+- (follow-up) "chooses gloves and a knife in the window" in `SubmitCombo.test.tsx`, which this branch doesn't touch, failed once while seven browsers ran beside the tests. The whole suite passed when run on its own.
+- (follow-up) The checks used a copy of the packages already installed from the same lockfile, not a fresh `npm ci`.
