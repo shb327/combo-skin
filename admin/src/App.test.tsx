@@ -329,8 +329,8 @@ describe('shell', () => {
 
     const nav = screen.getByRole('navigation')
     const links = within(nav).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'By gloves', 'By knife', 'Screenshots', 'Suggestions', 'Reports'])
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/gloves', '/knives', '/screenshots', '/suggestions', '/reports'])
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'By gloves', 'By knife', 'Screenshots', 'Suggestions', 'Reports', 'Stats'])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/gloves', '/knives', '/screenshots', '/suggestions', '/reports', '/stats'])
     expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
 
     const main = screen.getByRole('main')

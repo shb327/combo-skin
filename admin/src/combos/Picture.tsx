@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { catalogPictureUrl } from '../api/pictures'
 
 const SIZES = {
+  row: 'h-9 w-10 rounded bg-white/5',
   sm: 'h-10 w-10',
   md: 'h-16 w-16',
   lg: 'h-28 w-28',

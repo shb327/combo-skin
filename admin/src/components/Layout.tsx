@@ -17,6 +17,7 @@ const SECTIONS = [
   { to: '/screenshots', label: 'Screenshots', end: false },
   { to: '/suggestions', label: 'Suggestions', end: false },
   { to: '/reports', label: 'Reports', end: false },
+  { to: '/stats', label: 'Stats', end: false },
 ]
 
 export function Layout() {
