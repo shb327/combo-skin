@@ -102,12 +102,15 @@ def test_doppler_with_unknown_phase() -> None:
         "https://images.example.com/karambit.png",
         "http://community.akamai.steamstatic.com/economy/image/abc",
         "https://steamstatic.com.example.com/economy/image/abc",
+        "https://cdn.steamstatic.com/economy/image/abc",
+        "https://community.akamai.steamstatic.com:8443/economy/image/abc",
     ],
 )
 def test_image_url_must_be_https_on_steam_cdn(url: str) -> None:
     fails(
         replace_finish(SNAPSHOT, "karambit", 38, image_url=url),
-        "Karambit | Fade (507:38): image URL is not HTTPS on a .steamstatic.com host",
+        "Karambit | Fade (507:38): image URL is not HTTPS on the game's image host, "
+        "community.akamai.steamstatic.com",
     )
 
 
@@ -186,8 +189,8 @@ def test_agent_team() -> None:
 def test_agent_image_host(url: str) -> None:
     fails(
         replace_agent(SNAPSHOT, 5404, image_url=url),
-        "Lt. Commander Ricksaw | NSWC SEAL (5404): image URL is not HTTPS on a "
-        ".steamstatic.com host",
+        "Lt. Commander Ricksaw | NSWC SEAL (5404): image URL is not HTTPS on the game's image "
+        "host, community.akamai.steamstatic.com",
     )
 
 
