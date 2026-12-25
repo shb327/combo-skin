@@ -190,3 +190,19 @@ def test_an_older_deployment_without_a_date_is_named(world: World) -> None:
     result = world.run("status")
     assert result.code == 1
     assert result.err.strip() == bad_date("dep2", BAD_DATES[1][1])
+
+
+@pytest.mark.parametrize("name", ["state_dir", "backup_dir"])
+def test_folders_inside_the_repository_are_refused(world: World, name: str) -> None:
+    settings = world.settings_path.read_text()
+    inside = world.repo / "kept"
+    world.settings_path.write_text(
+        "\n".join(
+            f'{name} = "{inside}"' if line.startswith(f"{name} =") else line
+            for line in settings.splitlines()
+        )
+    )
+    result = world.run("status")
+    assert result.code == 1
+    assert f"{name} must be outside the repository" in result.err
+    assert not inside.exists()

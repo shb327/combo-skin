@@ -328,6 +328,11 @@ if args[:2] == ["pages", "deploy"]:
     number = len(list((ROOT / "deployments").glob("*"))) + 1
     deployment = f"dep{number}"
     shutil.copytree(args[2], ROOT / "deployments" / deployment)
+    # The publish's work folder as it is now, before the publish deletes it, for the tests that
+    # look for credentials in it.
+    workdirs = ROOT / "workdirs"
+    seen = len(list(workdirs.iterdir())) if workdirs.exists() else 0
+    shutil.copytree(Path(os.environ["HOME"]).parent, workdirs / str(seen + 1))
     (ROOT / "meta").mkdir(exist_ok=True)
     (ROOT / "meta" / f"{deployment}.json").write_text(json.dumps({
         "number": number, "branch": branch,

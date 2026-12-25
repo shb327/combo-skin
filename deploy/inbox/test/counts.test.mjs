@@ -241,3 +241,40 @@ test('only totals are stored, and nothing is logged', async () => {
   const logs = inbox.logs()
   for (const secret of ['mark', '203.0.113', COMBO, TOKEN]) assert.ok(!logs.includes(secret), secret)
 })
+
+test('without a token of its own, counting and collecting are unavailable', async () => {
+  const bare = await startInbox({ token: '' })
+  try {
+    const page = { Origin: 'https://example.com', 'Content-Type': 'application/json', 'User-Agent': 'TestBrowser/1.0' }
+    for (const answer of [
+      await bare.call('/api/counts', { method: 'POST', headers: page, body: JSON.stringify({ events: EVERY }) }),
+      await bare.call('/api/counts', { headers: auth }),
+      await bare.call(`/api/counts/${ago(3)}`, { headers: auth }),
+      await bare.call('/api/counts/remove', { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify({ day: ago(3) }) }),
+    ]) {
+      assert.deepEqual([answer.status, answer.json], [503, { error: 'unavailable' }])
+    }
+    assert.equal((await bare.sql('SELECT COUNT(*) AS n FROM counts')).results[0].n, 0)
+  } finally {
+    await bare.close()
+  }
+})
+
+test('without its tables, counting is unavailable and the forms go on', async () => {
+  // A Worker deployed before its counts tables were made.
+  const older = await startInbox({ migrate: 2 })
+  try {
+    const page = { Origin: 'https://example.com', 'Content-Type': 'application/json', 'User-Agent': 'TestBrowser/1.0' }
+    for (const answer of [
+      await older.call('/api/counts', { method: 'POST', headers: page, body: JSON.stringify({ events: EVERY }) }),
+      await older.call('/api/counts', { headers: auth }),
+      await older.call(`/api/counts/${ago(3)}`, { headers: auth }),
+    ]) {
+      assert.deepEqual([answer.status, answer.json], [503, { error: 'unavailable' }])
+    }
+    assert.equal((await older.post(report())).status, 201)
+    assert.equal((await older.post(combo(), { path: '/api/submissions/combo' })).status, 201)
+  } finally {
+    await older.close()
+  }
+})

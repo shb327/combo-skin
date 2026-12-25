@@ -350,7 +350,10 @@ def test_no_credential_appears_anywhere(ready: World) -> None:
     result = ready.run("publish")
     assert preview.code == 0 and result.code == 0, result.err
     places = [preview.out, preview.err, result.out, result.err]
-    for folder in (ready.settings.state_dir, ready.root / "deployments", ready.temp):
+    # The work folder is gone by now, so it is checked as the fake wrangler saw it.
+    workdirs = ready.root / "workdirs"
+    assert any(path.is_file() for path in workdirs.rglob("*"))
+    for folder in (ready.settings.state_dir, ready.root / "deployments", workdirs, ready.temp):
         places += [path.read_text(errors="replace") for path in folder.rglob("*") if path.is_file()]
     places += [json.dumps(call["argv"]) for call in ready.calls("wrangler")]
     places += [json.dumps(call) for call in ready.calls("npm")]

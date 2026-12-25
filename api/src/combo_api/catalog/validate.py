@@ -3,6 +3,7 @@
 from collections import Counter
 from urllib.parse import urlsplit
 
+from combo_api.catalog.images import GAME_IMAGE_HOST
 from combo_api.catalog.slugs import SLUG_PATTERN
 from combo_api.catalog.snapshot import (
     Agent,
@@ -18,7 +19,6 @@ KNOWN_PHASES = frozenset(
     {"Phase 1", "Phase 2", "Phase 3", "Phase 4", "Ruby", "Sapphire", "Black Pearl", "Emerald"}
 )
 PHASED_FINISHES = frozenset({"Doppler", "Gamma Doppler"})
-IMAGE_HOST_SUFFIX = ".steamstatic.com"
 TEAMS = frozenset({"ct", "t"})
 
 
@@ -34,8 +34,9 @@ def duplicates(values: list[str] | list[int]) -> list[str]:
 
 def image_problem(name: str, image_url: str) -> list[str]:
     url = urlsplit(image_url)
-    if url.scheme != "https" or not (url.hostname or "").endswith(IMAGE_HOST_SUFFIX):
-        return [f"{name}: image URL is not HTTPS on a {IMAGE_HOST_SUFFIX} host"]
+    # Exactly the host `copy-images` downloads from, so a snapshot can't name a picture it refuses.
+    if url.scheme != "https" or url.netloc != GAME_IMAGE_HOST:
+        return [f"{name}: image URL is not HTTPS on the game's image host, {GAME_IMAGE_HOST}"]
     return []
 
 

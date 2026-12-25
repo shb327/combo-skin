@@ -67,7 +67,7 @@ The state folder (`state_dir`, outside the repository) holds `state.json` (the l
 
 ## Settings
 
-Copy [`publish.example.toml`](publish.example.toml) to `deploy/publish.toml` (gitignored) and fill it in. It names the account, the Pages project, the two buckets, the site, image and viewer origins, the local API and bucket, the state and backup folders, the Compose project and the Keychain service names. None of them is a secret. `local_image_base_url` must be the API's `IMAGE_BASE_URL`.
+Copy [`publish.example.toml`](publish.example.toml) to `deploy/publish.toml` (gitignored) and fill it in. It names the account, the Pages project, the two buckets, the site, image and viewer origins, the local API and bucket, the state and backup folders, the Compose project and the Keychain service names. None of them is a secret. `local_image_base_url` must be the API's `IMAGE_BASE_URL`. The state and backup folders must be outside the repository, so their files can never be committed: a command stops if one is inside.
 
 ## Credentials
 

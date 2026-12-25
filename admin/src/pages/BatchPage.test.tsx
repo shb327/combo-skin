@@ -669,6 +669,31 @@ describe('a special pattern for the batch', () => {
     ).toBeInTheDocument()
   })
 
+  it('stops saying the knives were moved to the end once one is moved away', async () => {
+    const { user } = renderApp(CASE, new FakeApi().withSession())
+    await pickForBatch(user, 'Gold Gem')
+    await user.selectOptions(screen.getByLabelText('Position of Butterfly Knife'), '1')
+    expect(names()).toEqual(['Butterfly Knife', 'Karambit', 'M9 Bayonet'])
+    expect(everyKnife()).toHaveTextContent(
+      '1 knife with no Gold Gem unticked: Butterfly Knife. Tick one to include it with any pattern.',
+    )
+    expect(everyKnife()).not.toHaveTextContent('moved to the end')
+  })
+
+  it('keeps the order the group made when the page is left and opened again', async () => {
+    const { user } = renderApp(CASE, new FakeApi().withSession())
+    await user.selectOptions(await screen.findByLabelText('Position of M9 Bayonet'), '1')
+    await pickForBatch(user, 'Test Pattern')
+    expect(names()).toEqual(['Karambit', 'M9 Bayonet', 'Butterfly Knife'])
+    await user.click(screen.getByRole('link', { name: 'Back' }))
+    await waitFor(() => expect(where()).not.toBe(CASE))
+    window.history.back()
+    await waitFor(() => expect(where()).toBe(CASE))
+    await waitFor(() => expect(names()).toEqual(['Karambit', 'M9 Bayonet', 'Butterfly Knife']))
+    expect(screen.getByRole('checkbox', { name: 'Include M9 Bayonet' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Include Butterfly Knife' })).not.toBeChecked()
+  })
+
   it('changes no rating when it moves knives', async () => {
     const { user } = renderApp(CASE, new FakeApi().withSession())
     await pickForBatch(user, 'Gold Gem')

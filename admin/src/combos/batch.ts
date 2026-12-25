@@ -230,7 +230,10 @@ export function untickedNote(rows: Row[], text: BatchText): string | null {
   const shown = untickedByGroup(rows)
   if (!group || !shown.length) return null
   const names = shown.map((row) => row.candidate.knife.type_name).join(', ')
-  return `${knives(shown.length)} with no ${group.name} unticked and moved to the end: ${names}. Tick one to include it with any pattern.`
+  // Only while they are still there: a knife moved by hand afterwards isn't at the end.
+  const atEnd = rows.slice(-shown.length).every((row) => shown.includes(row))
+  const where = atEnd ? ' and moved to the end' : ''
+  return `${knives(shown.length)} with no ${group.name} unticked${where}: ${names}. Tick one to include it with any pattern.`
 }
 
 export interface BatchCheck {
