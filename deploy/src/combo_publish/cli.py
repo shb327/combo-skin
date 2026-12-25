@@ -3,6 +3,7 @@
 import argparse
 import sys
 import time
+import traceback
 from collections.abc import Sequence
 from datetime import date, datetime
 from pathlib import Path
@@ -123,13 +124,20 @@ def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
             case "inbox":
                 inbox.run(deps, dry_run=args.dry_run, check_only=args.check)
     except STOPS as error:
-        deps.console.error(
-            f"{deps.now().isoformat(timespec='seconds')} {error}"
-            if args.command == "backup"
-            else str(error)
-        )
+        deps.console.error(_stamped(args, deps, str(error)))
+        return 1
+    except Exception:
+        # Anything unforeseen: the whole traceback, but with every credential taken out.
+        deps.console.error(_stamped(args, deps, "Unexpected error:\n" + traceback.format_exc()))
         return 1
     return 0
+
+
+def _stamped(args: argparse.Namespace, deps: Deps, text: str) -> str:
+    """The backup runs unattended, so its log needs the time."""
+    return (
+        f"{deps.now().isoformat(timespec='seconds')} {text}" if args.command == "backup" else text
+    )
 
 
 def _deploy_code(args: argparse.Namespace, deps: Deps) -> int:

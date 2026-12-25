@@ -15,7 +15,7 @@ from combo_publish.console import Console
 from combo_publish.http import Http, HttpError
 from combo_publish.keychain import Keychain, R2Credentials, r2_credentials
 from combo_publish.proc import Tools
-from combo_publish.settings import Settings, load
+from combo_publish.settings import Settings, SettingsError, load
 
 
 class CommandError(Exception):
@@ -41,7 +41,13 @@ class Deps:
     environ: Mapping[str, str] = field(default_factory=lambda: dict(os.environ))
 
     def settings(self) -> Settings:
-        return load(self.settings_path)
+        found = load(self.settings_path)
+        repo = self.repo.resolve()
+        for name in ("state_dir", "backup_dir"):
+            if getattr(found, name).resolve().is_relative_to(repo):
+                # What they hold (state, database dumps) must never be committed.
+                raise SettingsError(f"{name} must be outside the repository")
+        return found
 
     def secret(self, service: str) -> str:
         return self.console.secret(self.keychain.read(service))

@@ -3,6 +3,8 @@
 import stat
 from datetime import datetime, timedelta
 
+import pytest
+
 from combo_publish.backup import remote_keep
 from tests.support import BACKUP_KEY, BACKUP_SECRET, FakeBucket, World
 
@@ -112,3 +114,22 @@ def test_remote_keep_takes_the_first_dump_of_each_of_12_months() -> None:
         for year, month in [(2025, 12), *((2026, m) for m in range(1, 11))]
     }
     assert keep == set(keys[-30:]) | firsts
+
+
+def test_an_unexpected_error_is_logged_with_the_time_and_without_credentials(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError(f"the bucket refused {BACKUP_KEY} and {BACKUP_SECRET}")
+
+    # Old dumps in the bucket, so the run goes on to delete some once the new one is uploaded.
+    world.buckets.buckets["backups-test"] = bucket = FakeBucket()
+    for day in range(1, 400, 3):
+        name = stamp(world.now - timedelta(days=day))
+        bucket.put(f"db/{name}", b"PGDMP old", "application/octet-stream", None)
+    monkeypatch.setattr(bucket, "delete", broken)
+    result = world.run("backup")
+    assert result.code == 1
+    assert result.err.startswith("2026-11-22T03:00:00 Unexpected error:")
+    assert "RuntimeError" in result.err
+    assert BACKUP_KEY not in result.err and BACKUP_SECRET not in result.err
