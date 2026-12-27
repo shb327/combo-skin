@@ -39,10 +39,9 @@ describe('needsDataWarning', () => {
     expect(needsDataWarning()).toBe(false)
   })
 
-  it('is true on a narrow or touch screen', () => {
-    const matchMedia = stubMatchMedia(true)
-    expect(needsDataWarning()).toBe(true)
-    expect(matchMedia).toHaveBeenCalledWith('(max-width: 767px), (pointer: coarse)')
+  it('is false on a narrow or touch screen', () => {
+    stubMatchMedia(true)
+    expect(needsDataWarning()).toBe(false)
   })
 
   it('is true when the browser asks to save data', () => {

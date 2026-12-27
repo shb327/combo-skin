@@ -1,6 +1,6 @@
 /** The home page's second section: the playground's teaser, whose button loads the 3D view on the
- * starting pair. Nothing of the view loads before the click (or, on a phone, before "Load 3D
- * view"). Until the view's first frame, the teaser stays, with the loader, the download warning
+ * starting pair. Nothing of the view loads before the click (or, when saving data, before
+ * "Load 3D view"). Until the view's first frame, the teaser stays, with the loader, the download warning
  * or a first-load failure in the button's place; the view loads under it in the same box, out of
  * reach, and takes the box at its first frame, so its iframe never moves in the page (moving one
  * reloads it). Close brings the teaser back. */
