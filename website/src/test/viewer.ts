@@ -19,9 +19,56 @@ export function stubWebGL2() {
 /** `matchMedia` answering every query with `matches`, or each query as `matches` says. */
 export function stubMatchMedia(matches: boolean | ((query: string) => boolean)) {
   const answer = typeof matches === 'function' ? matches : () => matches
-  const matchMedia = vi.fn((query: string) => ({ matches: answer(query), media: query }) as MediaQueryList)
+  const matchMedia = vi.fn((query: string) => ({
+    matches: answer(query),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }) as unknown as MediaQueryList)
   vi.stubGlobal('matchMedia', matchMedia)
   return matchMedia
+}
+
+/** A screen of this size, touch-first or with a mouse, answering the media queries the site asks.
+ * The answer resizes or turns it, telling whoever listens. */
+export function stubScreen(width: number, height: number, { touch }: { touch: boolean }) {
+  const screen = { width, height }
+  const listeners = new Set<() => void>()
+  const feature = (text: string) => {
+    const [, name, value] = /^\(([a-z-]+): ([a-z0-9-]+)\)$/.exec(text.trim()) ?? []
+    switch (name) {
+      case 'hover':
+        return (value === 'none') === touch
+      case 'pointer':
+        return (value === 'coarse') === touch
+      case 'orientation':
+        return (value === 'portrait') === screen.height >= screen.width
+      case 'max-width':
+        return screen.width <= parseInt(value)
+      case 'min-width':
+        return screen.width >= parseInt(value)
+      case 'max-height':
+        return screen.height <= parseInt(value)
+      case 'min-height':
+        return screen.height >= parseInt(value)
+      default:
+        return false
+    }
+  }
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    media: query,
+    get matches() {
+      return query.split(',').some((part) => part.split(' and ').every(feature))
+    },
+    addEventListener: (_: 'change', listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: 'change', listener: () => void) => listeners.delete(listener),
+  }))
+  return (nextWidth: number, nextHeight: number) =>
+    act(() => {
+      screen.width = nextWidth
+      screen.height = nextHeight
+      listeners.forEach((listener) => listener())
+    })
 }
 
 /** `navigator.connection.saveData`. */
