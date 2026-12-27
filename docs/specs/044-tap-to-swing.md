@@ -1,6 +1,6 @@
 # 044: Tap to swing on touch screens
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -80,7 +80,21 @@ None.
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+No deviations. The cover is `website/src/viewer/TouchCover.tsx`, marked `[data-touch-cover]` in place of `[data-swipe-cover]`; `offersAction` moved to `features.ts`, which the window and its controls share.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `src/viewer/TouchCover.test.tsx:55` |
+| 2 | `src/viewer/TouchCover.test.tsx:64` |
+| 3 | `src/viewer/TouchCover.test.tsx:76` |
+| 4 | `src/viewer/TouchCover.test.tsx:97`, `:114` |
+| 5 | `src/viewer/TouchCover.test.tsx:124`, `:143` |
+| 6 | `src/viewer/TouchCover.test.tsx:135` |
+| 7 | `src/viewer/TouchCover.test.tsx:143`; `src/pages/Playground.test.tsx`, "lets a swipe on the view scroll the page" |
+| 8 | Checked in Chrome with touch emulation at 844x390: a tap swings, a press held inspects and goes on after the finger lifts, a swipe plays nothing |
+| 9 | Lint, `tsc -b`, 754 tests and the build pass |
+
+Not checked: a real phone, above all Safari's own long press and double tap.
 
 ## Audit
 
