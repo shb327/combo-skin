@@ -832,7 +832,9 @@ export interface paths {
         put?: never;
         /**
          * Release Job
-         * @description Give a claim back without counting an attempt.
+         * @description Give a claim back without counting an attempt. `slept` (the worker's machine slept during
+         *     the job) is accepted for an expired claim too, until the combo is claimed again: an attempt
+         *     counted for that lease is taken back.
          */
         post: operations["release_job"];
         delete?: never;
@@ -1644,7 +1646,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "shutting_down" | "gpu_unavailable";
+            reason: "shutting_down" | "gpu_unavailable" | "slept";
         };
         /** ReportChange */
         ReportChange: {

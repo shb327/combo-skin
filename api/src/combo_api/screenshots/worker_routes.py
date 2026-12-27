@@ -70,5 +70,7 @@ async def fail_job(job_id: JobId, report: FailReport, worker: WorkerDep, db: Ses
 
 @router.post("/jobs/{job_id}/release", status_code=status.HTTP_204_NO_CONTENT, responses=JOB_ERRORS)
 async def release_job(job_id: JobId, release: Release, worker: WorkerDep, db: Session) -> None:
-    """Give a claim back without counting an attempt."""
+    """Give a claim back without counting an attempt. `slept` (the worker's machine slept during
+    the job) is accepted for an expired claim too, until the combo is claimed again: an attempt
+    counted for that lease is taken back."""
     await queue.release(db, worker, job_id, release.reason, clock.now())

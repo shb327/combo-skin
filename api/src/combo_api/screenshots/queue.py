@@ -3,7 +3,8 @@
 A combo is due when `inputs.due` holds. A claim gives one worker one due combo for
 `LEASE`; a failure report or an expired lease counts an attempt and makes the combo wait;
 after `MAX_ATTEMPTS` for the same render inputs it is failed until they change or an admin
-asks for a new screenshot.
+asks for a new screenshot. A worker whose machine slept during the job releases it as `slept`,
+which also takes back the attempt its expired lease was counted as.
 """
 
 import logging
@@ -75,6 +76,20 @@ def close(job: ScreenshotJob) -> None:
     job.claimed_inputs = None
 
 
+def take_back(job: ScreenshotJob) -> bool:
+    """Undo the attempt counted when this claim's lease ran out, once; False when the claim
+    ended in any other way. The reason of an earlier attempt that still counts is not kept."""
+    if job.claimed_inputs is None or job.last_reason != "lease_expired":
+        return False
+    job.attempts -= 1
+    if job.attempts == 0:
+        job.attempt_inputs = None
+    job.last_reason = None
+    job.next_attempt_at = None
+    close(job)
+    return True
+
+
 async def expire(db: AsyncSession, now: datetime) -> None:
     """Count every lease that ran out as a failed attempt (`lease_expired`). Rows another
     transaction holds are left for the next call."""
@@ -89,6 +104,8 @@ async def expire(db: AsyncSession, now: datetime) -> None:
     ).all()
     for job, combo_id, worker in rows:
         count_attempt(job, "lease_expired", job.lease_expires_at or now)
+        # Kept until the next claim: it marks the attempt as one `take_back` may undo.
+        job.claimed_inputs = job.attempt_inputs
         logger.info("lease expired worker=%s combo=%s job=%s", worker, combo_id, job.job_id)
     await db.commit()
 
@@ -216,11 +233,11 @@ async def job_out(
     )
 
 
-async def live_job(
-    db: AsyncSession, worker: CurrentWorker, job_id: str, now: datetime
+async def own_job(
+    db: AsyncSession, worker: CurrentWorker, job_id: str
 ) -> tuple[ScreenshotJob, str]:
-    """The worker's job with this id, locked, and its combo's public id; 404 for an unknown
-    job or another worker's, 409 when the claim has expired or was closed."""
+    """The worker's job with this id, locked, and its combo's public id, whether or not the
+    claim is live; 404 for an unknown job or another worker's."""
     await still_active(db, worker)
     found = (
         await db.execute(
@@ -232,7 +249,14 @@ async def live_job(
     ).first()
     if found is None or found[0].worker_id != worker.id:
         raise refuse(status.HTTP_404_NOT_FOUND, "job_not_found")
-    job, public_id = found
+    return found[0], found[1]
+
+
+async def live_job(
+    db: AsyncSession, worker: CurrentWorker, job_id: str, now: datetime
+) -> tuple[ScreenshotJob, str]:
+    """`own_job`, with 409 when the claim has expired or was closed."""
+    job, public_id = await own_job(db, worker, job_id)
     if job.lease_expires_at is None or job.lease_expires_at <= now:
         raise refuse(status.HTTP_409_CONFLICT, "claim_expired")
     return job, public_id
@@ -262,9 +286,17 @@ async def fail(
 async def release(
     db: AsyncSession, worker: CurrentWorker, job_id: str, reason: str, now: datetime
 ) -> None:
-    """Free the combo at once, without counting an attempt."""
-    job, public_id = await live_job(db, worker, job_id, now)
-    close(job)
+    """Free the combo at once, without counting an attempt. `slept` is accepted after the lease
+    ran out too, and takes back the attempt if that was already counted."""
+    if reason == "slept":
+        job, public_id = await own_job(db, worker, job_id)
+        if job.lease_expires_at is not None:
+            close(job)
+        elif not take_back(job):
+            raise refuse(status.HTTP_409_CONFLICT, "claim_expired")
+    else:
+        job, public_id = await live_job(db, worker, job_id, now)
+        close(job)
     await db.commit()
     logger.info(
         "job released worker=%s combo=%s job=%s reason=%s", worker.name, public_id, job_id, reason

@@ -12,7 +12,8 @@ from combo_api.screenshots.models import NAME_MAX
 
 State = Literal["none", "waiting", "done", "failed"]
 FailReason = Literal["render_failed", "asset_missing", "timeout"]
-ReleaseReason = Literal["shutting_down", "gpu_unavailable"]
+# `slept`: the worker's machine went to sleep during the job, or its lease had run out in a sleep.
+ReleaseReason = Literal["shutting_down", "gpu_unavailable", "slept"]
 # Every reason an attempt can fail with: a worker's report, an expired lease, or a new claim by
 # the same worker before it answered.
 AttemptReason = Literal["render_failed", "asset_missing", "timeout", "lease_expired", "abandoned"]
@@ -81,7 +82,8 @@ class ScreenshotState(BaseModel):
     state: State
     # A worker holds a live claim on the combo.
     rendering: bool
-    # The last failed attempt's reason, while attempts count.
+    # The last failed attempt's reason, while attempts count; null when that attempt was taken
+    # back (`slept`) and earlier ones still count.
     reason: AttemptReason | None
     attempts: int
     # When the current screenshot was stored.
