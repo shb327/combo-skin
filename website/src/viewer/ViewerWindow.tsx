@@ -10,7 +10,10 @@
  * frame, darkened, from 250 ms after it starts. Each attempt is its own iframe
  * (`ComboViewer`); a change of map or agent is a `cs3d:load` in the same iframe, over the last
  * frame. Closing (Close, Escape, Escape forwarded from inside the view, Back, leaving the page)
- * goes through `onClose`, which the host turns into the address and the visit's state. */
+ * goes through `onClose`, which the host turns into the address and the visit's state.
+ *
+ * On a phone held upright the dialog covers the loading or drawn view, and all but Close, with
+ * `RotateScreen.tsx`, until the phone is turned. */
 import {
   useEffect,
   useId,
@@ -35,8 +38,10 @@ import type { Capabilities } from './features'
 import { BAR_WIDTH, Centre, LoadingLayer } from './Loader'
 import { VIEWER_ORIGIN, failureFor, unavailableText, type Action } from './messages'
 import { fieldsLoad, fieldsUrl, type Choice } from './params'
+import { RotateScreen } from './RotateScreen'
 import { useViewerState, type ActiveView } from './state'
 import { comboTarget, type ViewTarget } from './target'
+import { useUprightPhone } from './uprightPhone'
 import { ViewerControls } from './ViewerControls'
 
 /** Called once per opening, when the combo is first drawn: a retry or a reload adds none. */
@@ -191,6 +196,25 @@ export function WindowShell<P extends object>({
     }
   }
 
+  // The download message and errors show upright too.
+  const upright = useUprightPhone()
+  const rotate = !inline && upright && (active?.phase === 'loading' || active?.phase === 'loaded')
+  // What had the focus is covered: only Close is left.
+  useLayoutEffect(() => {
+    if (rotate) closeButton.current?.focus()
+  }, [rotate])
+
+  const body = active && (
+    <Body
+      key={active.attempt}
+      {...bodyProps}
+      active={active}
+      inline={inline}
+      inspectRef={inspect}
+      listOpenRef={listOpen}
+      onClose={onClose}
+    />
+  )
   const Title = inline ? 'h3' : 'h2'
   const content = (
     <div
@@ -213,10 +237,12 @@ export function WindowShell<P extends object>({
           inline
             ? // On a phone the buttons sit over the view's corner, to leave the view more height.
               'flex items-start gap-2 max-md:gap-0 max-md:absolute max-md:top-4 max-md:right-4 max-md:z-[5] max-md:rounded-lg max-md:bg-black/60'
-            : 'flex items-start gap-2 px-3 pt-2 pb-2 roomy:p-0 short:absolute short:top-1 short:right-1 short:z-20 short:p-0'
+            : 'flex items-start gap-2 px-3 pt-2 pb-2 roomy:p-0 short:absolute short:top-1 short:right-1 short:z-20 short:p-0 ' +
+              // Close stays over the rotate screen.
+              (rotate ? 'relative z-20' : '')
         }
       >
-        <div className={`flex-1 min-w-0 flex items-center gap-2 ${inline ? 'self-center' : 'short:hidden'}`}>
+        <div className={`flex-1 min-w-0 flex items-center gap-2 ${inline ? 'self-center' : 'short:hidden'} ${rotate ? 'invisible' : ''}`}>
           {/* In the page, the name is for screen readers only: the view and the choices show it. */}
           <Title id={titleId} className={inline ? 'sr-only' : 'text-sm roomy:text-base font-semibold text-white'}>
             {name}
@@ -231,18 +257,21 @@ export function WindowShell<P extends object>({
             </span>
           )}
         </div>
-        <HeaderButtons frame={frame} closeButton={closeButton} onClose={onClose} />
+        <HeaderButtons frame={frame} closeButton={closeButton} closeOnly={rotate} onClose={onClose} />
       </div>
-      {active && (
-        <Body
-          key={active.attempt}
-          {...bodyProps}
-          active={active}
-          inline={inline}
-          inspectRef={inspect}
-          listOpenRef={listOpen}
-          onClose={onClose}
-        />
+      {inline ? (
+        body
+      ) : (
+        <>
+          {/* In the window from the start, so that the rotate screen is read out when it comes. */}
+          <div aria-live="polite" className={rotate ? 'absolute inset-0 z-10' : 'absolute'}>
+            {rotate && <RotateScreen />}
+          </div>
+          {/* Covered, the view keeps loading but nothing in it can be reached. */}
+          <div className="contents" inert={rotate}>
+            {body}
+          </div>
+        </>
       )}
     </div>
   )
@@ -284,10 +313,12 @@ export function WindowShell<P extends object>({
 function HeaderButtons({
   frame,
   closeButton,
+  closeOnly,
   onClose,
 }: {
   frame: RefObject<HTMLDivElement | null>
   closeButton: RefObject<HTMLButtonElement | null>
+  closeOnly: boolean
   onClose(): void
 }) {
   const [fullscreen, setFullscreen] = useState(false)
@@ -317,7 +348,7 @@ function HeaderButtons({
           aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
           title={fullscreen ? 'Exit full screen' : 'Full screen'}
           onClick={toggle}
-          className={HEADER_BUTTON}
+          className={`${HEADER_BUTTON} ${closeOnly ? 'invisible' : ''}`}
         >
           {fullscreen ? <Minimize2 aria-hidden className="w-4 h-4" /> : <Maximize2 aria-hidden className="w-4 h-4" />}
         </button>
