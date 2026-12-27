@@ -180,7 +180,7 @@ describe('the playground view', () => {
   it('lets a swipe on the view scroll the page, on touch-first devices only', async () => {
     await drawnPlayground()
     // Touch does nothing in the viewer, whose canvas would take the swipe: the cover takes it instead.
-    const cover = windowElement().querySelector('[data-swipe-cover]')!
+    const cover = windowElement().querySelector('[data-touch-cover]')!
     expect(cover).toHaveClass('absolute', 'inset-0', 'hidden', 'touch:block')
     expect(frame().nextElementSibling).toBe(cover)
     const css = readFileSync(resolve('src/index.css'), 'utf8')
