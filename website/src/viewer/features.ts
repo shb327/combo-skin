@@ -2,6 +2,7 @@
  * A feature is used only when the viewer lists it; version 1, or a list that is missing or not
  * a list, means none. Map names are the only text from the viewer the page shows, so they are
  * checked before they are offered. */
+import type { Action } from './messages'
 
 /** `look`: the float and seed of the combo shown change live, with `cs3d:setLook` (spec 033). */
 export type Feature = 'attack' | 'map' | 'agents' | 'input' | 'keys' | 'first-frame' | 'look'
@@ -84,4 +85,11 @@ export function readCapabilities(ready: Record<string, unknown>): Capabilities {
     agents: listed.has('agents') ? readAgents(ready.agents) : null,
     defaultAgent: isIndex(ready.defaultAgent) ? ready.defaultAgent : DEFAULT_AGENT,
   }
+}
+
+/** Whether the window offers an action: inspect unless the knife lacks it; the swings only with
+ * the viewer's `attack` feature, and only those built for the knife drawn. */
+export function offersAction(action: Action, capabilities: Capabilities | null, actions: Action[] | null): boolean {
+  if (action !== 'inspect' && !capabilities?.features.has('attack')) return false
+  return actions === null || actions.includes(action)
 }

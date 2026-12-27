@@ -6,7 +6,7 @@ import { Check, ChevronDown, Eye, Sword, Swords } from 'lucide-react'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
 import { agentChoices, agentEntry, matchesAgent, shownName, type AgentChoice } from './agents'
-import type { Capabilities, MapChoice } from './features'
+import { offersAction, type Capabilities, type MapChoice } from './features'
 import type { Action } from './messages'
 import type { Choice } from './params'
 
@@ -20,13 +20,6 @@ const BUTTON =
   'flex items-center justify-center min-h-11 roomy:min-h-9 rounded-lg bg-white/10 text-white ' +
   'hover:bg-white/20 focus-visible:bg-white/20 disabled:opacity-40 disabled:cursor-default ' +
   'cursor-pointer transition-colors'
-
-/** Whether the window offers an action: inspect unless the knife lacks it; the swings only with
- * the viewer's `attack` feature, and only those built for the knife drawn. */
-function offersAction(action: Action, capabilities: Capabilities | null, actions: Action[] | null): boolean {
-  if (action !== 'inspect' && !capabilities?.features.has('attack')) return false
-  return actions === null || actions.includes(action)
-}
 
 export function ViewerControls({
   capabilities,

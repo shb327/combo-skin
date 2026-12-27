@@ -34,13 +34,14 @@ import { LoadingBar } from '@/components/LoadingBar'
 import { scoreColor } from '@/components/score'
 import { count } from '@/usage/count'
 import { ComboViewer, type ViewerCommands, type ViewerHandlers } from './ComboViewer'
-import type { Capabilities } from './features'
+import { offersAction, type Capabilities } from './features'
 import { BAR_WIDTH, Centre, LoadingLayer } from './Loader'
 import { VIEWER_ORIGIN, failureFor, unavailableText, type Action } from './messages'
 import { fieldsLoad, fieldsUrl, type Choice } from './params'
 import { RotateScreen } from './RotateScreen'
 import { useViewerState, type ActiveView } from './state'
 import { comboTarget, type ViewTarget } from './target'
+import { TouchCover } from './TouchCover'
 import { useUprightPhone } from './uprightPhone'
 import { ViewerControls } from './ViewerControls'
 
@@ -669,6 +670,19 @@ export function WindowBody({
     },
   }
 
+  /** Whether a press on the view may play: one with a list or a picker open only closes it. */
+  const touchPlays = () => {
+    if (listOpenRef.current) {
+      // The list closes when it loses the focus, which a touch alone doesn't always take.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      return false
+    }
+    return enabled && !overlay
+  }
+  const playTouch = (action: Action) => {
+    if (enabled && offersAction(action, capabilities, actions)) viewer.current?.play(action)
+  }
+
   const pendingText = pending ? changeText(pending, drawn) : ''
   const announcement =
     phase === 'loading'
@@ -691,9 +705,7 @@ export function WindowBody({
               handlers={handlers}
             />
           )}
-          {/* In the page, a finger's swipe on the view scrolls the page: touch does nothing in the
-              viewer, but its canvas would take the swipe, even with no pointer events (Safari). */}
-          {viewing && inline && <div data-swipe-cover className="absolute inset-0 hidden touch:block" />}
+          {viewing && <TouchCover enabled={touchPlays} onPlay={playTouch} />}
           {(phase === 'warning' || phase === 'loading' || fading) && (
             <div
               data-screenshot
