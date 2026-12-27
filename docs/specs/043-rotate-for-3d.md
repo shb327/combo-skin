@@ -1,6 +1,6 @@
 # 043: Ask phones to rotate for View in 3D
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -89,7 +89,21 @@ None.
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+No deviations. The media query and its hook are in `website/src/viewer/uprightPhone.ts`, apart from the component, as the lint rules ask. `stubScreen` in `website/src/test/viewer.ts` is a screen the tests can turn.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `src/viewer/RotateScreen.test.tsx:32` |
+| 2 | `src/viewer/RotateScreen.test.tsx:47` (four devices) |
+| 3 | `src/viewer/RotateScreen.test.tsx:56` |
+| 4 | `src/viewer/RotateScreen.test.tsx:71` |
+| 5 | `src/viewer/RotateScreen.test.tsx:93`, `:104` |
+| 6 | `src/viewer/RotateScreen.test.tsx:126` |
+| 7 | `src/viewer/RotateScreen.test.tsx:113` |
+| 8 | Checked in Chrome with touch emulation at 390x844 and 844x390, turning both ways with the 3D view drawn; also a tablet at 768x1024 and a desktop at 1440x900, without the screen |
+| 9 | Lint, `tsc -b`, 746 tests and the build pass |
+
+Not checked: a real phone, with its browser bar, notch, rotation lock and screen reader.
 
 ## Audit
 
