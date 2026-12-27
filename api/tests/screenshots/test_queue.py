@@ -456,6 +456,152 @@ async def test_release_frees_the_combo_without_counting(setup: Setup) -> None:
     assert (await setup.fail(job)).status_code == 404
 
 
+async def test_slept_frees_a_live_claim_without_counting(setup: Setup) -> None:
+    combo = await create(setup.client, setup.headers, glove=MOGUL, knife=FADE)
+    job = await setup.claim()
+    assert job is not None
+    assert (await setup.release(job, "slept")).status_code == 204
+    state = await setup.state(combo["id"])
+    assert (state["attempts"], state["rendering"]) == (0, False)
+    assert await setup.claim() is not None
+
+
+async def test_slept_after_the_lease_ran_out_before_it_was_counted(setup: Setup) -> None:
+    combo = await create(setup.client, setup.headers, glove=MOGUL, knife=FADE)
+    job = await setup.claim()
+    assert job is not None
+    setup.clock.advance(minutes=16)
+    assert (await setup.release(job, "slept")).status_code == 204
+    state = await setup.state(combo["id"])
+    assert (state["state"], state["attempts"], state["reason"]) == ("none", 0, None)
+    # Due at once, and nothing is left to count.
+    again = await setup.claim()
+    assert again is not None and again["combo_id"] == combo["id"]
+    assert (await setup.state(combo["id"]))["attempts"] == 0
+
+
+async def count_expired(setup: Setup, other_token: str) -> None:
+    """Let the live claim's lease run out and be counted, by another worker's claim that finds
+    nothing due (the combo waits a minute from the expiry)."""
+    setup.clock.advance(minutes=5, seconds=1)
+    assert await claim(setup.box, other_token) is None
+
+
+async def test_slept_takes_back_the_counted_lease_once(setup: Setup) -> None:
+    combo = await create(setup.client, setup.headers, glove=MOGUL, knife=FADE)
+    _, other = await make_worker(setup.client, setup.headers, "render-box-2")
+    job = await setup.claim()
+    assert job is not None
+    await count_expired(setup, other)
+    state = await setup.state(combo["id"])
+    assert (state["attempts"], state["reason"]) == (1, "lease_expired")
+
+    assert (await setup.release(job, "slept")).status_code == 204
+    state = await setup.state(combo["id"])
+    assert (state["state"], state["attempts"], state["reason"]) == ("none", 0, None)
+    again = await setup.release(job, "slept")
+    assert again.status_code == 409
+    assert again.json() == {"detail": "claim_expired"}
+    # No wait is left either.
+    assert await setup.claim() is not None
+
+
+async def test_slept_takes_back_only_its_own_attempt(setup: Setup) -> None:
+    """Two real failures and a sleep: the combo, failed by the sleep, has its third try again."""
+    combo = await create(setup.client, setup.headers, glove=MOGUL, knife=FADE)
+    _, other = await make_worker(setup.client, setup.headers, "render-box-2")
+    for _ in range(2):
+        job = await setup.claim()
+        assert job is not None
+        assert (await setup.fail(job)).status_code == 204
+        setup.clock.advance(minutes=11)
+    job = await setup.claim()
+    assert job is not None
+    await count_expired(setup, other)
+    assert (await setup.state(combo["id"]))["state"] == "failed"
+
+    assert (await setup.release(job, "slept")).status_code == 204
+    state = await setup.state(combo["id"])
+    assert (state["state"], state["attempts"], state["reason"]) == ("none", 2, None)
+    job = await setup.claim()
+    assert job is not None
+    assert (await setup.fail(job, "timeout")).status_code == 204
+    state = await setup.state(combo["id"])
+    assert (state["state"], state["attempts"], state["reason"]) == ("failed", 3, "timeout")
+
+
+async def test_slept_never_takes_back_an_earlier_claims_attempt(setup: Setup) -> None:
+    """An expired lease that counted, then a claim given back: that claim has nothing to undo."""
+    combo = await create(setup.client, setup.headers, glove=MOGUL, knife=FADE)
+    _, other = await make_worker(setup.client, setup.headers, "render-box-2")
+    first = await setup.claim()
+    assert first is not None
+    await count_expired(setup, other)
+    setup.clock.advance(minutes=1)
+    second = await setup.claim()
+    assert second is not None
+    assert (await setup.release(first, "slept")).status_code == 404
+    for reason in ("shutting_down", "slept"):
+        response = await setup.release(second, reason)
+        assert response.status_code == (204 if reason == "shutting_down" else 409)
+    state = await setup.state(combo["id"])
+    assert (state["attempts"], state["reason"]) == (1, "lease_expired")
+
+
+async def test_slept_does_not_undo_a_failure_or_an_abandoned_claim(setup: Setup) -> None:
+    combo = await create(setup.client, setup.headers, glove=MOGUL, knife=FADE)
+    job = await setup.claim()
+    assert job is not None
+    assert (await setup.fail(job, "timeout")).status_code == 204
+    assert (await setup.release(job, "slept")).status_code == 409
+    state = await setup.state(combo["id"])
+    assert (state["attempts"], state["reason"]) == (1, "timeout")
+
+    setup.clock.advance(minutes=2)
+    job = await setup.claim()
+    assert job is not None
+    assert await setup.claim() is None
+    assert (await setup.release(job, "slept")).status_code == 409
+    state = await setup.state(combo["id"])
+    assert (state["attempts"], state["reason"]) == (2, "abandoned")
+
+
+async def test_slept_never_touches_another_workers_claim(setup: Setup) -> None:
+    combo = await create(setup.client, setup.headers, glove=MOGUL, knife=FADE)
+    _, other = await make_worker(setup.client, setup.headers, "render-box-2")
+    job = await setup.claim()
+    assert job is not None
+    # Not another worker's to give back, live or counted.
+    path = f"/worker/jobs/{job['job_id']}/release"
+    response = await setup.box.post(path, json={"reason": "slept"}, headers=bearer(other))
+    assert response.status_code == 404
+    await count_expired(setup, other)
+    response = await setup.box.post(path, json={"reason": "slept"}, headers=bearer(other))
+    assert response.status_code == 404
+    setup.clock.advance(minutes=1)
+    held = await claim(setup.box, other)
+    assert held is not None and held["combo_id"] == combo["id"]
+    late = await setup.release(job, "slept")
+    assert late.status_code == 404
+    assert late.json() == {"detail": "job_not_found"}
+    state = await setup.state(combo["id"])
+    assert (state["rendering"], state["attempts"], state["reason"]) == (True, 1, "lease_expired")
+
+
+async def test_slept_after_an_admin_asked_again_undoes_nothing(setup: Setup) -> None:
+    combo = await create(setup.client, setup.headers, glove=MOGUL, knife=FADE)
+    _, other = await make_worker(setup.client, setup.headers, "render-box-2")
+    job = await setup.claim()
+    assert job is not None
+    await count_expired(setup, other)
+    response = await setup.client.post(
+        "/admin/screenshots/request", json={"ids": [combo["id"]]}, headers=setup.headers
+    )
+    assert response.status_code == 200
+    assert (await setup.release(job, "slept")).status_code == 409
+    assert (await setup.state(combo["id"]))["attempts"] == 0
+
+
 async def test_answers_after_the_lease_or_from_another_worker(
     setup: Setup, clients: ClientFactory
 ) -> None:

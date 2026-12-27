@@ -2145,7 +2145,8 @@
           "reason": {
             "enum": [
               "shutting_down",
-              "gpu_unavailable"
+              "gpu_unavailable",
+              "slept"
             ],
             "title": "Reason",
             "type": "string"
@@ -6494,7 +6495,7 @@
     },
     "/worker/jobs/{job_id}/release": {
       "post": {
-        "description": "Give a claim back without counting an attempt.",
+        "description": "Give a claim back without counting an attempt. `slept` (the worker's machine slept during\nthe job) is accepted for an expired claim too, until the combo is claimed again: an attempt\ncounted for that lease is taken back.",
         "operationId": "release_job",
         "parameters": [
           {

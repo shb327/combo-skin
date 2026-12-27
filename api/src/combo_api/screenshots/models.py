@@ -74,7 +74,8 @@ class ScreenshotJob(Base):
 
     A claim is live while `lease_expires_at` is in the future. A closed claim keeps its
     `job_id` and worker, with no lease, until the next claim, so a late answer is told the
-    claim has expired rather than that the job is unknown.
+    claim has expired rather than that the job is unknown. `claimed_inputs` is cleared with the
+    lease, except when the lease ran out and was counted: that attempt can still be taken back.
     """
 
     __tablename__ = "screenshot_jobs"
