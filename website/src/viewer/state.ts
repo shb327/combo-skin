@@ -13,7 +13,7 @@ export interface ActiveView {
   /** Raised on every open and retry: each attempt is its own iframe. */
   attempt: number
   phase: Phase
-  /** In the warning: whether it is about the download (phones), not only a click to load (a
+  /** In the warning: whether it is about the download (saving data), not only a click to load (a
    * window opened from its address). */
   dataWarning: boolean
   progress: { loaded: number; total: number }

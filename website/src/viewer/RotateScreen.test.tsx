@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { fakeApi } from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
-import { frame, frames, stubFullscreen, stubScreen, stubWebGL2, viewer } from '@/test/viewer'
+import { frame, frames, stubDataSaver, stubFullscreen, stubScreen, stubWebGL2, viewer } from '@/test/viewer'
 import { A_NAME, inWindow, loadWindowCode, open, site, windowElement } from '@/test/window'
 
 const LINE = 'Rotate your phone to see the combo'
@@ -17,14 +17,13 @@ const closeButton = () => inWindow().getByRole('button', { name: 'Close' })
 
 beforeAll(loadWindowCode)
 
-/** A combo's window on a device, past the download message where there is one. */
+/** A combo's window on a device. */
 async function openOn(width: number, height: number, { touch }: { touch: boolean }) {
   stubWebGL2()
   stubFullscreen()
   const turn = stubScreen(width, height, { touch })
   await site()
   await open(0)
-  if (touch || width < 768) await userEvent.click(loadButton())
   return turn
 }
 
@@ -93,6 +92,7 @@ describe('the rotate screen', () => {
   it('waits for the download message', async () => {
     stubWebGL2()
     stubScreen(...UPRIGHT, { touch: true })
+    stubDataSaver(true)
     await site()
     await open(0)
     expect(shown()).toBe(false)
@@ -110,14 +110,14 @@ describe('the rotate screen', () => {
     expect(shown()).toBe(true)
   })
 
-  it('is announced from a live region already in the window, without the icon', async () => {
-    stubWebGL2()
-    stubScreen(...UPRIGHT, { touch: true })
-    await site()
-    await open(0)
+  it('is read out with the window, and from a live region when the phone turns, without the icon', async () => {
+    const turn = await openOn(...UPRIGHT, { touch: true })
     const region = windowElement().querySelector('[aria-live="polite"]')
+    expect(windowElement()).toHaveAccessibleDescription(`${LINE} ${LOCK_LINE}`)
+    turn(...SIDEWAYS)
+    expect(windowElement()).not.toHaveAttribute('aria-describedby')
     expect(region).toBeEmptyDOMElement()
-    await userEvent.click(loadButton())
+    turn(...UPRIGHT)
     expect(region).toHaveTextContent(`${LINE}${LOCK_LINE}`)
     expect(region!.closest('[inert]')).toBeNull()
     expect(region!.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
@@ -131,7 +131,6 @@ describe('the rotate screen', () => {
     await act(async () => {
       fireEvent.click(section.getByRole('button', { name: 'Try it in 3D' }))
     })
-    await userEvent.click(await section.findByRole('button', { name: 'Load 3D view' }))
     await waitFor(() => expect(frames()).toHaveLength(1))
     viewer.ready2()
     viewer.loaded()

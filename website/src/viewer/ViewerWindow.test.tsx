@@ -22,6 +22,7 @@ import {
   stubDataSaver,
   stubFullscreen,
   stubMatchMedia,
+  stubScreen,
   stubWebGL2,
   viewButtons,
   viewer,
@@ -310,7 +311,7 @@ function expectHoverFocus() {
 describe('keyboard focus', () => {
   it('shows only each button’s hover look, with no outline, on the card and in the window', async () => {
     stubWebGL2()
-    stubMatchMedia(true)
+    stubDataSaver(true)
     stubFullscreen()
     await site()
     expectHoverFocus()
@@ -633,10 +634,35 @@ describe('the window’s address', () => {
   })
 })
 
-describe('phones and small screens', () => {
-  it('warns about the download once per visit, in the window, and loads nothing before Load 3D view', async () => {
+describe('phones and saving data', () => {
+  it.each([
+    ['a phone held upright', 390, 844, true],
+    ['a phone held sideways', 844, 390, true],
+    ['a tablet', 768, 1024, true],
+    ['a narrow window', 390, 844, false],
+  ])('loads at once on %s', async (_, width, height, touch) => {
     stubWebGL2()
-    stubMatchMedia(true)
+    stubScreen(width, height, { touch })
+    await site()
+    await open(0)
+    expect(frames()).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Load 3D view' })).toBeNull()
+  })
+
+  it('waits for a click on a phone when opened from the address, without the download message', async () => {
+    stubWebGL2()
+    stubScreen(390, 844, { touch: true })
+    await site({ path: `${PATH}?3d=${A_ID}` })
+    const load = await screen.findByRole('button', { name: 'Load 3D view' })
+    expect(screen.queryByText('The 3D view downloads about 34 MB.')).toBeNull()
+    expect(frames()).toHaveLength(0)
+    await userEvent.click(load)
+    expect(frames()).toHaveLength(1)
+  })
+
+  it('warns about the download once per visit when saving data, and loads nothing before Load 3D view', async () => {
+    stubWebGL2()
+    stubDataSaver(true)
     await site()
     await open(0)
     expect(inWindow().getByText('The 3D view downloads about 34 MB.')).toBeInTheDocument()
@@ -654,18 +680,6 @@ describe('phones and small screens', () => {
     expect(localStorage.length).toBe(0)
     expect(sessionStorage.length).toBe(0)
     expect(document.cookie).toBe('')
-  })
-
-  it('warns on a wide screen when the browser asks to save data', async () => {
-    stubWebGL2()
-    stubMatchMedia(false)
-    stubDataSaver(true)
-    await site()
-    await open(0)
-    expect(inWindow().getByText('The 3D view downloads about 34 MB.')).toBeInTheDocument()
-    expect(frames()).toHaveLength(0)
-    await userEvent.click(inWindow().getByRole('button', { name: 'Load 3D view' }))
-    expect(frames()).toHaveLength(1)
   })
 
   it('does not warn on a wide screen with a mouse', async () => {
@@ -750,7 +764,7 @@ describe('errors', () => {
 
   it('remembers the warning, no WebGL2 and combos that cannot be drawn on other finish pages', async () => {
     stubWebGL2()
-    stubMatchMedia(true)
+    stubDataSaver(true)
     const C = combo('ccccccccccc3', 7, { ...GLOVES, finish_slug: 'crimson-kimono', display_name: 'Crimson Kimono' }, RUBY)
     const api = fakeApi()
     api.combos(PATH, [A, B])
@@ -942,9 +956,9 @@ describe('the loader', () => {
     expect(windowElement().querySelector('[data-screenshot]')).toBeNull()
   })
 
-  it('shows the phone warning in the centre, with the pictures and name and no bar', async () => {
+  it('shows the download warning in the centre, with the pictures and name and no bar', async () => {
     stubWebGL2()
-    stubMatchMedia(true)
+    stubDataSaver(true)
     await site()
     await open(0)
     expect(backdrop()!.querySelector('img[srcset]')).toBeInTheDocument()

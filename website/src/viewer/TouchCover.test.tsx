@@ -32,7 +32,6 @@ async function opened() {
   stubScreen(844, 390, { touch: true })
   await site()
   await open(0)
-  await userEvent.click(inWindow().getByRole('button', { name: 'Load 3D view' }))
   return recordPosts()
 }
 
@@ -148,7 +147,6 @@ describe('touch on the 3D view', () => {
     await act(async () => {
       fireEvent.click(section.getByRole('button', { name: 'Try it in 3D' }))
     })
-    await userEvent.click(await section.findByRole('button', { name: 'Load 3D view' }))
     await waitFor(() => expect(frames()).toHaveLength(1))
     const posts = recordPosts()
     viewer.ready2()

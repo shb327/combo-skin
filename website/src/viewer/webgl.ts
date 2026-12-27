@@ -27,12 +27,9 @@ export function forgetWebGL2(): void {
   webgl2 = undefined
 }
 
-const SMALL_OR_TOUCH = '(max-width: 767px), (pointer: coarse)'
-
-/** A narrow screen, a touch-first device, or a browser asking to save data: the visitor is told
- * about the download before the first 3D view. */
+/** A browser asking to save data: the visitor is told about the download before the first 3D view.
+ * On any other, a phone too, the click on "View in 3D" is enough (spec 045). */
 export function needsDataWarning(): boolean {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-  if (connection?.saveData === true) return true
-  return typeof window.matchMedia === 'function' && window.matchMedia(SMALL_OR_TOUCH).matches
+  return connection?.saveData === true
 }

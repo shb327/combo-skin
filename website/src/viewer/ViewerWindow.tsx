@@ -142,6 +142,7 @@ export function WindowShell<P extends object>({
   const frame = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const titleId = useId()
+  const rotateId = useId()
   // Set by the view while an action can be played: F on the window's own controls.
   const inspect = useRef<(() => void) | null>(null)
   // A map or agent list is open: it takes Escape first.
@@ -264,8 +265,9 @@ export function WindowShell<P extends object>({
         body
       ) : (
         <>
-          {/* In the window from the start, so that the rotate screen is read out when it comes. */}
-          <div aria-live="polite" className={rotate ? 'absolute inset-0 z-10' : 'absolute'}>
+          {/* In the window from the start, so that the rotate screen is read out when it comes; a
+              window that opens on it has it as its description. */}
+          <div id={rotateId} aria-live="polite" className={rotate ? 'absolute inset-0 z-10' : 'absolute'}>
             {rotate && <RotateScreen />}
           </div>
           {/* Covered, the view keeps loading but nothing in it can be reached. */}
@@ -283,6 +285,7 @@ export function WindowShell<P extends object>({
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
+      aria-describedby={rotate ? rotateId : undefined}
       onCancel={(event) => {
         // Escape on the window's own controls: the same close as the button, so the viewer is
         // cleaned up. An open map or agent list keeps it.
@@ -825,7 +828,7 @@ function ChangeLoader({
   )
 }
 
-/** Before loading, in the loader's centre: the download warning on phones, or only a click for a
+/** Before loading, in the loader's centre: the download warning when saving data, or only a click for a
  * window opened from its address. */
 function Warning({
   dataWarning,

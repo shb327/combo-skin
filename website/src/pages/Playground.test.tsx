@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { combo, fakeApi, item, screenshotOf } from '@/test/fakeApi'
 import { renderSite } from '@/test/render'
-import { LIVE_FEATURES, VIEWER_ORIGIN, frame, frames, recordPosts, stubMatchMedia, stubWebGL2, viewer } from '@/test/viewer'
+import { LIVE_FEATURES, VIEWER_ORIGIN, frame, frames, recordPosts, stubDataSaver, stubMatchMedia, stubScreen, stubWebGL2, viewer } from '@/test/viewer'
 import { fieldsUrl } from '@/viewer/params'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { START, lookUp } from '@/viewer/pair'
@@ -257,9 +257,9 @@ describe('the playground view', () => {
     focus.mockRestore()
   })
 
-  it('warns on a phone that each new knife or gloves downloads more', async () => {
+  it('warns when saving data that each new knife or gloves downloads more', async () => {
     stubWebGL2()
-    stubMatchMedia((query) => query.includes('max-width: 767px'))
+    stubDataSaver(true)
     home()
     await act(async () => {
       fireEvent.click(within(playground()).getByRole('button', { name: 'Try it in 3D' }))
@@ -556,9 +556,19 @@ describe('the teaser until the first frame', () => {
     vi.unstubAllGlobals()
   })
 
-  it('warns on a phone in the button’s place, and loads nothing before Load 3D view', async () => {
+  it('loads at once on a phone', async () => {
     stubWebGL2()
-    stubMatchMedia((query) => query.includes('max-width: 767px'))
+    stubScreen(390, 844, { touch: true })
+    home()
+    await click(tryIt())
+    await waitFor(() => expect(frames()).toHaveLength(1))
+    expect(inSlot().getByRole('progressbar')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load 3D view' })).toBeNull()
+  })
+
+  it('warns when saving data in the button’s place, and loads nothing before Load 3D view', async () => {
+    stubWebGL2()
+    stubDataSaver(true)
     home()
     await click(tryIt())
     expect(inSlot().getByText('The 3D view downloads about 34 MB, and more for each knife or gloves you try.')).toBeInTheDocument()
@@ -606,7 +616,7 @@ describe('the teaser until the first frame', () => {
 
   it('gives its buttons their hover look on keyboard focus, with no ring', async () => {
     stubWebGL2()
-    stubMatchMedia((query) => query.includes('max-width: 767px'))
+    stubDataSaver(true)
     home()
     await click(tryIt())
     const buttons = [inSlot().getByRole('button', { name: 'Load 3D view' }), inSlot().getByRole('button', { name: 'Cancel' })]
