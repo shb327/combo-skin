@@ -1,6 +1,6 @@
 # 045: Open the 3D view at once on phones
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -43,7 +43,7 @@ On a phone, the first 3D view of a visit takes three steps: "View in 3D", then "
 | Data saving | The message stays | Removed there too: that visitor has asked for less data |
 | Announcing the rotate screen on opening | It is also the dialog's description while it shows | The live region alone: text there from the start is often not read out |
 
-This replaces the message on small and touch screens from specs 016 (R10) and 018 (R13), and the order in spec 043's R5 where no message shows.
+This replaces the message on small and touch screens from specs 016 (R8) and 018 (R13), and the order in spec 043's R5 where no message shows.
 
 ## API / data model
 
@@ -79,7 +79,19 @@ None.
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+No deviations.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `src/viewer/webgl.test.ts:42`, `:47` |
+| 2 | `src/viewer/ViewerWindow.test.tsx:643` (four screens) |
+| 3 | `src/pages/Playground.test.tsx:559` |
+| 4 | `src/viewer/ViewerWindow.test.tsx:663`; `src/pages/Playground.test.tsx:569` |
+| 5 | `src/viewer/ViewerWindow.test.tsx:652` |
+| 6 | `src/viewer/RotateScreen.test.tsx:31`, `:113`; in Chrome with touch emulation, from "View in 3D" to the drawn view sideways, and the playground upright |
+| 7 | Lint, `tsc -b`, 759 tests and the build pass |
+
+Not checked: a real phone or its screen reader.
 
 ## Audit
 
