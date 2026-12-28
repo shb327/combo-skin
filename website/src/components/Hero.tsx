@@ -564,7 +564,7 @@ function Door({
           draggable={false}
         />
       </span>
-      <span className="text-[15px] leading-5 font-medium text-white md:flex-1 md:text-[17px] md:leading-[22px] wide:text-[calc(var(--u)*17)] wide:leading-[calc(var(--u)*22)]">{label}</span>
+      <span className="text-[15px] leading-5 font-medium text-white md:flex-1 md:text-[17px] md:leading-[22px] wide:text-[calc(7px+var(--u)*10)] wide:leading-[calc(var(--u)*22)]">{label}</span>
       <span
         aria-hidden="true"
         className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/8 text-white transition-[translate,background-color,color] duration-200 group-hover:translate-x-[3px] group-hover:bg-accent group-hover:text-black group-focus-visible:translate-x-[3px] group-focus-visible:bg-accent group-focus-visible:text-black md:size-11 wide:size-[calc(var(--u)*44)]"
