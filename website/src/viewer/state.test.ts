@@ -41,4 +41,14 @@ describe('the visit state', () => {
     state = viewerReducer(state, { type: 'open', comboId: 'other', warn: false })
     expect(state.active).toMatchObject({ agent: undefined, ownRefused: false })
   })
+
+  it('keeps the playground’s agent over a restart, and forgets it, not the map, when a window opens', () => {
+    let state = viewerReducer(loaded(), { type: 'choose', choice: { map: 'de_nuke', agent: 4613 } })
+    state = viewerReducer(state, { type: 'fail', comboId: 'playground', attempt: 1, failure: FAILED })
+    state = viewerReducer(state, { type: 'restart', comboId: 'playground' })
+    expect(state.choice).toEqual({ map: 'de_nuke', agent: 4613 })
+    state = viewerReducer(state, { type: 'close', comboId: 'playground' })
+    state = viewerReducer(state, { type: 'open', comboId: 'playground', warn: false })
+    expect(state.choice).toEqual({ map: 'de_nuke', agent: null })
+  })
 })

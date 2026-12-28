@@ -488,8 +488,8 @@ export function WindowBody({
   ref,
 }: BodyProps) {
   const [state, dispatch] = useViewerState()
-  // The attempt opens with its target, the visit's map and the window's agent: a combo's own until
-  // another is drawn; the playground's is the visit's. Later changes go by message.
+  // The attempt opens with its target, the visit's map and the window's agent: a combo's own, or
+  // the playground's default, until another is drawn. Later changes go by message.
   const [opened] = useState<Request>(() => ({
     target,
     choice: isCombo(target) ? { ...state.choice, agent: windowAgent(target, active) } : state.choice,

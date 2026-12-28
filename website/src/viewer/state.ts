@@ -1,7 +1,7 @@
 /** Which combo's 3D window is open, and what the visit has learnt: whether the visitor accepted
- * the download, whether the browser can show 3D, which combos the viewer cannot draw, the map
- * the visitor chose, and the agent they chose in the playground. One window at a time. Held for the
- * app's life (a visit), so it survives moving between finish pages; nothing of it is stored. */
+ * the download, whether the browser can show 3D, which combos the viewer cannot draw, and the map
+ * the visitor chose. One window at a time. Held for the app's life (a visit), so it survives moving
+ * between finish pages; nothing of it is stored. */
 import { createContext, useContext, type Dispatch } from 'react'
 import type { Failure } from './messages'
 import { DEFAULT_CHOICE, type Choice } from './params'
@@ -33,8 +33,9 @@ export interface ViewerState {
   noWebGL2: boolean
   /** Combos the viewer cannot draw. */
   cannotDraw: ReadonlySet<string>
-  /** The visitor's map, for every window, and the agent picked in the playground, for the
-   * playground only: a combo's window opens on the combo's agent (spec 040). */
+  /** The visitor's map, for every window, and the agent picked in the open playground, for the
+   * playground only and until a window opens again: a combo's window opens on the combo's agent,
+   * the playground on the viewer's default (spec 040). */
   choice: Choice
 }
 
@@ -82,6 +83,7 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
       const dataWarning = action.warn && !state.warned
       return {
         ...state,
+        choice: { ...state.choice, agent: null },
         active: {
           comboId: action.comboId,
           attempt: (state.active?.attempt ?? 0) + 1,
