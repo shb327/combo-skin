@@ -1,6 +1,6 @@
 # 046: A way back on the browse pages
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** website
@@ -83,7 +83,20 @@ None.
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+No deviations. The HTML's line of links stays at its end; only its first name changed.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1, 2 | `src/components/BackLink.test.tsx:18` |
+| 3 | `src/components/BackLink.test.tsx:18`, `:28` |
+| 4 | `src/components/BackLink.test.tsx:40`; `src/meta/prerender.test.ts:763` |
+| 5 | `src/components/BackLink.test.tsx:48` |
+| 6 | `src/meta/prerender.test.ts:751`; `src/meta/prerenderedText.test.tsx:88` |
+| 7 | `src/meta/prerender.test.ts:722` |
+| 8 | Chrome, both kinds, every level: 24 px lower at 1440 px wide and 8 px at 390 px, and 28 px and 12 px on combos pages; nothing scrolls sideways |
+| 9 | Lint, `tsc -b`, 783 tests and the build pass |
+
+Not checked: a real phone.
 
 ## Audit
 
