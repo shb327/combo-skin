@@ -369,9 +369,9 @@ describe('choosing', () => {
     await pick(/Bloody Darryl/)
     viewer.loaded((await nextLoad(posts)).id)
     await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
-    // The playground remembers its own pick.
+    // The playground forgets its pick too: it opens on the default agent again.
     await openPlayground()
-    expect(sent()).toBe('4613')
+    expect(sent()).toBeNull()
     await userEvent.click(inWindow().getByRole('button', { name: 'Close' }))
 
     act(() => navigate(path))

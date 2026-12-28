@@ -54,7 +54,7 @@ A combo's screenshot is drawn on the agent the owner chose for it, but "View in 
 - R5. The agent menu shows the agent drawn, on its button and with the check mark in its list. When the combo's agent is the viewer's default, that is the first entry. Labels, order and layout stay as they are. Changed by spec 042: the labels leave out "Default" and most units.
 - R6. The visitor can pick any agent in the menu, the default included. The pick lasts until the window closes: it survives a change of map, and "Try again" after a failure once it has been drawn.
 - R7. The map is still remembered for the visit, across windows and the playground.
-- R8. The playground opens on the viewer's default agent. An agent picked there is remembered for the visit, for the playground only.
+- R8. The playground opens on the viewer's default agent. An agent picked there is remembered for the visit, for the playground only. Changed on 2026-12-28 (owner's choice): the pick lasts until the playground closes, over new pairs and a new attempt after a failure, and the next opening is on the default agent again.
 
 **Refusals**
 
@@ -78,7 +78,7 @@ A combo's screenshot is drawn on the agent the owner chose for it, but "View in 
 | Field | `agent_def_index`, a required integer on the combo, named like the items' `def_index` | `screenshot_agent`: in the admin's responses it is an object, or null for the default. An optional or nullable field: the API always has a value, and a merge deploy would stop all the same |
 | Reading old data | The website reads the field through one function, which gives null for a missing or malformed value; the generated type says it is always there | Trusting the type: data in a browser's cache, or live after a rollback, can be older than the code |
 | What is sent | The combo's agent whenever it is known, also when it is the viewer's default | Leaving out 5404: the website would have to know the viewer's default before the viewer says it |
-| Where the agent lives | The open window holds its agent (`ActiveView`), set when it opens and kept over a retry. The visit keeps the map, and the playground's agent | The visit's `choice` as now: one combo's agent would carry over to the next |
+| Where the agent lives | The open window holds its agent (`ActiveView`), set when it opens and kept over a retry. The visit keeps the map, and the playground's agent. Changed on 2026-12-28 (R8): the playground's agent is cleared whenever a window opens | The visit's `choice` as now: one combo's agent would carry over to the next |
 | After a refused pick | Back to the combo's agent, the one the screenshot shows | The viewer's default, as today: the window would leave the combo's look because of a pick that failed |
 | The menu's labels | Unchanged. The first entry names the agent it draws, and the check mark shows which one is drawn | "Default" for the combo's agent, or a "This combo's agent" entry: a change to a finished design that the button and check mark make unnecessary |
 | Combo's agent missing from `agents.json` (it has left the game) | Still sent, since the screenshot shows it. The menu's button says "Agent" with no name or picture and no entry is checked | The button's "Default" of today: it would name an agent that isn't drawn |
@@ -151,7 +151,7 @@ The viewer's address and `cs3d:load` for a combo get `agent=<agent_def_index>`, 
 12. `unknown-agent` for the combo's agent loads the same combo without `agent` and shows no notice. The menu shows the viewer's default, "Try again" after a later failure doesn't send the refused agent, and the card keeps its button.
 13. `unknown-agent` for a pick shows "That agent isn't available." and loads the combo's agent, or none when that one is missing or was refused.
 14. A combo without an agent opens on the viewer's default, also after a pick in another window.
-15. The playground opens with no `agent` after windows of combos with agents. A pick made there stays for its next pairs and its next opening, and doesn't reach a combo's window.
+15. The playground opens with no `agent` after windows of combos with agents. A pick made there stays for its next pairs and its next opening, and doesn't reach a combo's window. Changed on 2026-12-28 (R8): its next opening has no `agent` again.
 16. With a combo's agent that `agents.json` lacks, the address has it, and the menu's button says "Agent" with no name and no entry is checked.
 17. The prerendered pages, their JSON-LD and the sitemap are byte for byte the same for the same combos with and without `agent_def_index`.
 
@@ -187,7 +187,7 @@ None. On 2026-12-24 the owner approved the draft with its three recommendations:
 
 ## Implementation notes
 
-No deviations from the requirements or the design. The publish package needed no code change: it already checks the data against the API's schema.
+No deviations from the requirements or the design when it was built. On 2026-12-28 the owner changed R8: a picked agent still there after closing and reopening the playground looked like a bug, since its pair starts afresh. The `open` action in `state.ts` clears it; criterion 15's test now checks that, with one in `state.test.ts`. The publish package needed no code change: it already checks the data against the API's schema.
 
 | Criterion | Covered by |
 | --- | --- |
