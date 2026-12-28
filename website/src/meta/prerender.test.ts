@@ -365,7 +365,7 @@ describe('prerender: one page per route (criterion 1)', () => {
     expect(cards[0].querySelector('h2 a')?.getAttribute('href')).toBe('/knives/karambit/fade/combos')
     // The breadcrumb: home, the kind, the type, the page.
     const trail = root.querySelector('nav[aria-label="Breadcrumb"]')!
-    expect(trail.textContent).toBe('Combo Skin › Gloves › Specialist Gloves › Mogul')
+    expect(trail.textContent).toBe('Home › Gloves › Specialist Gloves › Mogul')
     expect([...trail.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       '/',
       '/gloves',
@@ -416,8 +416,8 @@ describe('prerender: one page per route (criterion 1)', () => {
     const finishes = [...type.querySelectorAll('li')].map((li) => li.textContent)
     expect(finishes).toEqual(['Mogul: 2 combos', 'Crimson Kimono: No combos yet'])
     expect(type.querySelector('a[href="/gloves/specialist/mogul/combos"]')).not.toBeNull()
-    expect(type.querySelector('nav')?.textContent).toBe('Combo Skin › Gloves › Specialist Gloves')
-    expect(type.querySelector('nav a[href="/gloves"]')).not.toBeNull()
+    expect(type.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe('Home › Gloves › Specialist Gloves')
+    expect(type.querySelector('nav[aria-label="Breadcrumb"] a[href="/gloves"]')).not.toBeNull()
 
     const kind = page('gloves.html').getElementById('root')!
     expect(kind.querySelector('h1')?.textContent).toBe('Search by gloves')
@@ -426,7 +426,7 @@ describe('prerender: one page per route (criterion 1)', () => {
       'Sport Gloves: 1 finish, 1 combo',
     ])
 
-    expect(kind.querySelector('nav')?.textContent).toBe('Combo Skin › Gloves')
+    expect(kind.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe('Home › Gloves')
 
     // Home's own words, in its order (prerenderedText.test.tsx checks the page shows each).
     const home = page('index.html').getElementById('root')!
@@ -719,25 +719,51 @@ describe('prerender: structured data (Implementation notes, 12)', () => {
     ])
   })
 
-  it('gives kind, type and combos pages the breadcrumb their page shows', () => {
+  it('gives kind, type and combos pages the breadcrumb of their HTML', () => {
     const { page } = run()
-    expect(jsonLdOf(page('knives.html'))).toEqual([crumbs([['Combo Skin', '/'], ['Knives', '/knives']])])
+    expect(jsonLdOf(page('knives.html'))).toEqual([crumbs([['Home', '/'], ['Knives', '/knives']])])
     expect(jsonLdOf(page('knives/karambit.html'))).toEqual([
-      crumbs([['Combo Skin', '/'], ['Knives', '/knives'], ['Karambit', '/knives/karambit']]),
+      crumbs([['Home', '/'], ['Knives', '/knives'], ['Karambit', '/knives/karambit']]),
     ])
     const combos = page('knives/karambit/fade/combos.html')
     const trail = crumbs([
-      ['Combo Skin', '/'],
+      ['Home', '/'],
       ['Knives', '/knives'],
       ['Karambit', '/knives/karambit'],
       ['Fade', '/knives/karambit/fade/combos'],
     ])
     expect(jsonLdOf(combos)[0]).toEqual(trail)
     // The same trail as the page's own breadcrumb line.
-    const line = combos.querySelector('#root nav')!
+    const line = combos.querySelector('#root nav[aria-label="Breadcrumb"]')!
     expect(line.textContent).toBe(trail.itemListElement.map((crumb) => crumb.name).join(' › '))
     for (const crumb of trail.itemListElement.slice(0, -1)) {
       expect(line.querySelector(`a[href="${crumb.item.slice(SITE.length)}"]`)).not.toBeNull()
+    }
+  })
+
+  it.each([
+    ['gloves.html', 'Home', '/'],
+    ['knives.html', 'Home', '/'],
+    ['gloves/specialist.html', 'Gloves', '/gloves'],
+    ['knives/karambit.html', 'Knives', '/knives'],
+    ['gloves/specialist/mogul/combos.html', 'Specialist Gloves', '/gloves/specialist'],
+    ['knives/karambit/fade/combos.html', 'Karambit', '/knives/karambit'],
+  ])('starts %s with the link one level up its breadcrumb', (file, name, up) => {
+    const doc = run().page(file)
+    const back = doc.querySelector('#root > nav[aria-label="Back"]:first-child')!
+    expect(back.nextElementSibling?.tagName).toBe('H1')
+    const link = back.querySelector('a')!
+    expect(link.textContent).toBe(name)
+    expect(link.getAttribute('aria-label')).toBe(`Back to ${name}`)
+    expect(link.getAttribute('href')).toBe(up)
+    const crumbs = jsonLdOf(doc)[0].itemListElement as { name: string; item: string }[]
+    expect(crumbs[crumbs.length - 2]).toMatchObject({ name, item: `${SITE}${up}` })
+  })
+
+  it('has no way back on home, the documents and the 404 page', () => {
+    const { page } = run()
+    for (const file of ['index.html', 'terms.html', '404.html']) {
+      expect(page(file).querySelector('nav[aria-label="Back"]'), file).toBeNull()
     }
   })
 
