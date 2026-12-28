@@ -83,6 +83,19 @@ describe('the prerendered text', () => {
       expect(shown, line).toContain(line.replace(/^Score: (\S+) of 10$/, '$1'))
     }
   })
+
+  it.each(['gloves', 'knives/karambit', 'gloves/specialist/mogul/combos'])(
+    'has the same way back on /%s as the page',
+    (path) => {
+      const link = prerendered(`${path}.html`).querySelector('nav[aria-label="Back"] a')!
+      renderSite(`/${path}`)
+      const shown = document.querySelector('main nav[aria-label="Back"] a')!
+      expect(squash(shown.textContent)).toBe(link.textContent)
+      for (const name of ['href', 'aria-label']) {
+        expect(shown.getAttribute(name)).toBe(link.getAttribute(name))
+      }
+    },
+  )
 })
 
 describe('the prerendered pictures', () => {

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { ApiError, type Kind, type PublicCombo } from '@/api/client'
 import { useFinishCombos } from '@/api/queries'
+import { BackLink } from '@/components/BackLink'
 import { ComboPictures } from '@/components/ComboPictures'
 import { comboAlt, comboConditions, comboSummary, itemName } from '@/components/comboText'
 import { Message } from '@/components/Message'
@@ -11,6 +12,7 @@ import { getAllKnives } from '@/data/knives'
 import { ViewerHost } from '@/viewer/ViewerHost'
 import { copyUrl, pictureUrl } from '@/api/images'
 import { CatalogImage } from '@/components/CatalogImage'
+import { trailOf } from '@/meta/trail'
 import { useDocumentTitle } from '@/meta/useDocumentTitle'
 import { Unknown } from '@/pages/NotFound'
 import { count } from '@/usage/count'
@@ -66,6 +68,11 @@ function FinishCombos({ kind, item }: { kind: Kind; item: CatalogItem }) {
       {/* While the combos load, the page is at least a screen tall, so the footer starts below the
           screen and doesn't jump when the cards arrive. */}
       <div className={`px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16${loading ? ' min-h-svh' : ''}`}>
+        {/* The panel has no line spacing of its own above it, so the link keeps a little more room. */}
+        <BackLink
+          trail={trailOf(kind, { id: item.typeId, name: item.typeName }, { id: item.finishId, name: item.finishName })}
+          gap="mb-3 md:mb-4"
+        />
         <div className="bg-white/5 rounded-lg p-3 md:p-4 flex items-center gap-3 md:gap-6">
           <CatalogImage
             key={item.id}

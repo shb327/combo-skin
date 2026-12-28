@@ -3,7 +3,9 @@ import type { Swiper as SwiperType } from 'swiper'
 import { Link } from 'react-router-dom'
 import { typeCount } from '@/api/counts'
 import { useComboCounts } from '@/api/queries'
+import { BackLink } from '@/components/BackLink'
 import { ItemCard } from '@/components/ItemCard'
+import { trailOf } from '@/meta/trail'
 import { useDocumentTitle } from '@/meta/useDocumentTitle'
 import { knifeTypes as knifeData } from '@/data/knives'
 
@@ -117,6 +119,7 @@ export function SearchKnives() {
 
   return (
     <div className="px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16">
+      <BackLink trail={trailOf('knives')} />
       <h1 className="text-2xl md:text-3xl font-semibold text-white mb-1 md:mb-2">Search by knives</h1>
       <p className="text-sm md:text-base text-white/60 mb-4 md:mb-8">Pick a knife type to find matching glove combinations</p>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-12">

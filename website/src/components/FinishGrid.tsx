@@ -3,9 +3,11 @@ import type { Kind } from '@/api/client'
 import { finishCount } from '@/api/counts'
 import { useComboCounts } from '@/api/queries'
 import { copyUrl, pictureUrl } from '@/api/images'
+import { BackLink } from '@/components/BackLink'
 import { CatalogImage } from '@/components/CatalogImage'
 import { comboCount, comboWord } from '@/components/comboText'
 import type { Finish } from '@/data/gloves'
+import { trailOf } from '@/meta/trail'
 import { useDocumentTitle } from '@/meta/useDocumentTitle'
 
 interface FinishGridProps {
@@ -22,6 +24,7 @@ export function FinishGrid({ kind, type, subtitle }: FinishGridProps) {
 
   return (
     <div className="px-4 md:px-16 lg:px-44 pt-4 md:pt-8 pb-8 md:pb-16">
+      <BackLink trail={trailOf(kind, type)} />
       <h1 className="text-2xl md:text-3xl font-semibold text-white mb-1 md:mb-2">{type.name}</h1>
       <p className="text-sm md:text-base text-white/60 mb-4 md:mb-8">{subtitle}</p>
 

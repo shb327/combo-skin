@@ -25,7 +25,8 @@ import { CREDITS } from '@/legal/credits'
 import { longDate, safeHref, type Block, type Inline, type LegalDocument } from '@/legal/document'
 import { PRIVACY } from '@/legal/privacy'
 import { TERMS } from '@/legal/terms'
-import { SITE_NAME, kindName, pageTitle, pairedWith, plainName, type Page } from './titles'
+import { SITE_NAME, pageTitle, pairedWith, plainName, type Page } from './titles'
+import { backLabel, levelAbove, trailOf, type Level } from './trail'
 
 /** Descriptions stay under 160 characters, which search engines show in full. */
 export const MAX_DESCRIPTION = 155
@@ -96,14 +97,11 @@ export function jsonLd(data: object): string {
   )
 }
 
-/** `[name, path]` from home down to the page itself. */
-type Trail = [name: string, path: string][]
-
-function breadcrumbData(trail: Trail, site: string): object {
+function breadcrumbData(trail: Level[], site: string): object {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: trail.map(([name, path], index) => ({
+    itemListElement: trail.map(({ name, path }, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       name,
@@ -113,11 +111,17 @@ function breadcrumbData(trail: Trail, site: string): object {
 }
 
 /** The same trail as a line of links, the page itself last and unlinked. */
-function breadcrumbHtml(trail: Trail): string {
-  const parts = trail.map(([name, path], index) =>
+function breadcrumbHtml(trail: Level[]): string {
+  const parts = trail.map(({ name, path }, index) =>
     index === trail.length - 1 ? esc(name) : link(path, name),
   )
   return `<nav aria-label="Breadcrumb"><p>${parts.join(' › ')}</p></nav>`
+}
+
+/** The way back above the page's title, as the app shows it (BackLink.tsx): one level up. */
+function backHtml(trail: Level[]): string {
+  const up = levelAbove(trail)
+  return `<nav aria-label="Back"><p>← <a href="${esc(up.path)}" aria-label="${esc(backLabel(up))}">${esc(up.name)}</a></p></nav>`
 }
 
 interface Origins {
@@ -365,12 +369,6 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
   }
   const title = (of: Page) => pageTitle(of)
   const imageOrigin = new URL(origins.images).origin
-  const trailOf = (kind: Kind, type?: ItemType, finish?: Finish): Trail => [
-    [SITE_NAME, '/'],
-    [kindName(kind), `/${kind}`],
-    ...(type ? [[type.name, `/${kind}/${type.id}`] as [string, string]] : []),
-    ...(type && finish ? [[finish.name, `/${kind}/${type.id}/${finish.id}/combos`] as [string, string]] : []),
-  ]
 
   // The combos pages.
   const own = (kind: Kind, combo: PublicCombo) => (kind === 'gloves' ? combo.glove : combo.knife)
@@ -457,7 +455,13 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
         image,
         data: count > 0 ? data : undefined,
       },
-      [`<h1>${esc(name)}</h1>`, `<p>${esc(comboSummary(kind, name, count))}</p>`, ...cards, breadcrumbHtml(trail)].join(''),
+      [
+        backHtml(trail),
+        `<h1>${esc(name)}</h1>`,
+        `<p>${esc(comboSummary(kind, name, count))}</p>`,
+        ...cards,
+        breadcrumbHtml(trail),
+      ].join(''),
       count > 0,
       pictures.map((picture) => picture.url),
     )
@@ -494,6 +498,7 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
           data: [breadcrumbData(trail, origins.site)],
         },
         [
+          backHtml(trail),
           `<h1>${esc(type.name)}</h1>`,
           `<p>Pick a finish to find matching ${paired} combinations</p>`,
           `<ul>${list.map((one) => `<li>${link(one.path, one.finish.name)}: ${esc(comboCount(one.combos.length))}</li>`).join('')}</ul>`,
@@ -532,6 +537,7 @@ export function prerenderSite(files: Files, options: Options = {}): string[] {
         data: [breadcrumbData(trail, origins.site)],
       },
       [
+        backHtml(trail),
         `<h1>Search by ${kind}</h1>`,
         `<p>Pick a ${singular} type to find matching ${paired} combinations</p>`,
         `<ul>${typeItems.join('')}</ul>`,
