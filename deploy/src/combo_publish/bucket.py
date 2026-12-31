@@ -6,6 +6,17 @@ from typing import Any, Protocol
 
 from combo_publish.keychain import R2Credentials
 
+# What R2 answers for an object that a bucket lock rule still protects.
+LOCKED = "ObjectLockedByBucketPolicy"
+
+
+class ObjectsLocked(Exception):
+    """A bucket lock rule refused to delete these objects; the others asked for are deleted."""
+
+    def __init__(self, keys: list[str]) -> None:
+        super().__init__(f"Locked by the bucket: {', '.join(keys[:5])}")
+        self.keys = keys
+
 
 @dataclass(frozen=True)
 class ObjectInfo:
@@ -22,7 +33,9 @@ class Bucket(Protocol):
 
     def get(self, key: str) -> bytes: ...
 
-    def delete(self, keys: list[str]) -> None: ...
+    def delete(self, keys: list[str]) -> None:
+        """Deletes objects. Raises ObjectsLocked when a bucket lock rule kept some of them."""
+        ...
 
 
 class BucketFactory(Protocol):
@@ -65,11 +78,16 @@ class R2Bucket:
         return body
 
     def delete(self, keys: list[str]) -> None:
+        locked: list[str] = []
         for start in range(0, len(keys), 1000):
             chunk = [{"Key": key} for key in keys[start : start + 1000]]
             answer = self._client.delete_objects(
                 Bucket=self._bucket, Delete={"Objects": chunk, "Quiet": True}
             )
-            if answer.get("Errors"):
-                failed = ", ".join(error["Key"] for error in answer["Errors"][:5])
-                raise RuntimeError(f"Could not delete {failed}")
+            errors = answer.get("Errors", [])
+            locked += [error["Key"] for error in errors if error.get("Code") == LOCKED]
+            others = [error["Key"] for error in errors if error.get("Code") != LOCKED]
+            if others:
+                raise RuntimeError(f"Could not delete {', '.join(others[:5])}")
+        if locked:
+            raise ObjectsLocked(locked)

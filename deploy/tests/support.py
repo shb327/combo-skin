@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from PIL import Image
 
 from combo_publish.app import Deps
-from combo_publish.bucket import ObjectInfo
+from combo_publish.bucket import ObjectInfo, ObjectsLocked
 from combo_publish.cli import main
 from combo_publish.console import Console
 from combo_publish.headers import every_response
@@ -246,6 +246,8 @@ class FakeBucket:
         self.deleted: list[str] = []
         self.bad_etag: set[str] = set()
         self.fail_put = False
+        # Keys a bucket lock rule still protects.
+        self.locked: set[str] = set()
 
     def objects(self, prefix: str = "") -> dict[str, ObjectInfo]:
         return {
@@ -268,8 +270,12 @@ class FakeBucket:
 
     def delete(self, keys: list[str]) -> None:
         for key in keys:
-            self.deleted.append(key)
-            self.store.pop(key, None)
+            if key not in self.locked:
+                self.deleted.append(key)
+                self.store.pop(key, None)
+        refused = [key for key in keys if key in self.locked]
+        if refused:
+            raise ObjectsLocked(refused)
 
 
 @dataclass
@@ -396,6 +402,16 @@ if sys.argv[1:] == ["run", "build"]:
     if (ROOT / "extra.html").exists():
         (dist / "extra.html").write_text((ROOT / "extra.html").read_text())
 print("ok")
+"""
+
+OSASCRIPT = r"""
+import json, sys
+from pathlib import Path
+ROOT = Path(__ROOT__)
+with (ROOT / "osascript.ndjson").open("a") as handle:
+    handle.write(json.dumps({"argv": sys.argv[1:]}) + "\n")
+if json.loads((ROOT / "config.json").read_text()).get("notify_fails"):
+    print("not allowed", file=sys.stderr); sys.exit(1)
 """
 
 DOCKER = r"""
@@ -633,6 +649,7 @@ class World:
             node=PYTHON,
             wrangler=make_tool(root / "bin", "wrangler", WRANGLER, root),
             docker=make_tool(root / "bin", "docker", DOCKER, root),
+            osascript=make_tool(root / "bin", "osascript", OSASCRIPT, root),
         )
         self.pictures(catalog_json)
 

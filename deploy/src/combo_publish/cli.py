@@ -17,6 +17,7 @@ from combo_publish.http import HttpError, UrlHttp
 from combo_publish.images import ImageError
 from combo_publish.keychain import MacKeychain, MissingCredential
 from combo_publish.manifest import ManifestError
+from combo_publish.notify import notify
 from combo_publish.pages_api import PagesError
 from combo_publish.proc import ToolError, Tools
 from combo_publish.settings import SettingsError
@@ -58,7 +59,9 @@ def parser() -> argparse.ArgumentParser:
     command.add_argument(
         "--verify-images", action="store_true", help="re-check every present image's size and ETag"
     )
-    commands.add_parser("status", help="the live deployment and what changed since")
+    commands.add_parser(
+        "status", help="the last backup, the live deployment and what changed since"
+    )
     command = commands.add_parser("prune-images", help="delete images unused for 30 days")
     command.add_argument("--dry-run", action="store_true", help="list what would be deleted")
     command.add_argument("--now", metavar="COMBO_ID", help="delete one combo's images now")
@@ -125,12 +128,21 @@ def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
                 inbox.run(deps, dry_run=args.dry_run, check_only=args.check)
     except STOPS as error:
         deps.console.error(_stamped(args, deps, str(error)))
+        _tell(args, deps, str(error))
         return 1
     except Exception:
         # Anything unforeseen: the whole traceback, but with every credential taken out.
         deps.console.error(_stamped(args, deps, "Unexpected error:\n" + traceback.format_exc()))
+        _tell(args, deps, "Unexpected error")
         return 1
     return 0
+
+
+def _tell(args: argparse.Namespace, deps: Deps, text: str) -> None:
+    """The backup runs unattended, so a failure is shown too."""
+    if args.command == "backup":
+        first = text.splitlines()[0] if text else ""
+        notify(deps, "Combo Skin backup failed", f"{first}. See the backup log.")
 
 
 def _stamped(args: argparse.Namespace, deps: Deps, text: str) -> str:
