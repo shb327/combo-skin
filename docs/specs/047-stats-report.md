@@ -1,6 +1,6 @@
 # 047: A report on the Stats page
 
-**Status:** Approved
+**Status:** Implemented
 <!-- Lifecycle: Draft → Approved → Implemented → Audited -->
 
 **Section:** admin, api
@@ -115,7 +115,30 @@ None.
 
 ## Implementation notes
 
-Filled in during implementation: deviations from the design and why, follow-ups discovered, and which test covers each acceptance criterion.
+No deviations. Details settled while building:
+
+- Typed numbers may be short ("1.3k"). Such numbers are rounded, so a list is refused only when it adds up to over 5% more than the total.
+- Over 120 days the chart is by week, as on the Stats page, and says how many days its last bar has.
+
+| Criterion | Covered by |
+| --- | --- |
+| 1 | `api/tests/usage/test_summary.py`: `test_only_an_admin`, `test_the_periods_it_takes`; `api/tests/combos/test_guard.py` |
+| 2 | `test_exactly_the_period`, `test_the_lists_and_the_library` |
+| 3 | `test_nothing_counted_yet`, `test_what_it_is_compared_with`, `test_the_stats_page_knows_when_counting_began` |
+| 4 | `test_what_it_is_compared_with`, `test_a_quiet_period_before_is_still_one` |
+| 5 | `test_the_days_marks`, `test_days_before_counting_are_not_unfinished` |
+| 6 | `test_the_lists_and_the_library` |
+| 7 | `admin/src/pages/SummaryPage.test.tsx:27`, `:41`; `admin/src/stats/summary/period.test.ts` |
+| 8 | `SummaryPage.test.tsx:58`, `:68` |
+| 9 | `SummaryPage.test.tsx:75`, `:113`; `admin/src/stats/summary/visits.test.ts` |
+| 10 | `SummaryPage.test.tsx:113`, `:148`, `:160` |
+| 11 | `SummaryPage.test.tsx:169`, `:180`, `:188`, `:197`, `:207`, `:216` |
+| 12 | `SummaryPage.test.tsx:226`, `:244`, `:252` |
+| 13 | Printed by Chrome from the built dashboard against a local stack: 30 days with visits, and 7, 30, 90 and 366 days without, are one A4 page each with nothing cut off; the totals equal the database's; the 30 days read well in greyscale |
+| 14 | `admin/src/pages/StatsPage.test.tsx` and `ReportsPage.test.tsx`, unchanged |
+| 15 | `api/`: 788 tests pass and 4 are skipped, which need the packages of `deploy/`. `admin/`: 550 tests pass. Lint, type checks, both snapshots, the build and `check:bundle` pass |
+
+Not checked: browsers other than Chrome.
 
 ## Audit
 
