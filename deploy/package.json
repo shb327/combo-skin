@@ -8,6 +8,6 @@
     "test:inbox": "CLOUDFLARE_CF_FETCH_ENABLED=false node --test inbox/test/*.test.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.156.2"
+    "wrangler": "4.177.0"
   }
 }

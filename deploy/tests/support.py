@@ -29,7 +29,7 @@ from combo_publish.proc import Tools
 from combo_publish.settings import Settings, load
 
 REAL_OPENAPI = Path(__file__).parents[2] / "api" / "openapi.json"
-WRANGLER_PIN = "4.156.2"
+WRANGLER_PIN = "4.177.0"
 ACCOUNT = "0123456789abcdef0123456789abcdef"
 PAGES_TOKEN = "fake-pages-token-value-1234567890"
 IMAGES_KEY = "fakeimageskeyid0000"
