@@ -79,13 +79,18 @@ class PickedAgent(BaseModel):
     picks: int
 
 
-class Stats(BaseModel):
-    totals: Numbers
-    # Every day of the range, in order. For all time, from the first one counted.
-    days: list[StatsDay]
+class Popular(BaseModel):
     combos: PopularCombos
     gloves: PopularFinishes
     knives: PopularFinishes
+
+
+class Stats(Popular):
+    totals: Numbers
+    # Every day of the range, in order. For all time, from the first one counted.
+    days: list[StatsDay]
+    # The first day ever counted.
+    counted_from: date | None
     playground: list[PickedFinish]
     maps: list[PickedMap]
     agents: list[PickedAgent]
@@ -94,3 +99,27 @@ class Stats(BaseModel):
     last_collected_at: AwareDatetime | None
     # Why the last try failed.
     last_error: UsageError | None
+
+
+class Library(BaseModel):
+    """What the website has now."""
+
+    # Published ones.
+    combos: int
+    # Finishes still in the game.
+    gloves: int
+    knives: int
+
+
+class StatsSummary(Popular):
+    """The numbers of a report: a period of whole days, both ends included."""
+
+    first: date
+    last: date
+    made_on: date
+    counted_from: date | None
+    totals: Numbers
+    # The totals of as many days just before, if counting had begun by then.
+    before: Numbers | None
+    days: list[StatsDay]
+    library: Library

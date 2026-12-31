@@ -56,6 +56,7 @@ export type Route =
   | 'GET /admin/submissions/summary'
   | 'POST /admin/submissions/collect'
   | 'GET /admin/stats'
+  | 'GET /admin/stats/summary'
   | 'POST /admin/stats/collect'
 
 const FIXED = new Set([
@@ -80,6 +81,7 @@ const FIXED = new Set([
   '/admin/submissions/summary',
   '/admin/submissions/collect',
   '/admin/stats',
+  '/admin/stats/summary',
   '/admin/stats/collect',
   '/gloves',
   '/knives',
@@ -322,6 +324,8 @@ export class FakeApi {
         return this.reports.collect() ? [200, this.summary()] : [409, { detail: 'collecting_off' }]
       case 'GET /admin/stats':
         return this.stats.read(query)
+      case 'GET /admin/stats/summary':
+        return this.stats.summary(query)
       case 'POST /admin/stats/collect':
         return this.stats.collect()
       default:

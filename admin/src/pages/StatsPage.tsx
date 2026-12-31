@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { errorMessage } from '../api/errors'
 import { SECONDARY } from '../combos/styles'
 import { QueryState } from '../combos/ui'
@@ -7,6 +8,7 @@ import { barsOf, isWeekly, type Bar } from '../stats/bars'
 import { Chart } from '../stats/Chart'
 import { InThe3dViews, MostPopular, type Order } from '../stats/Lists'
 import { useCollectStats, useStats, type Measure, type Range, type Stats } from '../stats/queries'
+import { SummaryDialog } from '../stats/summary/SummaryDialog'
 import { CollectingState } from '../submissions/Collecting'
 
 const RANGES: [Range, string][] = [
@@ -121,6 +123,8 @@ export function StatsPage() {
   const [range, setRange] = useState<Range>('30')
   const stats = useStats(range)
   const collect = useCollectStats()
+  const navigate = useNavigate()
+  const [making, setMaking] = useState(false)
   return (
     <section>
       <h1 className="text-2xl font-semibold">Stats</h1>
@@ -131,13 +135,27 @@ export function StatsPage() {
           {errorMessage(collect.error)}
         </p>
       )}
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
         <Choice label="Range" choices={RANGES} chosen={range} onChoose={(value) => setRange(value)} />
+        {stats.data && (
+          <button type="button" className={SECONDARY} onClick={() => setMaking(true)}>
+            Make a report
+          </button>
+        )}
       </div>
       {stats.data ? (
         <Numbers stats={stats.data} />
       ) : (
         <QueryState error={stats.error} onRetry={() => void stats.refetch()} />
+      )}
+      {making && stats.data && (
+        <SummaryDialog
+          countedFrom={stats.data.counted_from}
+          onCancel={() => setMaking(false)}
+          onMake={({ first, last }, visits) =>
+            void navigate(`/stats/summary?first=${first}&last=${last}`, { state: { visits } })
+          }
+        />
       )}
     </section>
   )

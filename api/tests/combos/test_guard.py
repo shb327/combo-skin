@@ -59,6 +59,11 @@ SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any], Any]] = {
     ("GET", "/admin/submissions/summary"): ("/admin/submissions/summary", {}, None),
     ("POST", "/admin/submissions/collect"): ("/admin/submissions/collect", {}, None),
     ("GET", "/admin/stats"): ("/admin/stats", {}, None),
+    ("GET", "/admin/stats/summary"): (
+        "/admin/stats/summary",
+        {"first": "2026-12-24", "last": "2026-12-24"},
+        None,
+    ),
     ("POST", "/admin/stats/collect"): ("/admin/stats/collect", {}, None),
 }
 SESSION_ROUTES = {

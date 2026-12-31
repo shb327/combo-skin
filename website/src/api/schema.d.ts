@@ -412,6 +412,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/stats/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage Summary
+         * @description The numbers of a report: what was opened on the website in a period of whole days, and in
+         *     as many days just before.
+         */
+        get: operations["usage_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/submissions/collect": {
         parameters: {
             query?: never;
@@ -1408,6 +1429,18 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /**
+         * Library
+         * @description What the website has now.
+         */
+        Library: {
+            /** Combos */
+            combos: number;
+            /** Gloves */
+            gloves: number;
+            /** Knives */
+            knives: number;
+        };
         /** Live */
         Live: {
             /**
@@ -1794,6 +1827,8 @@ export interface components {
             /** Collecting */
             collecting: boolean;
             combos: components["schemas"]["PopularCombos"];
+            /** Counted From */
+            counted_from: string | null;
             /** Days */
             days: components["schemas"]["StatsDay"][];
             gloves: components["schemas"]["PopularFinishes"];
@@ -1844,6 +1879,37 @@ export interface components {
              * @default 0
              */
             views_3d: number;
+        };
+        /**
+         * StatsSummary
+         * @description The numbers of a report: a period of whole days, both ends included.
+         */
+        StatsSummary: {
+            before: components["schemas"]["Numbers"] | null;
+            combos: components["schemas"]["PopularCombos"];
+            /** Counted From */
+            counted_from: string | null;
+            /** Days */
+            days: components["schemas"]["StatsDay"][];
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            gloves: components["schemas"]["PopularFinishes"];
+            knives: components["schemas"]["PopularFinishes"];
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            library: components["schemas"]["Library"];
+            /**
+             * Made On
+             * Format: date
+             */
+            made_on: string;
+            totals: components["schemas"]["Numbers"];
         };
         /** Stored */
         Stored: {
@@ -3515,6 +3581,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    usage_summary: {
+        parameters: {
+            query: {
+                first: string;
+                last: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsSummary"];
+                };
+            };
+            /** @description `not_authenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `origin_not_allowed` or `csrf_failed` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description `internal_error` */

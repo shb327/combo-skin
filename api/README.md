@@ -425,6 +425,7 @@ A missing or invalid setting stops startup with an error that names the variable
 | `DELETE /admin/suggestions/{id}` | Delete one message. 404 `suggestion_not_found` |
 | `GET /admin/submissions/summary`, `POST /admin/submissions/collect` | How many reports and suggested pairs are new and how collecting goes; collect now (409 `collecting_off` without an inbox) |
 | `GET /admin/stats` | Usage totals, days and most popular lists for `range` (`7`, `30`, the default, `90` or `all`), and how collecting goes |
+| `GET /admin/stats/summary` | The numbers of a report (spec 047) for the days from `first` to `last`, at most 366 and all before today: totals, those of as many days just before (null unless counting had begun by then), days, most popular lists and the size of the library |
 | `POST /admin/stats/collect` | Collect the usage counts now (409 `collecting_off` without an inbox) |
 | `GET /worker/me`, `POST /worker/jobs/claim`, `PUT /worker/jobs/{job}/screenshot`, `POST /worker/jobs/{job}/fail`, `POST /worker/jobs/{job}/release` | Worker routes, with a worker token (see Screenshots) |
 | `GET /docs`, `GET /openapi.json` | Interactive docs and the schema, unless `DOCS_ENABLED=false`. |

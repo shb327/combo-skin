@@ -20,6 +20,7 @@ import { ReportsPage } from './pages/ReportsPage'
 import { ScreenshotsPage } from './pages/ScreenshotsPage'
 import { StatsPage } from './pages/StatsPage'
 import { SuggestionsPage } from './pages/SuggestionsPage'
+import { SummaryPage } from './pages/SummaryPage'
 import { TypePage } from './pages/TypePage'
 
 /** A page mounted afresh for each path, so its form starts from that path's values. */
@@ -36,6 +37,7 @@ export function App({ api, queryClient }: { api: Api; queryClient: QueryClient }
           <DraftsProvider>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/stats/summary" element={<RequireSession><SummaryPage /></RequireSession>} />
               <Route
                 element={
                   <RequireSession>
