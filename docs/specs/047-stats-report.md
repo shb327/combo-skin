@@ -136,7 +136,7 @@ No deviations. Details settled while building:
 | 12 | `SummaryPage.test.tsx:226`, `:244`, `:252` |
 | 13 | Printed by Chrome from the built dashboard against a local stack: 30 days with visits, and 7, 30, 90 and 366 days without, are one A4 page each with nothing cut off; the totals equal the database's; the 30 days read well in greyscale |
 | 14 | `admin/src/pages/StatsPage.test.tsx` and `ReportsPage.test.tsx`, unchanged |
-| 15 | `api/`: 788 tests pass and 4 are skipped, which need the packages of `deploy/`. `admin/`: 550 tests pass. Lint, type checks, both snapshots, the build and `check:bundle` pass |
+| 15 | `api/`: 788 tests pass and 4 are skipped, which need the packages of `deploy/`. `admin/`: 550 tests pass. `website/`, which only gets the new API types: 783 tests pass. Lint, type checks, the API snapshot and the types made from it, the build and `check:bundle` pass |
 
 Not checked: browsers other than Chrome.
 
