@@ -1580,6 +1580,30 @@
         "title": "KnifeTypeName",
         "type": "object"
       },
+      "Library": {
+        "description": "What the website has now.",
+        "properties": {
+          "combos": {
+            "title": "Combos",
+            "type": "integer"
+          },
+          "gloves": {
+            "title": "Gloves",
+            "type": "integer"
+          },
+          "knives": {
+            "title": "Knives",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "combos",
+          "gloves",
+          "knives"
+        ],
+        "title": "Library",
+        "type": "object"
+      },
       "Live": {
         "properties": {
           "status": {
@@ -2572,6 +2596,18 @@
           "combos": {
             "$ref": "#/components/schemas/PopularCombos"
           },
+          "counted_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counted From"
+          },
           "days": {
             "items": {
               "$ref": "#/components/schemas/StatsDay"
@@ -2637,11 +2673,12 @@
           }
         },
         "required": [
-          "totals",
-          "days",
           "combos",
           "gloves",
           "knives",
+          "totals",
+          "days",
+          "counted_from",
           "playground",
           "maps",
           "agents",
@@ -2699,6 +2736,85 @@
           "unfinished"
         ],
         "title": "StatsDay",
+        "type": "object"
+      },
+      "StatsSummary": {
+        "description": "The numbers of a report: a period of whole days, both ends included.",
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Numbers"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "combos": {
+            "$ref": "#/components/schemas/PopularCombos"
+          },
+          "counted_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counted From"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/StatsDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "first": {
+            "format": "date",
+            "title": "First",
+            "type": "string"
+          },
+          "gloves": {
+            "$ref": "#/components/schemas/PopularFinishes"
+          },
+          "knives": {
+            "$ref": "#/components/schemas/PopularFinishes"
+          },
+          "last": {
+            "format": "date",
+            "title": "Last",
+            "type": "string"
+          },
+          "library": {
+            "$ref": "#/components/schemas/Library"
+          },
+          "made_on": {
+            "format": "date",
+            "title": "Made On",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Numbers"
+          }
+        },
+        "required": [
+          "combos",
+          "gloves",
+          "knives",
+          "first",
+          "last",
+          "made_on",
+          "counted_from",
+          "totals",
+          "before",
+          "days",
+          "library"
+        ],
+        "title": "StatsSummary",
         "type": "object"
       },
       "Stored": {
@@ -5171,6 +5287,90 @@
           }
         },
         "summary": "Collect Usage",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/stats/summary": {
+      "get": {
+        "description": "The numbers of a report: what was opened on the website in a period of whole days, and in\nas many days just before.",
+        "operationId": "usage_summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "first",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "First",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "last",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Last",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`not_authenticated`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`origin_not_allowed` or `csrf_failed`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "`internal_error`"
+          }
+        },
+        "summary": "Usage Summary",
         "tags": [
           "admin"
         ]

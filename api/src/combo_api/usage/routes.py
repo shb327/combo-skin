@@ -3,9 +3,10 @@
 from collections import Counter
 from collections.abc import Callable
 from datetime import date, timedelta
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
 from fastapi import APIRouter, Query, Request, status
+from pydantic import BaseModel, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,16 +15,19 @@ from combo_api.admins.deps import ADMIN_RESPONSES, AdminDep, Session, error_resp
 from combo_api.catalog.images import copy_url
 from combo_api.catalog.models import Agent, Finish, ItemType
 from combo_api.combos.models import Combo
+from combo_api.combos.queries import PUBLISHED
 from combo_api.screenshots.models import ComboScreenshot
 from combo_api.screenshots.shapes import ImageBase, screenshot_out
 from combo_api.usage import collector
 from combo_api.usage.models import UsageCollection, UsageCount, UsageDay
 from combo_api.usage.schemas import (
     ItemName,
+    Library,
     Numbers,
     PickedAgent,
     PickedFinish,
     PickedMap,
+    Popular,
     PopularCombo,
     PopularCombos,
     PopularFinish,
@@ -31,6 +35,7 @@ from combo_api.usage.schemas import (
     ShownFinish,
     Stats,
     StatsDay,
+    StatsSummary,
 )
 
 router = APIRouter(prefix="/admin/stats", tags=["admin"], responses=ADMIN_RESPONSES)
@@ -38,6 +43,8 @@ router = APIRouter(prefix="/admin/stats", tags=["admin"], responses=ADMIN_RESPON
 Range = Literal["7", "30", "90", "all"]
 POPULAR = 10
 PICKED = 5
+# The longest period of a report, in days.
+LONGEST = 366
 # The five numbers of a day, by their event.
 NUMBERS = {
     "item_view": "item_views",
@@ -56,14 +63,36 @@ def today() -> date:
     return clock.now().date()
 
 
-async def first_day(db: AsyncSession, which: Range, last: date) -> date | None:
-    """None when nothing was ever counted."""
-    if which == "all":
-        return await db.scalar(select(func.min(UsageCount.day)))
-    return last - timedelta(days=int(which) - 1)
+class Period(BaseModel):
+    """Whole days, both ends included."""
+
+    first: date
+    last: date
+
+    @property
+    def length(self) -> int:
+        return (self.last - self.first).days + 1
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        if self.first > self.last:
+            raise ValueError("first is after last")
+        if self.last >= today():
+            raise ValueError("last must be before today")
+        if self.length > LONGEST:
+            raise ValueError(f"at most {LONGEST} days")
+        return self
 
 
-async def days_of(db: AsyncSession, first: date, last: date) -> list[StatsDay]:
+async def counted_from(db: AsyncSession) -> date | None:
+    """The first day ever counted, or None when nothing was."""
+    return await db.scalar(select(func.min(UsageCount.day)))
+
+
+async def days_of(
+    db: AsyncSession, first: date, last: date, grows: Callable[[date], bool]
+) -> list[StatsDay]:
+    """Each day's numbers. `grows` says whether a day that wasn't saved yet can still get any."""
     rows = await db.execute(
         select(UsageCount.day, UsageCount.event, func.sum(UsageCount.n))
         .where(UsageCount.day.between(first, last), UsageCount.event.in_(NUMBERS))
@@ -79,11 +108,15 @@ async def days_of(db: AsyncSession, first: date, last: date) -> list[StatsDay]:
         StatsDay(
             day=day,
             full=day in saved and saved[day].is_full,
-            unfinished=day == last or (day in saved and not saved[day].is_final),
+            unfinished=not saved[day].is_final if day in saved else grows(day),
             **numbers.get(day, {}),
         )
         for day in days
     ]
+
+
+def add_up(days: list[StatsDay]) -> Numbers:
+    return Numbers(**{name: sum(getattr(day, name) for day in days) for name in NUMBERS.values()})
 
 
 async def tallies(db: AsyncSession, first: date, last: date) -> dict[str, Tally]:
@@ -128,26 +161,12 @@ def shown(row: FinishRow, images: str) -> dict[str, Any]:
     ).model_dump()
 
 
-@router.get("")
-async def usage_stats(
-    current: AdminDep,
-    db: Session,
-    request: Request,
-    images: ImageBase,
-    which: Annotated[Range, Query(alias="range")] = "30",
-) -> Stats:
-    """What was opened on the website in the last days, today included, or in all."""
-    last = today()
-    first = await first_day(db, which, last)
-    days = [] if first is None else await days_of(db, first, last)
-    counted = {} if first is None else await tallies(db, first, last)
-    totals = Numbers(**{name: sum(getattr(day, name) for day in days) for name in NUMBERS.values()})
-
-    def tally(event: collector.Event) -> Tally:
-        return counted.get(event, Counter())
-
-    catalog = await finishes(db)
-    combo_views, combo_views_3d = tally("combo_view"), tally("view_3d")
+async def popular(
+    db: AsyncSession, catalog: dict[str, FinishRow], counted: dict[str, Tally], images: str
+) -> Popular:
+    """The combos, gloves and knives with the highest totals."""
+    none: Tally = Counter()
+    combo_views, combo_views_3d = counted.get("combo_view", none), counted.get("view_3d", none)
     rows = await db.execute(
         select(Combo, ComboScreenshot)
         .outerjoin(ComboScreenshot, ComboScreenshot.combo_id == Combo.id)
@@ -170,14 +189,14 @@ async def usage_stats(
     def popular_combos(by: Tally, then: Tally) -> list[PopularCombo]:
         return [combo_out(one) for one in top(by, then, POPULAR, combos.__contains__)]
 
-    item_views = tally("item_view")
+    item_views = counted.get("item_view", none)
     item_views_3d: Tally = Counter()
     for public_id, (combo, _) in combos.items():
         if public_id in combo_views_3d:
             for finish_id in (combo.glove_finish_id, combo.knife_finish_id):
                 item_views_3d[targets[finish_id]] += combo_views_3d[public_id]
 
-    def popular(kind: str) -> PopularFinishes:
+    def popular_finishes(kind: str) -> PopularFinishes:
         def ranked(by: Tally, then: Tally) -> list[PopularFinish]:
             return [
                 PopularFinish(
@@ -195,6 +214,36 @@ async def usage_stats(
             by_3d_views=ranked(item_views_3d, item_views),
         )
 
+    return Popular(
+        combos=PopularCombos(
+            by_views=popular_combos(combo_views, combo_views_3d),
+            by_3d_views=popular_combos(combo_views_3d, combo_views),
+        ),
+        gloves=popular_finishes("glove"),
+        knives=popular_finishes("knife"),
+    )
+
+
+@router.get("")
+async def usage_stats(
+    current: AdminDep,
+    db: Session,
+    request: Request,
+    images: ImageBase,
+    which: Annotated[Range, Query(alias="range")] = "30",
+) -> Stats:
+    """What was opened on the website in the last days, today included, or in all."""
+    last = today()
+    began = await counted_from(db)
+    first = began if which == "all" else last - timedelta(days=int(which) - 1)
+    days = [] if first is None else await days_of(db, first, last, last.__eq__)
+    counted = {} if first is None else await tallies(db, first, last)
+
+    def tally(event: collector.Event) -> Tally:
+        return counted.get(event, Counter())
+
+    catalog = await finishes(db)
+    most = await popular(db, catalog, counted, images)
     none: Tally = Counter()
     picks, maps, agents = tally("playground_pick"), tally("map_pick"), tally("agent_pick")
     names = {
@@ -205,14 +254,12 @@ async def usage_stats(
     }
     state = await db.get(UsageCollection, 1, populate_existing=True)
     return Stats(
-        totals=totals,
+        totals=add_up(days),
         days=days,
-        combos=PopularCombos(
-            by_views=popular_combos(combo_views, combo_views_3d),
-            by_3d_views=popular_combos(combo_views_3d, combo_views),
-        ),
-        gloves=popular("glove"),
-        knives=popular("knife"),
+        counted_from=began,
+        combos=most.combos,
+        gloves=most.gloves,
+        knives=most.knives,
         playground=[
             PickedFinish(**shown(catalog[one], images), picks=picks[one])
             for one in top(picks, none, PICKED, catalog.__contains__)
@@ -227,6 +274,49 @@ async def usage_stats(
         collecting=request.app.state.inbox is not None,
         last_collected_at=state.last_collected_at if state else None,
         last_error=state.last_error if state else None,
+    )
+
+
+@router.get("/summary")
+async def usage_summary(
+    current: AdminDep, db: Session, images: ImageBase, period: Annotated[Period, Query()]
+) -> StatsSummary:
+    """The numbers of a report: what was opened on the website in a period of whole days, and in
+    as many days just before."""
+    first, last, length = period.first, period.last, timedelta(days=period.length)
+    began = await counted_from(db)
+    state = await db.get(UsageCollection, 1, populate_existing=True)
+    collected = state.last_collected_at.date() if state and state.last_collected_at else None
+
+    def grows(day: date) -> bool:
+        """Over, but its counts may still be waiting to be collected."""
+        return began is not None and began <= day and (collected is None or collected <= day)
+
+    days = await days_of(db, first, last, grows)
+    before = None
+    if began is not None and first - began >= length:
+        before = add_up(await days_of(db, first - length, first - timedelta(days=1), grows))
+    catalog = await finishes(db)
+    most = await popular(db, catalog, await tallies(db, first, last), images)
+    in_game = Counter(
+        kind.kind for finish, kind in catalog.values() if finish.active and kind.active
+    )
+    return StatsSummary(
+        first=first,
+        last=last,
+        made_on=today(),
+        counted_from=began,
+        totals=add_up(days),
+        before=before,
+        days=days,
+        library=Library(
+            combos=await db.scalar(select(func.count()).select_from(Combo).where(PUBLISHED)) or 0,
+            gloves=in_game["glove"],
+            knives=in_game["knife"],
+        ),
+        combos=most.combos,
+        gloves=most.gloves,
+        knives=most.knives,
     )
 
 
