@@ -4,6 +4,7 @@ import type { components } from '../api/schema'
 import { copyOf, picture, screenshotOf, type Answer, type Kind } from './fakeCatalog'
 
 type Stats = components['schemas']['Stats']
+type Summary = components['schemas']['StatsSummary']
 type Finish = components['schemas']['PopularFinish']
 
 export const LAST_DAY = '2026-12-24'
@@ -36,6 +37,13 @@ export class StatsStore {
     last_collected_at: '2026-12-24T10:05:00Z',
     last_error: null,
   }
+  countedFrom: string | null = '2026-11-15'
+  /** What a report has beside its period, days and lists. */
+  report: Pick<Summary, 'totals' | 'before' | 'library'> = {
+    totals: { item_views: 1500, combo_views: 12345, views_3d: 80, playground_opens: 40, searches: 7 },
+    before: { item_views: 1000, combo_views: 24690, views_3d: 80, playground_opens: 0, searches: 0 },
+    library: { combos: 4340, gloves: 94, knives: 576 },
+  }
   lists: Pick<Stats, 'combos' | 'gloves' | 'knives' | 'playground' | 'maps' | 'agents'> = {
     combos: {
       by_views: [
@@ -63,6 +71,7 @@ export class StatsStore {
   /** Nothing was ever counted. */
   empty() {
     this.counted = 0
+    this.countedFrom = null
     const none = { by_views: [], by_3d_views: [] }
     this.lists = { combos: none, gloves: none, knives: none, playground: [], maps: [], agents: [] }
     return this
@@ -96,7 +105,30 @@ export class StatsStore {
       playground_opens: sum('playground_opens'),
       searches: sum('searches'),
     }
-    return [200, { totals, days, ...this.lists, ...this.state } satisfies Stats]
+    return [200, { totals, days, ...this.lists, ...this.state, counted_from: this.countedFrom } satisfies Stats]
+  }
+
+  /** Every day has ten combo views, from the first one counted. */
+  summary(query: URLSearchParams): Answer {
+    const [first, last] = [query.get('first')!, query.get('last')!]
+    const length = (Date.parse(last) - Date.parse(first)) / DAY + 1
+    const days = Array.from({ length }, (_, i) => {
+      const day = new Date(Date.parse(first) + i * DAY).toISOString().slice(0, 10)
+      return {
+        day,
+        full: false,
+        unfinished: false,
+        item_views: 0,
+        combo_views: this.countedFrom && day >= this.countedFrom ? 10 : 0,
+        views_3d: 0,
+        playground_opens: 0,
+        searches: 0,
+        ...this.days[day],
+      }
+    })
+    const { combos, gloves, knives } = this.lists
+    const body = { first, last, made_on: LAST_DAY, counted_from: this.countedFrom, days, combos, gloves, knives }
+    return [200, { ...body, ...this.report } satisfies Summary]
   }
 
   collect(): Answer {
