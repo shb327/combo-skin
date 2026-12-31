@@ -282,9 +282,13 @@ class FakeBucket:
 class FakeBuckets:
     buckets: dict[str, FakeBucket] = field(default_factory=dict)
     opened: list[tuple[str, str]] = field(default_factory=list)
+    endpoints: dict[str, str] = field(default_factory=dict)
 
-    def __call__(self, account_id: str, bucket: str, credentials: R2Credentials) -> FakeBucket:
+    def __call__(
+        self, account_id: str, bucket: str, credentials: R2Credentials, endpoint: str = ""
+    ) -> FakeBucket:
         self.opened.append((account_id, bucket))
+        self.endpoints[bucket] = endpoint
         return self.buckets.setdefault(bucket, FakeBucket())
 
 
@@ -412,6 +416,20 @@ with (ROOT / "osascript.ndjson").open("a") as handle:
     handle.write(json.dumps({"argv": sys.argv[1:]}) + "\n")
 if json.loads((ROOT / "config.json").read_text()).get("notify_fails"):
     print("not allowed", file=sys.stderr); sys.exit(1)
+"""
+
+AGE = r"""
+import json, sys
+from pathlib import Path
+ROOT = Path(__ROOT__)
+if sys.argv[1:] == ["--version"]:
+    print("v1.4.0"); sys.exit(0)
+with (ROOT / "age.ndjson").open("a") as handle:
+    handle.write(json.dumps({"argv": sys.argv[1:]}) + "\n")
+if json.loads((ROOT / "config.json").read_text()).get("age_fails"):
+    print("age: error: bad recipient", file=sys.stderr); sys.exit(1)
+body = sys.stdin.buffer.read()
+sys.stdout.buffer.write(b"age-encryption.org/v1\n" + body[::-1])
 """
 
 DOCKER = r"""
@@ -650,6 +668,7 @@ class World:
             wrangler=make_tool(root / "bin", "wrangler", WRANGLER, root),
             docker=make_tool(root / "bin", "docker", DOCKER, root),
             osascript=make_tool(root / "bin", "osascript", OSASCRIPT, root),
+            age=make_tool(root / "bin", "age", AGE, root),
         )
         self.pictures(catalog_json)
 

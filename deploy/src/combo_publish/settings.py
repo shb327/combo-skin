@@ -73,6 +73,11 @@ class Settings:
     pages_token_service: str
     images_token_service: str
     backup_token_service: str
+    # The backup's second copy, outside Cloudflare: all three set, or none.
+    copy_endpoint: str
+    copy_bucket: str
+    copy_recipient: str
+    copy_token_service: str
 
     @property
     def image_origin(self) -> str:
@@ -88,11 +93,20 @@ class Settings:
         return (self.local_api_url, self.local_image_base_url)
 
     @property
-    def keychain_services(self) -> tuple[str, str, str]:
-        return (self.pages_token_service, self.images_token_service, self.backup_token_service)
+    def second_copy(self) -> bool:
+        return bool(self.copy_bucket)
+
+    @property
+    def keychain_services(self) -> tuple[str, ...]:
+        services = (self.pages_token_service, self.images_token_service, self.backup_token_service)
+        return (*services, self.copy_token_service) if self.second_copy else services
 
 
 NAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+# An age public key: post-quantum (age1pq1..., what age-keygen makes now) or classic. The
+# private one starts with AGE-SECRET-KEY- and must never be here.
+RECIPIENT = re.compile(r"^age1(?:pq1[02-9ac-hj-np-z]{1900,2000}|[02-9ac-hj-np-z]{58})$")
+ENDPOINT = re.compile(r"^https://s3\.[a-z0-9-]+\.[a-z0-9.-]+$")
 SERVICE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 
 
@@ -164,7 +178,17 @@ def parse(raw: Mapping[str, object]) -> Settings:
         if not SERVICE.fullmatch(service):
             raise SettingsError(f"{name} must be a Keychain service name")
     if len(set(services)) != len(services):
-        raise SettingsError("The three Keychain service names must differ")
+        raise SettingsError("The Keychain service names must differ")
+    copy = [text(name) for name in _COPY]
+    if any(copy):
+        if not all(copy):
+            raise SettingsError(f"Set all of {', '.join(_COPY)}, or none")
+        if not ENDPOINT.fullmatch(copy[0]):
+            raise SettingsError("copy_endpoint must look like https://s3.<region>.<service>")
+        if not NAME.fullmatch(copy[1]):
+            raise SettingsError("copy_bucket must be lower-case letters, digits and hyphens")
+        if not RECIPIENT.fullmatch(copy[2]):
+            raise SettingsError("copy_recipient must be an age public key (age1...)")
     return Settings(
         account_id=text("account_id"),
         pages_project=text("pages_project"),
@@ -181,10 +205,20 @@ def parse(raw: Mapping[str, object]) -> Settings:
         pages_token_service=text("pages_token_service"),
         images_token_service=text("images_token_service"),
         backup_token_service=text("backup_token_service"),
+        copy_endpoint=copy[0],
+        copy_bucket=copy[1],
+        copy_recipient=copy[2],
+        copy_token_service=text("copy_token_service"),
     )
 
 
-_SERVICES = ("pages_token_service", "images_token_service", "backup_token_service")
+_SERVICES = (
+    "pages_token_service",
+    "images_token_service",
+    "backup_token_service",
+    "copy_token_service",
+)
+_COPY = ("copy_endpoint", "copy_bucket", "copy_recipient")
 DEFAULTS: dict[str, str] = {
     "local_api_url": "http://127.0.0.1:8000",
     "local_image_base_url": "http://localhost:9000/local-images",
@@ -194,6 +228,10 @@ DEFAULTS: dict[str, str] = {
     "pages_token_service": "combo-skin-pages",
     "images_token_service": "combo-skin-r2-images",
     "backup_token_service": "combo-skin-r2-backup",
+    "copy_endpoint": "",
+    "copy_bucket": "",
+    "copy_recipient": "",
+    "copy_token_service": "combo-skin-backup-copy",
 }
 
 

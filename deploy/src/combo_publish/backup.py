@@ -8,11 +8,13 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from combo_publish import second_copy
 from combo_publish.app import CommandError, Deps
 from combo_publish.bucket import Bucket, ObjectsLocked
 from combo_publish.notify import notify
 from combo_publish.proc import ToolError, base_env
 from combo_publish.proc import run as run_tool
+from combo_publish.settings import Settings
 
 KEEP_LOCAL = 30
 KEEP_DAILY = 30
@@ -20,6 +22,7 @@ KEEP_MONTHLY = 12
 PREFIX = "db/"
 # When the last backup that finished was made, for `status`; next to the dumps.
 LAST_GOOD = "last-good"
+LAST_COPY = "last-second-copy"
 TOO_OLD = timedelta(hours=36)
 # A dump below this share of the one before it is reported: rows may be missing.
 SMALLEST_SHARE = 0.8
@@ -119,25 +122,35 @@ def run(deps: Deps) -> None:
         raise CommandError(f"Upload failed; the local dump is kept: {error}") from error
     out.print(f"Uploaded: {PREFIX}{name}")
     _retain(bucket, remote, settings.backup_dir, deps)
-    record_good(settings.backup_dir, started)
+    record_good(settings.backup_dir / LAST_GOOD, started)
+    if settings.second_copy:
+        second_copy.store(deps, settings, name, body)
+        record_good(settings.backup_dir / LAST_COPY, started)
     out.print("OK")
 
 
-def record_good(folder: Path, moment: datetime) -> None:
-    fresh = folder / f"{LAST_GOOD}.new"
+def record_good(path: Path, moment: datetime) -> None:
+    fresh = path.with_name(f"{path.name}.new")
     fresh.unlink(missing_ok=True)
     write_private(fresh, (moment.isoformat(timespec="seconds") + "\n").encode())
-    fresh.replace(folder / LAST_GOOD)
+    fresh.replace(path)
 
 
-def last_good(folder: Path, now: datetime) -> str:
-    """The line `status` prints about the last backup that finished."""
+def last_good(settings: Settings, now: datetime) -> list[str]:
+    """What `status` prints about the last backup that finished, and its second copy."""
+    lines = [_age(settings.backup_dir / LAST_GOOD, "Last good backup", now)]
+    if settings.second_copy:
+        lines.append(_age(settings.backup_dir / LAST_COPY, "Last second copy", now))
+    return lines
+
+
+def _age(path: Path, what: str, now: datetime) -> str:
     try:
-        made = datetime.fromisoformat((folder / LAST_GOOD).read_text().strip())
+        made = datetime.fromisoformat(path.read_text().strip())
         age = now - made
     except OSError, ValueError, TypeError:
-        return "Last good backup: Warning: none recorded on this Mac yet"
-    line = f"Last good backup: {age // timedelta(hours=1)} hours ago ({made.isoformat()})"
+        return f"{what}: Warning: none recorded on this Mac yet"
+    line = f"{what}: {age // timedelta(hours=1)} hours ago ({made.isoformat()})"
     if age > TOO_OLD:
         line += f". Warning: older than {TOO_OLD // timedelta(hours=1)} hours; see the backup log"
     return line

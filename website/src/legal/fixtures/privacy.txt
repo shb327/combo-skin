@@ -85,6 +85,7 @@ Your browser also keeps its usual cache of the files it downloaded, such as pict
 Who receives data
 
 - Cloudflare, Inc. delivers the site, the images and the 3D viewer, receives bug reports, suggested combos and our usage counts and stores them in the European Union until we collect them, stores our database backups, and runs Web Analytics, as our processor under its Data Processing Addendum, which is part of our agreement with Cloudflare. Cloudflare has servers around the world, and a request is usually handled at the one nearest you. Cloudflare publishes the list of its own sub-processors.
+- Backblaze, Inc. stores a second copy of our database backups in the European Union, as our processor under its Data Processing Addendum. We encrypt each copy before sending it, and Backblaze doesn't have the key.
 - Cloudflare also receives the email you send to our combo.skin address and forwards it to our mailbox (Cloudflare Email Routing), as our processor.
 - Google provides that mailbox (Gmail). For now it's a personal Gmail account, so Google handles the email in it under its own terms and privacy policy, not under a processing agreement with us. For accounts in the EEA, that's Google Ireland Limited. We'll move to a mailbox with a processing agreement before Combo Skin earns anything.
 - GitHub, Inc. hosts the site's public code, and with it the names on our Credits page, under its own privacy statement.
@@ -94,7 +95,7 @@ We don't sell personal data, don't share it for advertising and don't give it to
 
 Data outside the European Economic Area
 
-Cloudflare is based in the United States and may handle a request, or store our images and database backups, outside the EEA. It is certified under the EU-US Data Privacy Framework, which the European Commission has found to give adequate protection, and its Data Processing Addendum includes the European Commission's Standard Contractual Clauses as well, should the Framework lapse. You can ask us for a copy of these safeguards. Google may handle email in the mailbox outside the EEA, under its own terms and safeguards. Valve and GitHub, also in the United States, handle the picture requests and the public code under their own policies.
+Cloudflare is based in the United States and may handle a request, or store our images and database backups, outside the EEA. It is certified under the EU-US Data Privacy Framework, which the European Commission has found to give adequate protection, and its Data Processing Addendum includes the European Commission's Standard Contractual Clauses as well, should the Framework lapse. You can ask us for a copy of these safeguards. Backblaze is also based in the United States; it stores the encrypted backup copies in the European Union and can't read them. Google may handle email in the mailbox outside the EEA, under its own terms and safeguards. Valve and GitHub, also in the United States, handle the picture requests and the public code under their own policies.
 
 Your rights
 
