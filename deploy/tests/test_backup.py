@@ -2,10 +2,12 @@
 
 import stat
 from datetime import datetime, timedelta
+from typing import Any
 
 import pytest
 
 from combo_publish.backup import remote_keep
+from combo_publish.bucket import LOCKED, ObjectsLocked, R2Bucket
 from tests.support import BACKUP_KEY, BACKUP_SECRET, FakeBucket, World
 
 
@@ -133,3 +135,114 @@ def test_an_unexpected_error_is_logged_with_the_time_and_without_credentials(
     assert result.err.startswith("2026-11-22T03:00:00 Unexpected error:")
     assert "RuntimeError" in result.err
     assert BACKUP_KEY not in result.err and BACKUP_SECRET not in result.err
+
+
+def shown(world: World) -> list[list[str]]:
+    """The text and title of each notification."""
+    return [call["argv"][-2:] for call in world.calls("osascript")]
+
+
+def test_a_good_backup_shows_no_notification(world: World) -> None:
+    assert world.run("backup").code == 0
+    assert shown(world) == []
+
+
+def test_a_failed_backup_shows_a_notification(world: World) -> None:
+    world.buckets.buckets["backups-test"] = bucket = FakeBucket()
+    bucket.fail_put = True
+    assert world.run("backup").code == 1
+    text = (
+        "Upload failed; the local dump is kept: the bucket refused the upload. See the backup log."
+    )
+    assert shown(world) == [[text, "Combo Skin backup failed"]]
+
+
+def test_an_unexpected_failure_shows_a_notification_without_credentials(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world.buckets.buckets["backups-test"] = bucket = FakeBucket()
+
+    def broken(*_args: object) -> None:
+        raise RuntimeError(f"the bucket refused {BACKUP_SECRET}")
+
+    monkeypatch.setattr(bucket, "put", broken)
+    assert world.run("backup").code == 1
+    [[text, _title]] = shown(world)
+    assert "***" in text and BACKUP_SECRET not in text
+
+
+def test_a_notification_that_cannot_be_shown_changes_nothing(world: World) -> None:
+    world.config["notify_fails"] = True
+    world.config["restore_fails"] = True
+    world.write_config()
+    result = world.run("backup")
+    assert result.code == 1
+    assert "does not read back" in result.err
+    assert "Warning: the notification was not shown" in result.err
+
+
+def test_other_commands_show_no_notification(world: World) -> None:
+    world.api_down = True
+    assert world.run("publish").code == 1
+    assert shown(world) == []
+
+
+@pytest.mark.parametrize(("previous", "warns"), [(100, True), (21, False), (10, False)])
+def test_a_dump_much_smaller_than_the_one_before_is_reported(
+    world: World, previous: int, warns: bool
+) -> None:
+    folder = world.settings.backup_dir
+    folder.mkdir(parents=True)
+    # Only the one just before counts.
+    (folder / stamp(world.now - timedelta(days=2))).write_bytes(b"x" * 1000)
+    (folder / stamp(world.now - timedelta(days=1))).write_bytes(b"x" * previous)
+    result = world.run("backup")
+    # It is kept and uploaded all the same: 17 bytes, from the fake.
+    assert result.code == 0, result.err
+    assert result.out.splitlines()[-1] == "OK"
+    assert f"db/{stamp(world.now)}" in world.buckets.buckets["backups-test"].store
+    text = "This dump is 17 bytes; the one before it was 100"
+    assert (f"Warning: {text}" in result.out) is warns
+    assert shown(world) == ([[text, "Combo Skin backup is much smaller"]] if warns else [])
+
+
+def test_a_dump_the_lock_keeps_is_a_warning(world: World) -> None:
+    world.buckets.buckets["backups-test"] = bucket = FakeBucket()
+    names = [f"db/{stamp(world.now - timedelta(days=day))}" for day in range(1, 41)]
+    for key in names:
+        bucket.put(key, b"PGDMP old", "application/octet-stream", None)
+    due = set(names) - remote_keep([f"db/{stamp(world.now)}", *names])
+    kept = min(due)
+    bucket.locked = {kept}
+    result = world.run("backup")
+    assert result.code == 0, result.err
+    assert result.out.splitlines()[-1] == "OK"
+    assert "Warning: the bucket's lock kept 1 old dumps that were due to go" in result.out
+    assert f"Kept: {len(bucket.store)} in the bucket ({len(due) - 1} removed)" in result.out
+    assert kept in bucket.store and not (due - {kept}) & set(bucket.store)
+    assert shown(world) == []
+
+
+class FakeClient:
+    def __init__(self, codes: dict[str, str]) -> None:
+        self.codes = codes
+
+    def delete_objects(self, **request: Any) -> dict[str, Any]:
+        keys = [one["Key"] for one in request["Delete"]["Objects"]]
+        return {"Errors": [{"Key": k, "Code": self.codes[k]} for k in keys if k in self.codes]}
+
+
+def r2(codes: dict[str, str]) -> R2Bucket:
+    bucket = R2Bucket.__new__(R2Bucket)
+    bucket._bucket = "backups-test"
+    bucket._client = FakeClient(codes)
+    return bucket
+
+
+def test_only_a_lock_refusal_is_told_apart_from_a_failed_delete() -> None:
+    r2({}).delete(["a", "b"])
+    with pytest.raises(ObjectsLocked) as locked:
+        r2({"b": LOCKED}).delete(["a", "b"])
+    assert locked.value.keys == ["b"]
+    with pytest.raises(RuntimeError, match="Could not delete a"):
+        r2({"a": "AccessDenied", "b": LOCKED}).delete(["a", "b"])

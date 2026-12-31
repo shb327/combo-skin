@@ -1,6 +1,7 @@
 """Spec 021, criterion 14, and spec 026, criterion 15: `status`."""
 
 import json
+from datetime import timedelta
 
 import pytest
 
@@ -14,6 +15,8 @@ from tests.support import (
     combo,
     git,
 )
+
+NO_BACKUP = "Last good backup: Warning: none recorded on this Mac yet"
 
 
 def publish(world: World) -> str:
@@ -48,6 +51,7 @@ def test_status_after_a_publish(world: World) -> None:
     result = world.run("status")
     assert result.code == 0, result.err
     assert result.out.splitlines() == [
+        NO_BACKUP,
         f"Live: deployment dep2, commit {commit[:12]}, 2026-11-22T03:00:02.000000Z, publish",
         data_line(world, "dep2", "the data of the last publish recorded here"),
         "Rollback: none",
@@ -80,6 +84,7 @@ def test_status_after_a_merge_deploy_is_not_a_rollback(world: World) -> None:
     result = world.run("status")
     assert result.code == 0, result.err
     assert result.out.splitlines() == [
+        NO_BACKUP,
         f"Live: deployment {deployment}, commit {commit[:12]}, 2026-11-22T03:00:03.000000Z, "
         "merge deploy",
         data_line(world, deployment, "the data of the last publish recorded here"),
@@ -109,7 +114,7 @@ def test_status_after_a_rollback_to_an_older_publish(world: World) -> None:
     assert world.state()["live"]["deployment"] == "dep4"
     world.roll_back("dep2")  # the first publish, whose data lacks combo b
     result = world.run("status")
-    lines = result.out.splitlines()
+    lines = result.out.splitlines()[1:]
     assert lines[0].startswith("Live: deployment dep2,")
     assert lines[1] == data_line(world, "dep2", "not the data of the last publish recorded here")
     assert lines[2] == (
@@ -128,7 +133,7 @@ def test_status_after_a_code_rollback(world: World) -> None:
     merge_deploy(world)
     world.roll_back("dep2")
     result = world.run("status")
-    lines = result.out.splitlines()
+    lines = result.out.splitlines()[1:]
     assert lines[1] == data_line(world, "dep2", "the data of the last publish recorded here")
     assert lines[2] == (
         "Rollback: production is rolled back to deployment dep2; the newest production "
@@ -156,7 +161,7 @@ def test_status_of_a_deployment_without_a_manifest(world: World) -> None:
     publish(world)
     (world.root / "deployments" / "dep2" / "data" / "manifest.json").unlink()
     result = world.run("status")
-    lines = result.out.splitlines()
+    lines = result.out.splitlines()[1:]
     assert lines[1] == "Live data: no data manifest (published before merge deploys)"
     assert lines[4] == (
         "Merge deploys: the next one will stop: the live deployment has no data manifest; "
@@ -180,7 +185,7 @@ def test_a_live_deployment_without_a_readable_date_stops_status(
     result = world.run("status")
     assert result.code == 1
     assert result.err.strip() == bad_date("dep2", said)
-    assert result.out == ""
+    assert result.out.splitlines() == [NO_BACKUP]
 
 
 def test_an_older_deployment_without_a_date_is_named(world: World) -> None:
@@ -206,3 +211,21 @@ def test_folders_inside_the_repository_are_refused(world: World, name: str) -> N
     assert result.code == 1
     assert f"{name} must be outside the repository" in result.err
     assert not inside.exists()
+
+
+def test_status_says_how_old_the_last_good_backup_is(world: World) -> None:
+    publish(world)
+    made = world.now
+    assert world.run("backup").code == 0
+    world.today = (made + timedelta(days=1)).date()
+    first = world.run("status").out.splitlines()[0]
+    assert first == f"Last good backup: 24 hours ago ({made.isoformat()})"
+    # A run that fails later does not count as one.
+    world.buckets.buckets["backups-test"].fail_put = True
+    world.today = (made + timedelta(days=2)).date()
+    assert world.run("backup").code == 1
+    first = world.run("status").out.splitlines()[0]
+    assert first == (
+        f"Last good backup: 48 hours ago ({made.isoformat()}). "
+        "Warning: older than 36 hours; see the backup log"
+    )

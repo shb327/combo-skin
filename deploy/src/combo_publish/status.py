@@ -1,11 +1,11 @@
-"""`status`: the live production deployment and whether it is a publish or a merge deploy,
-the data it serves, any rollback, how far behind origin/main it is, whether the next merge
-deploy can go out, and whether the local published combos differ from its data (spec 021, R12;
-spec 026, R14). It changes nothing."""
+"""`status`: the age of the last good backup, the live production deployment and whether it is
+a publish or a merge deploy, the data it serves, any rollback, how far behind origin/main it
+is, whether the next merge deploy can go out, and whether the local published combos differ
+from its data (spec 021, R12; spec 026, R14). It changes nothing."""
 
 import json
 
-from combo_publish import pages_api, state
+from combo_publish import backup, pages_api, state
 from combo_publish.app import Deps
 from combo_publish.export import COUNTS_FILE, data_path, export
 from combo_publish.git import MAIN, Git
@@ -20,6 +20,7 @@ STOP = "Merge deploys: the next one will stop: "
 def run(deps: Deps) -> None:
     settings = deps.settings()
     out = deps.console
+    out.print(backup.last_good(settings.backup_dir, deps.now()))
     token = deps.secret(settings.pages_token_service)
     live = pages_api.live(deps.http, settings, token)
     # Printed as Pages gave it, once it is known to be a date.

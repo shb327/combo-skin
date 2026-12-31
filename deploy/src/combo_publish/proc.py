@@ -21,6 +21,7 @@ class Tools:
     node: str = "node"
     wrangler: str = "wrangler"
     docker: str = "docker"
+    osascript: str = "osascript"
 
 
 def base_env(extra: Mapping[str, str] | None = None) -> dict[str, str]:

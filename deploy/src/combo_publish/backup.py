@@ -5,11 +5,12 @@ disk, and only ever in the backup bucket."""
 import hashlib
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from combo_publish.app import CommandError, Deps
-from combo_publish.bucket import Bucket
+from combo_publish.bucket import Bucket, ObjectsLocked
+from combo_publish.notify import notify
 from combo_publish.proc import ToolError, base_env
 from combo_publish.proc import run as run_tool
 
@@ -17,6 +18,11 @@ KEEP_LOCAL = 30
 KEEP_DAILY = 30
 KEEP_MONTHLY = 12
 PREFIX = "db/"
+# When the last backup that finished was made, for `status`; next to the dumps.
+LAST_GOOD = "last-good"
+TOO_OLD = timedelta(hours=36)
+# A dump below this share of the one before it is reported: rows may be missing.
+SMALLEST_SHARE = 0.8
 NAME = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}\.dump$")
 DUMP = 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"'
 
@@ -94,8 +100,14 @@ def run(deps: Deps) -> None:
     started: datetime = deps.now()
     body = dump(deps, settings.compose_project)
     name = started.strftime("%Y-%m-%d_%H%M%S") + ".dump"
+    before = local_dumps(settings.backup_dir)
+    previous = before[-1].stat().st_size if before else 0
     write_private(settings.backup_dir / name, body)
     out.print(f"Dump: {name} ({len(body)} bytes), checked with pg_restore --list")
+    if len(body) < previous * SMALLEST_SHARE:
+        smaller = f"This dump is {len(body)} bytes; the one before it was {previous}"
+        out.print(f"Warning: {smaller}. Check that nothing is missing from the database")
+        notify(deps, "Combo Skin backup is much smaller", smaller)
 
     try:
         bucket = deps.bucket(settings, settings.backup_bucket, settings.backup_token_service)
@@ -107,14 +119,43 @@ def run(deps: Deps) -> None:
         raise CommandError(f"Upload failed; the local dump is kept: {error}") from error
     out.print(f"Uploaded: {PREFIX}{name}")
     _retain(bucket, remote, settings.backup_dir, deps)
+    record_good(settings.backup_dir, started)
     out.print("OK")
+
+
+def record_good(folder: Path, moment: datetime) -> None:
+    fresh = folder / f"{LAST_GOOD}.new"
+    fresh.unlink(missing_ok=True)
+    write_private(fresh, (moment.isoformat(timespec="seconds") + "\n").encode())
+    fresh.replace(folder / LAST_GOOD)
+
+
+def last_good(folder: Path, now: datetime) -> str:
+    """The line `status` prints about the last backup that finished."""
+    try:
+        made = datetime.fromisoformat((folder / LAST_GOOD).read_text().strip())
+        age = now - made
+    except OSError, ValueError, TypeError:
+        return "Last good backup: Warning: none recorded on this Mac yet"
+    line = f"Last good backup: {age // timedelta(hours=1)} hours ago ({made.isoformat()})"
+    if age > TOO_OLD:
+        line += f". Warning: older than {TOO_OLD // timedelta(hours=1)} hours; see the backup log"
+    return line
 
 
 def _retain(bucket: Bucket, remote: list[str], folder: Path, deps: Deps) -> None:
     keep = remote_keep(remote)
     gone = sorted(set(remote) - keep)
+    locked: list[str] = []
     if gone:
-        bucket.delete(gone)
+        try:
+            bucket.delete(gone)
+        except ObjectsLocked as refused:
+            # The next run tries them again.
+            locked = refused.keys
+            deps.console.print(
+                f"Warning: the bucket's lock kept {len(locked)} old dumps that were due to go"
+            )
     copied = {key.removeprefix(PREFIX) for key in remote}
     old = local_dumps(folder)[:-KEEP_LOCAL]
     for path in old:
@@ -122,6 +163,6 @@ def _retain(bucket: Bucket, remote: list[str], folder: Path, deps: Deps) -> None
         if path.name in copied:
             path.unlink()
     deps.console.print(
-        f"Kept: {len(keep)} in the bucket ({len(gone)} removed), "
+        f"Kept: {len(keep) + len(locked)} in the bucket ({len(gone) - len(locked)} removed), "
         f"{len(local_dumps(folder))} on this Mac"
     )
