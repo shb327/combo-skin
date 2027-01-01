@@ -2,6 +2,8 @@
 buckets named in the settings, on the account in the settings, with the token read for them. The
 backup's second copy goes to another S3-compatible service, at the endpoint in the settings."""
 
+import base64
+import hashlib
 from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.parse import urlsplit
@@ -87,6 +89,8 @@ class R2Bucket:
         self, account_id: str, bucket: str, credentials: R2Credentials, endpoint: str = ""
     ) -> None:
         self._bucket = bucket
+        # A bucket that locks each new object takes only uploads with a checksum.
+        self._send_md5 = bool(endpoint)
         self._client: Any = (
             other_service(credentials, endpoint)
             if endpoint
@@ -103,6 +107,9 @@ class R2Bucket:
 
     def put(self, key: str, body: bytes, content_type: str, cache_control: str | None) -> str:
         extra = {"CacheControl": cache_control} if cache_control else {}
+        if self._send_md5:
+            md5 = hashlib.md5(body, usedforsecurity=False).digest()
+            extra["ContentMD5"] = base64.b64encode(md5).decode()
         answer = self._client.put_object(
             Bucket=self._bucket, Key=key, Body=body, ContentType=content_type, **extra
         )
