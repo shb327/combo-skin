@@ -333,6 +333,7 @@ For a combo that must go at once:
 2. `publish`: the site no longer lists it.
 3. `prune-images --now <combo id>`: its screenshots and link-preview images are deleted from the bucket.
 4. Purge the image URLs it printed from Cloudflare's cache: the `combo.skin` zone › Caching › Configuration › Purge Cache › Custom Purge, one URL per line.
+5. Delete the older deployments: each keeps its own address, where the combo is still listed. Pages dashboard › the project › Deployments › each deployment made before step 2 › ⋯ › Delete deployment. The live one can't be deleted. Deleted deployments can't be rolled back to.
 
 ### Backups
 

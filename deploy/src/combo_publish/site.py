@@ -50,10 +50,12 @@ def build_env(settings: SiteOrigins) -> dict[str, str]:
 
 
 def build_website(tools: Tools, source: Path, settings: SiteOrigins) -> Path:
-    """`npm ci` and `npm run build` in the archived commit's `website/`; returns `dist/`."""
+    """`npm ci` and `npm run build` in the archived commit's `website/`; returns `dist/`. No
+    package needs its install script for the build, so none runs."""
     website = source / "website"
     env = build_env(settings)
-    run([tools.npm, "ci", "--no-audit", "--no-fund"], cwd=website, env=env, what="npm ci")
+    ci = [tools.npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"]
+    run(ci, cwd=website, env=env, what="npm ci")
     run([tools.npm, "run", "build"], cwd=website, env=env, what="npm run build")
     dist = website / "dist"
     if not (dist / "index.html").is_file():

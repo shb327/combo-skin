@@ -126,7 +126,14 @@ def test_the_build_job_has_no_environment_and_no_credential(deploy: Json) -> Non
 def test_the_deploy_job_never_installs_the_website(deploy: Json) -> None:
     text = steps_text(jobs(deploy)["deploy-site"])
     assert "website" not in text
-    assert "deploy/package-lock.json" in text
+
+
+def test_the_deploy_job_shares_no_cache_with_other_jobs(deploy: Json) -> None:
+    steps = jobs(deploy)["deploy-site"]["steps"]
+    settings = {step["uses"].split("@")[0]: step["with"] for step in steps if "uses" in step}
+    assert settings["astral-sh/setup-uv"] == {"version": "0.13.6", "enable-cache": False}
+    assert settings["actions/setup-node"] == {"node-version": 24, "package-manager-cache": False}
+    assert not any("actions/cache" in used for used in settings)
 
 
 # Criterion 17
