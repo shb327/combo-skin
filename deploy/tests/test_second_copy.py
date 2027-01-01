@@ -1,12 +1,14 @@
 """The backup's second copy, outside Cloudflare, with a fake age and bucket."""
 
+import base64
+import hashlib
 import threading
 from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from combo_publish.bucket import other_service, region_of
+from combo_publish.bucket import R2Bucket, other_service, region_of
 from combo_publish.keychain import R2Credentials
 from combo_publish.settings import SettingsError, load
 from tests.support import FakeBucket, World
@@ -118,16 +120,17 @@ def test_the_region_comes_from_the_endpoint() -> None:
     assert region_of(ENDPOINT) == "eu-central-003"
 
 
-def test_the_upload_does_not_ask_before_sending(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_upload_is_sent_at_once_with_its_checksum(monkeypatch: pytest.MonkeyPatch) -> None:
     # A service on this Mac stands in for the real one; its address names no region.
     monkeypatch.setattr("combo_publish.bucket.region_of", lambda _: "test-region")
-    seen: list[tuple[str, str | None, bytes]] = []
+    seen: list[tuple[str, str | None, str | None, bytes]] = []
 
     class Service(BaseHTTPRequestHandler):
         def do_PUT(self) -> None:
             body = self.rfile.read(int(self.headers["Content-Length"]))
-            seen.append((self.path, self.headers["Expect"], body))
+            seen.append((self.path, self.headers["Expect"], self.headers["Content-MD5"], body))
             self.send_response(200)
+            self.send_header("ETag", f'"{hashlib.md5(body, usedforsecurity=False).hexdigest()}"')
             self.send_header("Content-Length", "0")
             self.end_headers()
 
@@ -137,9 +140,14 @@ def test_the_upload_does_not_ask_before_sending(monkeypatch: pytest.MonkeyPatch)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         endpoint = f"http://127.0.0.1:{server.server_port}"
-        client = other_service(R2Credentials(KEY_ID, KEY), endpoint)
-        client.put_object(Bucket="copies-test", Key="db/x.dump.age", Body=b"sealed")
+        bucket = R2Bucket.__new__(R2Bucket)
+        bucket._bucket, bucket._send_md5 = "copies-test", True
+        bucket._client = other_service(R2Credentials(KEY_ID, KEY), endpoint)
+        etag = bucket.put("db/x.dump.age", b"sealed", "application/octet-stream", None)
     finally:
         server.shutdown()
         server.server_close()
-    assert seen == [("/copies-test/db/x.dump.age", None, b"sealed")]
+    md5 = hashlib.md5(b"sealed", usedforsecurity=False)
+    checksum = base64.b64encode(md5.digest()).decode()
+    assert seen == [("/copies-test/db/x.dump.age", None, checksum, b"sealed")]
+    assert etag == md5.hexdigest()
