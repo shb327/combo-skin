@@ -51,25 +51,46 @@ def region_of(endpoint: str) -> str:
     return (urlsplit(endpoint).hostname or "").split(".")[1]
 
 
+def _no_expect(request: Any, **_: object) -> None:
+    """Sends the body at once: Backblaze B2 closes a connection that asks first whether it may
+    (`Expect: 100-continue`)."""
+    request.headers.pop("Expect", None)
+
+
+def other_service(credentials: R2Credentials, endpoint: str) -> Any:
+    """A client for an S3-compatible service that is not R2."""
+    client = _client(credentials, endpoint, region_of(endpoint))
+    client.meta.events.register("before-send.s3", _no_expect)
+    return client
+
+
+def _client(credentials: R2Credentials, endpoint: str, region: str) -> Any:
+    import boto3
+    from botocore.config import Config
+
+    return boto3.session.Session().client(
+        "s3",
+        endpoint_url=endpoint,
+        region_name=region,
+        aws_access_key_id=credentials.access_key_id,
+        aws_secret_access_key=credentials.secret_access_key,
+        config=Config(
+            retries={"max_attempts": 5, "mode": "standard"},
+            # Not every S3-compatible service takes the newer checksum headers.
+            request_checksum_calculation="when_required",
+        ),
+    )
+
+
 class R2Bucket:
     def __init__(
         self, account_id: str, bucket: str, credentials: R2Credentials, endpoint: str = ""
     ) -> None:
-        import boto3
-        from botocore.config import Config
-
         self._bucket = bucket
-        self._client: Any = boto3.session.Session().client(
-            "s3",
-            endpoint_url=endpoint or f"https://{account_id}.r2.cloudflarestorage.com",
-            region_name=region_of(endpoint) if endpoint else "auto",
-            aws_access_key_id=credentials.access_key_id,
-            aws_secret_access_key=credentials.secret_access_key,
-            config=Config(
-                retries={"max_attempts": 5, "mode": "standard"},
-                # Not every S3-compatible service takes the newer checksum headers.
-                request_checksum_calculation="when_required",
-            ),
+        self._client: Any = (
+            other_service(credentials, endpoint)
+            if endpoint
+            else _client(credentials, f"https://{account_id}.r2.cloudflarestorage.com", "auto")
         )
 
     def objects(self, prefix: str = "") -> dict[str, ObjectInfo]:
