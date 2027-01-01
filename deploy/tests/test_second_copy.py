@@ -1,10 +1,13 @@
 """The backup's second copy, outside Cloudflare, with a fake age and bucket."""
 
+import threading
 from datetime import timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from combo_publish.bucket import region_of
+from combo_publish.bucket import other_service, region_of
+from combo_publish.keychain import R2Credentials
 from combo_publish.settings import SettingsError, load
 from tests.support import FakeBucket, World
 
@@ -113,3 +116,30 @@ def test_both_kinds_of_public_key_are_taken(world: World, key: str) -> None:
 
 def test_the_region_comes_from_the_endpoint() -> None:
     assert region_of(ENDPOINT) == "eu-central-003"
+
+
+def test_the_upload_does_not_ask_before_sending(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A service on this Mac stands in for the real one; its address names no region.
+    monkeypatch.setattr("combo_publish.bucket.region_of", lambda _: "test-region")
+    seen: list[tuple[str, str | None, bytes]] = []
+
+    class Service(BaseHTTPRequestHandler):
+        def do_PUT(self) -> None:
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            seen.append((self.path, self.headers["Expect"], body))
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *_: object) -> None: ...
+
+    server = HTTPServer(("127.0.0.1", 0), Service)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        endpoint = f"http://127.0.0.1:{server.server_port}"
+        client = other_service(R2Credentials(KEY_ID, KEY), endpoint)
+        client.put_object(Bucket="copies-test", Key="db/x.dump.age", Body=b"sealed")
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert seen == [("/copies-test/db/x.dump.age", None, b"sealed")]
