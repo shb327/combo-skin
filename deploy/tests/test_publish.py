@@ -84,6 +84,8 @@ def test_the_build_comes_from_an_archive_of_origin_main_outside_the_checkout(rea
         committed
     )
     assert builds[0]["catalog"] == published
+    installs = [call["argv"] for call in ready.calls("npm") if call["argv"][0] == "ci"]
+    assert installs and all("--ignore-scripts" in argv for argv in installs)
     # The deploy holds exactly origin/main's finishes, and was labelled with its commit.
     deployed = ready.root / "deployments" / "dep2" / "data"
     finishes = {

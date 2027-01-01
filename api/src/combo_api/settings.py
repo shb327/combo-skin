@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     postgres_password: SecretStr
     postgres_db: str
     log_level: Literal["debug", "info", "warning", "error"] = "info"
-    docs_enabled: bool = True
+    docs_enabled: bool = False
     admin_origins: Annotated[list[str], NoDecode] = []
     session_cookie_secure: bool = True
     session_max_hours: int = Field(default=12, ge=1, le=24)

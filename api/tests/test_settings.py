@@ -44,7 +44,7 @@ def test_loads_from_environment(full_env: pytest.MonkeyPatch) -> None:
     assert settings.postgres_port == 5432
     assert settings.postgres_password.get_secret_value() == SAMPLE_VALUE
     assert settings.log_level == "info"
-    assert settings.docs_enabled is True
+    assert settings.docs_enabled is False
 
 
 @pytest.mark.parametrize("name", REQUIRED)

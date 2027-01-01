@@ -24,7 +24,7 @@ This starts PostgreSQL and the storage service, applies migrations, imports the 
 curl http://localhost:8000/health/ready
 ```
 
-Open http://localhost:8000/docs for the interactive docs. Stop everything with `docker compose down` (add `-v` to delete the database and storage volumes too).
+For the interactive docs, set `DOCS_ENABLED=true` in `api/.env`, run `docker compose up -d --wait` again and open http://localhost:8000/docs. Stop everything with `docker compose down` (add `-v` to delete the database and storage volumes too).
 
 The Compose services, in `compose.services.yaml` (included by `compose.yaml`, which reads `api/.env` for their settings). The API's containers get all of `api/.env`; `db` and `storage` only the values they use:
 
@@ -374,7 +374,7 @@ Settings come from environment variables. For local use they are read from `api/
 | `POSTGRES_PASSWORD` | yes | | Database password. |
 | `POSTGRES_DB` | yes | | Database name. Tests append `_test`. |
 | `LOG_LEVEL` | no | `info` | `debug`, `info`, `warning` or `error`. Applies to the API's logs and to uvicorn's error and access logs. |
-| `DOCS_ENABLED` | no | `true` | When `false`, `/docs` and `/openapi.json` return 404. |
+| `DOCS_ENABLED` | no | `false` | When `true`, serves `/docs` and `/openapi.json`; otherwise they return 404. |
 | `ADMIN_ORIGINS` | no | empty | Comma-separated exact origins (`scheme://host[:port]`) allowed to send logged-in requests and writes, such as the admin dashboard. No wildcards. The example lists the dashboard's local origin. |
 | `SESSION_COOKIE_SECURE` | no | `true` | When `false`, the session cookie is sent over plain http, and the API logs a warning at startup. Local use only; the example sets `false`. |
 | `SESSION_IDLE_MINUTES` | no | `60` | A session ends after this many minutes without a request. 5 to 1440, and not more than `SESSION_MAX_HOURS`. |
@@ -428,7 +428,7 @@ A missing or invalid setting stops startup with an error that names the variable
 | `GET /admin/stats/summary` | The numbers of a report (spec 047) for the days from `first` to `last`, at most 366 and all before today: totals, those of as many days just before (null unless counting had begun by then), days, most popular lists and the size of the library |
 | `POST /admin/stats/collect` | Collect the usage counts now (409 `collecting_off` without an inbox) |
 | `GET /worker/me`, `POST /worker/jobs/claim`, `PUT /worker/jobs/{job}/screenshot`, `POST /worker/jobs/{job}/fail`, `POST /worker/jobs/{job}/release` | Worker routes, with a worker token (see Screenshots) |
-| `GET /docs`, `GET /openapi.json` | Interactive docs and the schema, unless `DOCS_ENABLED=false`. |
+| `GET /docs`, `GET /openapi.json` | Interactive docs and the schema, only with `DOCS_ENABLED=true`. |
 
 ## Layout
 
