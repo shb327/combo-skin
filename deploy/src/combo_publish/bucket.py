@@ -1,8 +1,10 @@
 """R2 buckets through the S3 API: the public image bucket and the private backup bucket. Only
-buckets named in the settings, on the account in the settings, with the token read for them."""
+buckets named in the settings, on the account in the settings, with the token read for them. The
+backup's second copy goes to another S3-compatible service, at the endpoint in the settings."""
 
 from dataclasses import dataclass
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 from combo_publish.keychain import R2Credentials
 
@@ -39,22 +41,35 @@ class Bucket(Protocol):
 
 
 class BucketFactory(Protocol):
-    def __call__(self, account_id: str, bucket: str, credentials: R2Credentials) -> Bucket: ...
+    def __call__(
+        self, account_id: str, bucket: str, credentials: R2Credentials, endpoint: str = ""
+    ) -> Bucket: ...
+
+
+def region_of(endpoint: str) -> str:
+    """The region in an endpoint such as https://s3.eu-central-003.example.com."""
+    return (urlsplit(endpoint).hostname or "").split(".")[1]
 
 
 class R2Bucket:
-    def __init__(self, account_id: str, bucket: str, credentials: R2Credentials) -> None:
+    def __init__(
+        self, account_id: str, bucket: str, credentials: R2Credentials, endpoint: str = ""
+    ) -> None:
         import boto3
         from botocore.config import Config
 
         self._bucket = bucket
         self._client: Any = boto3.session.Session().client(
             "s3",
-            endpoint_url=f"https://{account_id}.r2.cloudflarestorage.com",
-            region_name="auto",
+            endpoint_url=endpoint or f"https://{account_id}.r2.cloudflarestorage.com",
+            region_name=region_of(endpoint) if endpoint else "auto",
             aws_access_key_id=credentials.access_key_id,
             aws_secret_access_key=credentials.secret_access_key,
-            config=Config(retries={"max_attempts": 5, "mode": "standard"}),
+            config=Config(
+                retries={"max_attempts": 5, "mode": "standard"},
+                # Not every S3-compatible service takes the newer checksum headers.
+                request_checksum_calculation="when_required",
+            ),
         )
 
     def objects(self, prefix: str = "") -> dict[str, ObjectInfo]:

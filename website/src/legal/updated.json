@@ -12,6 +12,7 @@
     { "date": "2026-12-14", "sha256": "2122dddd0dd1624edc4169a53565bd086c1dd1438aeab64b5c0a8f9108671d3e" },
     { "date": "2026-12-15", "sha256": "d0cb7711a1ab842cbfb714cff6c9acded9db9fc3adb410df0547eeeb789022d9" },
     { "date": "2026-12-16", "sha256": "4824045bb402643ff2d641e993bfa31884e8bdbcc77945483d802ba8efb244ec" },
-    { "date": "2026-12-24", "sha256": "f5ef64f0efb6a3c9a4563cd3316b0333acdaaf09ed6d5268de6c9f572fce07d5" }
+    { "date": "2026-12-24", "sha256": "f5ef64f0efb6a3c9a4563cd3316b0333acdaaf09ed6d5268de6c9f572fce07d5" },
+    { "date": "2026-12-31", "sha256": "cc8f6b2000714a18b54e6716ee6dbf51de78ec31cdbb7557f5f36328e4137f9a" }
   ]
 }

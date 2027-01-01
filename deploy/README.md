@@ -26,7 +26,7 @@ uv run --project deploy python -m combo_publish <command>
 
 | Command | What it does |
 | --- | --- |
-| `check` | Checks the settings, that the three Keychain items exist (never their values), that the local API and image bucket answer, that the running API's public schemas match `origin/main`'s, that `node`, `npm` and the pinned wrangler work, and that wrangler sees the account. Changes nothing. |
+| `check` | Checks the settings, that the Keychain items exist (never their values), that the local API and image bucket answer, that the running API's public schemas match `origin/main`'s, that `node`, `npm` and the pinned wrangler work, and that wrangler sees the account. Changes nothing. |
 | `publish` | Publishes the site to production (What a publish does). |
 | `publish --preview` | The same, but stops after the preview deployment and its smoke test. With `--ref <commit>` it builds that commit instead of `origin/main`. |
 | `publish --dry-run` | Prints the plan (combos, data files, images to upload and their size, Pages files) and uploads and deploys nothing. Without the image token it says the bucket was not checked. |
@@ -71,13 +71,14 @@ Copy [`publish.example.toml`](publish.example.toml) to `deploy/publish.toml` (gi
 
 ## Credentials
 
-The command reads three credentials from the macOS login Keychain at run time and from nowhere else: never a `.env` file, a command line or wrangler's own login. Wrangler gets the Pages token only through its own process environment (`CLOUDFLARE_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID` from the settings), with an empty home folder, so its login and config are never read. Nothing the command prints, logs or writes holds a credential, and anything it prints is scrubbed of the values it read.
+The command reads its credentials from the macOS login Keychain at run time and from nowhere else: never a `.env` file, a command line or wrangler's own login. Wrangler gets the Pages token only through its own process environment (`CLOUDFLARE_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID` from the settings), with an empty home folder, so its login and config are never read. Nothing the command prints, logs or writes holds a credential, and anything it prints is scrubbed of the values it read.
 
 | Keychain service (default) | Holds | Scope |
 | --- | --- | --- |
 | `combo-skin-pages` | A Cloudflare API token | Account › Cloudflare Pages › Edit, on the one account only |
 | `combo-skin-r2-images` | `<access key id>:<secret access key>` of an R2 token | Object Read & Write, on the public image bucket only |
 | `combo-skin-r2-backup` | `<access key id>:<secret access key>` of an R2 token | Object Read & Write, on the backup bucket only |
+| `combo-skin-backup-copy` | `<key id>:<key>` of the second copy's service, when it is set up | Write only, on that bucket only |
 
 Add each one by typing it at the prompt, so it is never on a command line or in the shell history:
 
@@ -349,6 +350,15 @@ It writes the LaunchAgent `skin.combo.db-backup` (from [`backup/skin.combo.db-ba
 
 - Check it: `launchctl print gui/$(id -u)/skin.combo.db-backup` shows the job and its 03:00 calendar.
 - Run it now: `launchctl kickstart gui/$(id -u)/skin.combo.db-backup`; the log ends with `OK` and the dump is in the bucket.
+
+**Second copy**, optional: with `copy_endpoint`, `copy_bucket` and `copy_recipient` in `deploy/publish.toml`, each run also encrypts the dump with [age](https://age-encryption.org) and uploads it as `db/<name>.age` to a bucket on another S3-compatible service. A failed second copy exits 1 and shows a notification; the dump on the Mac and in the backup bucket is kept. The command never lists, reads or deletes anything there.
+
+1. Install age (`brew install age`) and make a key pair with `age-keygen`. Put the public key (`age1...`) in `copy_recipient`. Keep the private key off this Mac, in two places: without it, the second copies can't be opened.
+2. Make a private bucket with a default retention, so nobody can delete a copy early, and a lifecycle rule that removes copies within 12 months, as the Privacy Policy promises.
+3. Make a key for that bucket only, write only, and add it to the Keychain as `combo-skin-backup-copy` (Credentials).
+4. Run the backup once: the log has a `Second copy:` line before `OK`.
+
+To restore from one, download it, open it with `age --decrypt -i <private key file> -o restore.dump <name>.dump.age`, and go on below.
 
 **Restore**, tested on a throwaway database, never the live one:
 

@@ -43,6 +43,12 @@ def run_check(deps: Deps) -> bool:
             "" if present else f"add it with {add_command(service)}",
         )
 
+    if settings.second_copy:
+        try:
+            report(True, "age", run([deps.tools.age, "--version"], env=base_env()).decode().strip())
+        except ToolError as error:
+            report(False, "age", str(error))
+
     try:
         answer = deps.http.get(f"{settings.local_api_url}/combo-counts")
         report(

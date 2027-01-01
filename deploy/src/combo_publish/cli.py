@@ -1,6 +1,7 @@
 """The command line: `uv run --project deploy python -m combo_publish <subcommand>`."""
 
 import argparse
+import shutil
 import sys
 import time
 import traceback
@@ -96,7 +97,11 @@ def main(argv: Sequence[str] | None = None, deps: Deps | None = None) -> int:
         http=UrlHttp(),
         keychain=MacKeychain(),
         buckets=R2Bucket,
-        tools=Tools(wrangler=str(REPO / "deploy" / "node_modules" / ".bin" / "wrangler")),
+        tools=Tools(
+            wrangler=str(REPO / "deploy" / "node_modules" / ".bin" / "wrangler"),
+            # The nightly job's PATH leaves out Homebrew's folder.
+            age=shutil.which("age") or "/opt/homebrew/bin/age",
+        ),
         console=Console(sys.stdout, sys.stderr),
         today=date.today,
         now=lambda: datetime.now().astimezone(),

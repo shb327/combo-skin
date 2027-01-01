@@ -20,7 +20,8 @@ STOP = "Merge deploys: the next one will stop: "
 def run(deps: Deps) -> None:
     settings = deps.settings()
     out = deps.console
-    out.print(backup.last_good(settings.backup_dir, deps.now()))
+    for line in backup.last_good(settings, deps.now()):
+        out.print(line)
     token = deps.secret(settings.pages_token_service)
     live = pages_api.live(deps.http, settings, token)
     # Printed as Pages gave it, once it is known to be a date.

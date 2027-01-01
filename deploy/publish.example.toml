@@ -1,5 +1,5 @@
 # The publish command's settings. Copy this file to deploy/publish.toml (gitignored) and fill
-# it in. None of these is a secret: the three tokens live in the macOS Keychain, under the
+# it in. None of these is a secret: the tokens live in the macOS Keychain, under the
 # service names at the end (deploy/README.md, One-time setup).
 
 # The Cloudflare account that holds the Pages project and both buckets (32 hex characters,
@@ -31,7 +31,15 @@ backup_bucket = "your-private-backup-bucket"
 # Optional. The Compose project whose db service the backup dumps.
 # compose_project = "combo-skin"
 
-# Optional. The Keychain service names of the three tokens.
+# Optional. A second, encrypted copy of each backup outside Cloudflare, on any S3-compatible
+# service (deploy/README.md, Second copy): all three, or none. copy_recipient is an age PUBLIC
+# key; its private key must not be on this Mac.
+# copy_endpoint = "https://s3.your-region.your-service.com"
+# copy_bucket = "your-second-backup-bucket"
+# copy_recipient = "age1..."
+
+# Optional. The Keychain service names of the tokens.
 # pages_token_service = "combo-skin-pages"
 # images_token_service = "combo-skin-r2-images"
 # backup_token_service = "combo-skin-r2-backup"
+# copy_token_service = "combo-skin-backup-copy"

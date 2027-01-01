@@ -222,6 +222,12 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
               '.',
             ],
             [
+              bold('Backblaze, Inc.'),
+              ' stores a second copy of our database backups in the European Union, as our processor under its ',
+              link('Data Processing Addendum', 'https://www.backblaze.com/company/policy/dpa-for-eea-eu-residents'),
+              ". We encrypt each copy before sending it, and Backblaze doesn't have the key.",
+            ],
+            [
               bold('Cloudflare'),
               ' also receives the email you send to our combo.skin address and forwards it to our mailbox (Cloudflare Email Routing), as our processor.',
             ],
@@ -257,7 +263,7 @@ export function privacy(operator: Operator = OPERATOR): LegalDocument {
         heading: 'Data outside the European Economic Area',
         blocks: [
           p(
-            'Cloudflare is based in the United States and may handle a request, or store our images and database backups, outside the EEA. It is certified under the EU-US Data Privacy Framework, which the European Commission has found to give adequate protection, and its Data Processing Addendum includes the European Commission\'s Standard Contractual Clauses as well, should the Framework lapse. You can ask us for a copy of these safeguards. Google may handle email in the mailbox outside the EEA, under its own terms and safeguards. Valve and GitHub, also in the United States, handle the picture requests and the public code under their own policies.',
+            'Cloudflare is based in the United States and may handle a request, or store our images and database backups, outside the EEA. It is certified under the EU-US Data Privacy Framework, which the European Commission has found to give adequate protection, and its Data Processing Addendum includes the European Commission\'s Standard Contractual Clauses as well, should the Framework lapse. You can ask us for a copy of these safeguards. Backblaze is also based in the United States; it stores the encrypted backup copies in the European Union and can\'t read them. Google may handle email in the mailbox outside the EEA, under its own terms and safeguards. Valve and GitHub, also in the United States, handle the picture requests and the public code under their own policies.',
           ),
         ],
       },
